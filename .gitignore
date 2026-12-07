@@ -1,0 +1,4 @@
+# Dữ liệu thật và ảnh design: không commit
+data/
+__pycache__/
+.DS_Store
