@@ -1,6 +1,6 @@
 # Phase 11 — Monitoring
 
-> Trạng thái: Chưa triển khai | Phụ thuộc: P10 | Đối chiếu docs gốc: M8 / Bước 8
+> Trạng thái: Hoãn (giai đoạn hiện tại chỉ training, xem [quy trình](../03-training-workflow.md)) | Phụ thuộc: P10 | Đối chiếu docs gốc: M8 / Bước 8
 
 ## 1. Mục tiêu
 Vận hành cấp 1 và cải tiến có kiểm soát.

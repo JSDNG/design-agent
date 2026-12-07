@@ -1,6 +1,6 @@
 # Phase 00 — Data Preparation
 
-> Trạng thái: Đang chuẩn bị; chưa nghiệm thu | Phụ thuộc: — | Đối chiếu docs gốc: M1 / Bước 2
+> Trạng thái: Đang làm; chưa nghiệm thu | Phụ thuộc: — | Đối chiếu docs gốc: M1 / Bước 2
 
 ## 1. Mục tiêu
 Chốt dữ liệu đầu vào có nguồn gốc và phạm vi rõ ràng.
@@ -10,7 +10,7 @@ Chỉ thực hiện các task dưới đây. Đọc [Master Plan](../00-master-p
 
 ## 3. Checklist triển khai
 - [ ] P00-T01: Lọc đơn hủy/test, chống nhân bản khi JOIN; đếm số đơn distinct và số áo riêng; ghi khoảng thời gian.
-- [ ] P00-T02: Đối chiếu màu bán chạy với HEX nhà cung cấp; kiểm tra style và alias ảnh hưởng mapping; báo cáo 7,1% thiếu màu và Wash tee.
+- [ ] P00-T02: Đối chiếu màu bán chạy với HEX nhà cung cấp; kiểm tra style và alias ảnh hưởng mapping; báo cáo màu thiếu HEX.
 - [ ] P00-T03: Trước khi gom, chứng minh khóa nối đơn với design và nguồn của từng loại nhãn (Q01, Q02 trong [Quyết định](../decisions/README.md)). Gom PNG đúng phiên bản/mặt in, tone, DTG/DTF và nhãn lịch sử; ≥3 đơn cho Hợp, dưới 3 bỏ; Không hợp theo màu bị tắt, tone ngược, review in xấu hoặc in lại.
 - [ ] P00-T04: Lọc dữ liệu ngoài team, bí mật, link nội bộ; lưu nguồn nhãn và xử lý nhãn xung đột bằng cách cách ly.
 
@@ -29,4 +29,9 @@ Danh sách màu bán chạy, báo cáo cleaning, manifest ca lịch sử; đủ 
 - [ ] Tan duyệt mốc; cập nhật Master Plan sau khi đạt.
 - [ ] Tối đa 3 vòng mỗi mốc theo docs gốc; chưa đạt thì dừng và báo Tan.
 
-Kết quả thực tế: chưa ghi nhận; không đánh dấu hoàn thành khi chưa chạy kiểm thử.
+Kết quả thực tế (07/12/2026, chưa tick task nào):
+- P00-T01: có bảng màu từ CSV đã fulfill; chưa lọc đơn test, chưa đếm đơn distinct, chưa ghi khoảng thời gian.
+- P00-T02: 31/31 màu có hex xưởng (dùng tạm); [kiểm chéo bằng mockup](../reports/p00-t02-hex-tu-mockup.md). Chưa đối chiếu nhà phôi và theo style.
+- P00-T03: [147 ca Hợp](../reports/p00-t03-ca-hop.md); chưa có nguồn Không hợp từ hệ thống; tone là AI đoán, DTG/DTF trống (xem [quy trình](../03-training-workflow.md)).
+- Quyết định 07/12/2026 (người triển khai, chưa có xác nhận của Tan): tính đạt mục đủ ca Hợp / Không hợp, trong đó **61 ca Không hợp là chấm tay** (một người), không phải từ màu bị tắt, tone ngược, review xấu hay in lại. File: `data/processed/hand_labelled_samples.jsonl`.
+- P00-T04: dữ liệu không chứa URL; chưa lọc được theo team.

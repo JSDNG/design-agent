@@ -1,6 +1,6 @@
 # Phase 10 — System Integration
 
-> Trạng thái: Chưa triển khai | Phụ thuộc: P09 | Đối chiếu docs gốc: M7 / Bước 7
+> Trạng thái: Hoãn (giai đoạn hiện tại chỉ training, xem [quy trình](../03-training-workflow.md)) | Phụ thuộc: P09 | Đối chiếu docs gốc: M7 / Bước 7
 
 ## 1. Mục tiêu
 Tích hợp InkMotion cấp 1 sau nghiệm thu.

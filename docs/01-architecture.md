@@ -13,7 +13,9 @@ flowchart TD
  G --> H[Design UI]
  G --> I[Listing UI]
 ```
-Tan duyệt blueprint trước nghiệm thu. Không có đường ghi Design, Listing hoặc tài chính.
+**Sơ đồ đã được duyệt** (ghi nhận 07/12/2026 theo người triển khai báo). Không có đường ghi Design, Listing hoặc tài chính.
+
+Tạm thời (07/12/2026): nhập input thủ công để test trước; các điểm kích hoạt tự động ở node A chưa làm. Sơ đồ này là luồng trong hệ thống; giai đoạn hiện tại theo [quy trình training](03-training-workflow.md): kết quả lưu ra file, không ghi database.
 
 ## Công nghệ đề xuất
 Python 3.12 + uv, Pillow, NumPy, scikit-image, Pydantic, YAML, pytest, Ruff. OpenCV/Pandas nếu cần. Node/TypeScript adapter cho Codex SDK sau PoC. FastAPI, queue, Docker ở P10; chọn queue sau khi biết hạ tầng. Không cần GPU, vector DB, RAG hay fine-tuning.

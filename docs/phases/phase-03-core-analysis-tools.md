@@ -1,6 +1,6 @@
 # Phase 03 — Core Analysis Tools
 
-> Trạng thái: Chưa triển khai | Phụ thuộc: P01 | Đối chiếu docs gốc: M3 chuẩn bị / Bước 4
+> Trạng thái: Đang làm; chưa nghiệm thu | Phụ thuộc: P01 | Đối chiếu docs gốc: M3 chuẩn bị / Bước 4
 
 ## 1. Mục tiêu
 Đo ảnh bằng code xác định, chưa kết luận nhãn.
@@ -30,4 +30,7 @@ Metrics tái lập, test độc lập xanh, có tài liệu công thức và gi�
 - [ ] Tan duyệt mốc; cập nhật Master Plan sau khi đạt.
 - [ ] Tối đa 3 vòng mỗi mốc theo docs gốc; chưa đạt thì dừng và báo Tan.
 
-Kết quả thực tế: chưa ghi nhận; không đánh dấu hoàn thành khi chưa chạy kiểm thử.
+Kết quả thực tế (07/12/2026, chưa tick task nào):
+- Có: đọc PNG (`tools/image_analysis`), số đo (`tools/contrast_analysis`), lệnh nhập tay `tools/measure_design.py`, [số đo 147 ca Hợp](../reports/p03-so-do-ca-hop.md).
+- Chưa có: ảnh preview, cache (P03-T05), schema Pydantic.
+- Xem bằng mắt các ca chìm nhiều nhất: vùng chìm cao chưa chắc là khó đọc. Chữ hồng có viền trắng trên áo hồng vẫn đọc được; ảnh chụp có phần đen trên áo đen là chủ ý. 4 ca nghi nền đặc đều là ảnh khung chữ nhật có chủ ý và đã bán. Luật P04 cần xét thêm viền/đường bao, không chỉ % diện tích.

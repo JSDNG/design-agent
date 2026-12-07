@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Điền tone và kiểu in</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f4f4f4; color: #111; }
+  header { position: sticky; top: 0; background: #fff; border-bottom: 1px solid #ddd; padding: 12px 20px; z-index: 1; }
+  header div { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+  header p { margin: 0 0 8px; font-size: 14px; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 16px; padding: 20px; }
+  article { background: #fff; border: 2px solid #ddd; border-radius: 10px; padding: 10px; }
+  article.done { border-color: #2e6b30; }
+  .views { display: flex; gap: 6px; }
+  .views span { flex: 1; height: 200px; display: flex; align-items: center; justify-content: center; border: 1px solid #ddd; }
+  .views img { max-width: 94%; max-height: 94%; }
+  .row { display: flex; gap: 6px; align-items: center; margin-top: 8px; font-size: 14px; }
+  .row b { width: 62px; }
+  button { padding: 6px 14px; border: 1px solid #bbb; border-radius: 6px; background: #fff; cursor: pointer; }
+  button[aria-pressed="true"] { background: #111; color: #fff; border-color: #111; }
+  #export { background: #1456c4; color: #fff; border-color: #1456c4; }
+  body.todo-only article.done { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <p><b>Tone</b> = áo mà design được làm ra để in: <b>dark</b> chỉ áo tối · <b>light</b> chỉ áo sáng · <b>all</b> áo nào cũng được.
+     Điền theo ý định của design. Không rõ thì để trống. Bấm lại nút đang chọn để bỏ chọn.</p>
+  <div>
+    <span id="progress"></span>
+    <label><input type="checkbox" id="todo"> Chỉ hiện design chưa chọn tone</label>
+    <span>Kiểu in còn trống, điền tất cả:</span>
+    <span id="fill"></span>
+    <button id="export">Xuất CSV</button>
+  </div>
+</header>
+<main></main>
+<script>
+const data = __DATA__;
+const STORE = "design-attributes";
+const LABELS = { design_tone: "Tone", print_method: "Kiểu in" };
+const values = { ...data.saved, ...JSON.parse(localStorage.getItem(STORE) || "{}") };
+const cards = new Map();
+
+function get(id, field) { return values[id]?.[field] || null; }
+
+function set(id, field, value) {
+  values[id] = { design_tone: get(id, "design_tone"), print_method: get(id, "print_method"), [field]: value };
+  localStorage.setItem(STORE, JSON.stringify(values));
+  paint(id);
+}
+
+function paint(id) {
+  const card = cards.get(id);
+  for (const button of card.querySelectorAll("button")) {
+    button.setAttribute("aria-pressed", get(id, button.dataset.field) === button.textContent);
+  }
+  card.classList.toggle("done", get(id, "design_tone") !== null);
+  const toned = data.designs.filter(d => get(d, "design_tone")).length;
+  const printed = data.designs.filter(d => get(d, "print_method")).length;
+  document.getElementById("progress").textContent =
+    `Tone ${toned}/${data.designs.length} · Kiểu in ${printed}/${data.designs.length}`;
+}
+
+function element(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+data.designs.forEach((id, index) => {
+  const views = element("div", { className: "views" });
+  for (const color of ["#ffffff", "#111111"]) {
+    const view = element("span", {}, element("img", { src: `thumbs/${id}.png`, loading: "lazy", alt: "" }));
+    view.style.background = color;
+    views.append(view);
+  }
+  const card = element("article", {}, element("small", { textContent: `${index + 1}. ${id}` }), views);
+  for (const [field, choices] of Object.entries(data.choices)) {
+    const row = element("div", { className: "row" }, element("b", { textContent: LABELS[field] }));
+    for (const choice of choices) {
+      const button = element("button", { type: "button", textContent: choice });
+      button.dataset.field = field;
+      button.onclick = () => set(id, field, get(id, field) === choice ? null : choice);
+      row.append(button);
+    }
+    card.append(row);
+  }
+  cards.set(id, card);
+  document.querySelector("main").append(card);
+  paint(id);
+});
+
+for (const choice of data.choices.print_method) {
+  const button = element("button", { type: "button", textContent: choice });
+  button.onclick = () => {
+    const empty = data.designs.filter(d => !get(d, "print_method"));
+    if (empty.length && confirm(`Điền ${choice} cho ${empty.length} design còn trống?`)) {
+      empty.forEach(d => set(d, "print_method", choice));
+    }
+  };
+  document.getElementById("fill").append(button, " ");
+}
+
+document.getElementById("todo").onchange = event => document.body.classList.toggle("todo-only", event.target.checked);
+
+document.getElementById("export").onclick = () => {
+  const lines = [data.columns.join(",")];
+  for (const id of data.designs) {
+    lines.push([id, get(id, "design_tone") ?? "", get(id, "print_method") ?? ""].join(","));
+  }
+  const link = element("a", {
+    href: URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/csv" })),
+    download: "design_attributes.csv",
+  });
+  link.click();
+  URL.revokeObjectURL(link.href);
+};
+</script>
+</body>
+</html>

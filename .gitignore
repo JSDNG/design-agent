@@ -2,3 +2,5 @@
 data/
 __pycache__/
 .DS_Store
+.playwright-mcp/
+training/datasets/sql/

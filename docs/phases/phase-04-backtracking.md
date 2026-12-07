@@ -29,4 +29,7 @@ rules.yaml, thresholds.yaml, báo cáo Backtracking và bộ Trace cố định;
 - [ ] Tan duyệt mốc; cập nhật Master Plan sau khi đạt.
 - [ ] Tối đa 3 vòng mỗi mốc theo docs gốc; chưa đạt thì dừng và báo Tan.
 
-Kết quả thực tế: chưa ghi nhận; không đánh dấu hoàn thành khi chưa chạy kiểm thử.
+Kết quả thực tế (07/12/2026, làm thử, chưa tick task nào; phần ra luật theo docs thuộc Fable):
+- [Bộ trace v0](../reports/p04-bo-trace-v0.md): 100 cặp (`trace-v0.1`), tách design khỏi phần tìm ngưỡng. Không hợp và Cân nhắc là chấm tay trên ảnh phẳng.
+- Ngưỡng số đo chỉ bắt được rất ít ca Không hợp trên bộ trace; chưa đủ để code tự quyết.
+- [Luật nháp v0](../../training/rules/luat-v0.md): code quyết ca rất rõ, còn lại chuyển GPT. Chưa duyệt.

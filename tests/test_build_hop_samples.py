@@ -29,16 +29,11 @@ class SelectTest(unittest.TestCase):
         self.assertEqual(len(hop.select(pool, 5)), 1)
 
 
-class HexTest(unittest.TestCase):
-    CELL = "#111111 [FP-93: C1717,B3001] | #222222 [FP-93/FP-94: 5000,G5000]"
-
-    def test_prefers_hex_of_the_garment_style(self):
-        refs = hop.parse_hex_cell(self.CELL)
-        self.assertEqual(hop.hexes_for_group(refs, "Gildan 5000 tee"), (["#222222"], True))
-
-    def test_unknown_style_keeps_all_hexes_and_says_so(self):
-        refs = hop.parse_hex_cell(self.CELL)
-        self.assertEqual(hop.hexes_for_group(refs, "Baby tee"), (["#111111", "#222222"], False))
+class PngTest(unittest.TestCase):
+    def test_truncated_file_is_rejected(self):
+        whole = hop.PNG_MAGIC + b"data" + hop.PNG_END
+        self.assertTrue(hop.is_complete_png(whole))
+        self.assertFalse(hop.is_complete_png(whole[:-3]))
 
 
 class UrlTest(unittest.TestCase):
