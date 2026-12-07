@@ -19,7 +19,7 @@ flowchart TD
   H --> C
 ```
 
-Ngưỡng chia ca rõ và ca khó chưa có (tìm ở T3). Trước đó Bước A chỉ xuất số đo, không gán nhãn. Ca khó chưa có mockup thì để trạng thái chờ, không gán Không hợp. Chạy lại theo bộ trace tối đa 3 vòng.
+Ngưỡng chia ca rõ và ca khó đang dùng bản nháp ([luật v0](../training/rules/luat-v0.md), chưa duyệt). Ca khó chưa có mockup thì để trạng thái chờ, không gán Không hợp. Chạy lại theo bộ trace tối đa 3 vòng.
 
 ### Quyền trong giai đoạn này
 | Phạm vi | Quyền ghi |
@@ -66,10 +66,11 @@ flowchart TD
 Một lượt thử là một design với một loại áo và một hoặc nhiều màu. Chạy từ gốc repo:
 
 ```bash
+.venv/bin/python -m tools.measure_design --case r00012   # một dòng của ca_hop.csv, tải ảnh lúc này
 .venv/bin/python -m tools.measure_design --design ao.png --style Hoodie --color BLACK --color WHITE
 ```
 
-Kết quả có số đo và nhãn theo luật nháp (ca khó để trống). Thêm được `--side`, `--print-method`, `--tone`, `--mockup`, `--verdict`, `--note`. Lưu ở `data/evaluation/manual/`.
+Màn hình in nhãn, lý do, số đo và đường dẫn ảnh xem trước. Ca khó để trống; thêm `--send` thì gửi ảnh tới OpenAI cho GPT chấm (dùng `--mockup` nếu có, khi đó chỉ nhập một màu). Thêm được `--side`, `--print-method`, `--tone`, `--mockup`, `--verdict`, `--note`. Lưu ở `data/evaluation/manual/`.
 
 ### Người nhập
 | Trường | Bắt buộc | Giá trị |
@@ -86,14 +87,16 @@ Kết quả có số đo và nhãn theo luật nháp (ca khó để trống). Th
 ### Tool tự điền
 Mã hex (từ [bảng hex](data/yeu-cau-bang-mau-hex.md)), mã design và mã lượt thử, checksum file.
 
-## Điền tone và kiểu in cho ca lịch sử
-1. `python -m training.datasets.design_attributes page`, rồi mở `data/annotations/index.html`.
-2. Chọn tone và kiểu in, bấm **Xuất CSV**.
-3. `python -m training.datasets.design_attributes apply ~/Downloads/design_attributes.csv`.
+## Chạy trên bộ trace
+```bash
+.venv/bin/python -m evaluation.evaluators.run_tool_a                    # code áp luật, ghi báo cáo và trang xem
+.venv/bin/python -m evaluation.evaluators.run_tool_b                    # chỉ đếm ca khó, không gửi gì
+.venv/bin/python -m evaluation.evaluators.run_tool_b --send --limit 5   # gửi ảnh design tới OpenAI
+```
+Chạy tool A trước. Tool B cần Codex CLI đã đăng nhập (`npm install -g @openai/codex`, `codex login`); chạy lại sẽ bỏ qua ca đã chấm xong.
 
-Câu trả lời lưu ở `data/annotations/design_attributes.csv`. Chạy lại `build_hop_samples.py` thì phải `apply` lại file này. Định nghĩa tone trên trang là đề xuất, cần đối chiếu với InkMotion.
-
-**Tone hiện tại do AI ước lượng** (07/12/2026): all 81, dark 46, light 20. Trường `design_tone_source` ghi `ai_estimate` hoặc `manual`. Đây không phải "designer khai": không dùng làm nhãn "tone ngược" và không đưa vào agent làm đáp án. Kiểu in còn trống.
+## Tone, kiểu in và ảnh
+Theo [quy tắc lọc file đơn](data/nguon-du-lieu.md). Danh sách đủ ca Hợp: `data/processed/ca_hop.csv`. Ảnh không tải sẵn, gọi tới ca nào mới tải. Bộ 147 + 61 ca đã đo thì chạy `python -m training.datasets.derive_attributes` sau `build_hop_samples.py` hoặc `export_hand_labels.py`.
 
 ## Chấm tay để có nhãn nháp "Không hợp"
 `python -m training.backtracking.rating_pairs` tạo 80 cặp design × màu chưa phải màu của ca gốc: 40 cặp chìm nhiều, 24 lưng chừng, 16 rõ nổi (lấy mẫu theo vùng chìm ΔE < 20, không phải ngưỡng). Mở `data/evaluation/rating/index.html`, chấm, bấm **Xuất CSV**. Trang không hiện số đo; số đo ở `pairs.jsonl`.
@@ -110,10 +113,11 @@ Nhãn này **chỉ là nháp**: khác nguồn nhãn của yêu cầu gốc, cầ
 | T1 | Có [bộ trace v0](reports/p04-bo-trace-v0.md): đủ 100 cặp (`trace-v0.1`), nhãn nháp |
 | T2 | Có tool đo, đã [đo 147 ca Hợp](reports/p03-so-do-ca-hop.md); đã so với ca chấm tay |
 | T3 | Làm thử (chưa qua Fable) trên 144 cặp chấm tay: [ngưỡng nháp](reports/p04-nguong-nhap.md). Số đo đơn lẻ tốt nhất đúng 73% khi bỏ-một-ra. Hai vùng "rõ" thử trên 64 cặp mới của đợt 2 (mốc chọn trước đó): "rõ Không hợp" đúng 8/10, "rõ Hợp" 5/7, 47/64 vẫn là ca khó. [Luật nháp v0](../training/rules/luat-v0.md) |
-| T4 | Mới có tool A: [chạy trên bộ trace](reports/p05-tool-a-trace.md), 72/100 cặp cần GPT (chưa có) |
+| T4 | Mới có tool A: [chạy trên bộ trace](reports/p05-tool-a-trace.md), 72/100 cặp cần GPT. Tool B mới [chạy thử 15 ca](reports/p06-tool-b-trace.md) |
 | T5–T7 | Chưa làm |
 
 ## Đang chặn
-- Bước B (GPT xem ca khó): chưa chốt ChatGPT Plus hay API, chưa có mockup cho các cặp trong bộ trace.
+- Nhãn chấm tay có thể lẫn gu thẩm mỹ: trong 15 ca đã gửi, GPT trùng người chấm 5, 10 ca còn lại đều dễ hơn ([Q10](decisions/README.md)). Chưa gửi 57 ca còn lại.
+- Bước B: đang thử bằng tài khoản ChatGPT, chưa được Tan chốt; chưa có mockup cho các cặp trong bộ trace.
 - Nhãn Không hợp và Cân nhắc là một người chấm tay trên ảnh phẳng; cần Tan xác nhận, tốt nhất có Designer chấm lại.
 - Chưa chốt Designer và X%.

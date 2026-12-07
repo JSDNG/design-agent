@@ -1,27 +1,36 @@
-"""Nhập tay một design: đo và áp luật nháp (Bước A). Ngưỡng chưa duyệt.
+"""Nhập tay một design: đo, áp luật nháp, ca khó thì gửi GPT nếu có --send. Ngưỡng chưa duyệt.
 
 Chạy từ gốc repo:
+    python -m tools.measure_design --case r00012                 # một dòng của ca_hop.csv, tải file lúc này
     python -m tools.measure_design --design a.png --style Hoodie --color BLACK --color WHITE
+    python -m tools.measure_design --design a.png --style Hoodie --color BLACK --send   # gửi ảnh tới OpenAI
 """
 
 import argparse
 import hashlib
 import json
+import shutil
 from pathlib import Path
 
-from agents.color_classifier import decision
+from agents.color_classifier import decision, vision
+from providers import codex
+from tools.color_analysis import garment_hex
 from tools.contrast_analysis import metrics
 from tools.image_analysis import load_design
-from training.datasets import hex_table, popular_scope
+from training.backtracking import rating_pairs
+from training.datasets import build_case_list, hex_table, popular_scope
 
 OUT_DIR = Path(__file__).resolve().parents[1] / "data/evaluation/manual"
 
 
 def run(design, style, colors, scope, references):
     names = [color.upper().strip() for color in colors]
+    allowed = sorted(color for known, color in scope if known == style)
+    if not allowed:
+        raise ValueError(f"Không có loại áo {style}. Chọn: {', '.join(sorted({known for known, _ in scope}))}")
     for name in names:
-        if (style, name) not in scope:
-            raise ValueError(f"{name} không có trong bảng bán chạy của {style}")
+        if name not in allowed:
+            raise ValueError(f"{name} không có trong bảng bán chạy của {style}. Chọn: {', '.join(allowed)}")
         if not references.get(name):
             raise ValueError(f"{name} chưa có mã hex")
     digest = hashlib.sha256(Path(design).read_bytes()).hexdigest()
@@ -39,21 +48,82 @@ def run(design, style, colors, scope, references):
     }
 
 
+def previews(design, result, references):
+    """Ảnh design trên từng màu áo, để người thử xem và để gửi GPT khi không có mockup."""
+    (OUT_DIR / "images").mkdir(parents=True, exist_ok=True)
+    images = {}
+    for color in result["colors"]:
+        name = color["name"]
+        pair_id = f"{result['design_id']}-{name.replace(' ', '_')}"
+        rating_pairs.render_image({"local_path": Path(design).resolve(), "pair_id": pair_id,
+                                   "color_hex": garment_hex.representative(references[name])}, OUT_DIR)
+        images[name] = OUT_DIR / "images" / f"{pair_id}.png"
+    return images
+
+
+def add_vision(result, images, ask):
+    for color in result["colors"]:
+        color["result"] = vision.review(color["result"], images[color["name"]], result["product_style"], ask)
+
+
+def summary(result, images):
+    names = {"hop": "Hợp", "can_nhac": "Cân nhắc", "khong_hop": "Không hợp"}
+    sources = {"code": "code", "gpt_vision": "GPT"}
+    lines = []
+    for color in result["colors"]:
+        r = color["result"]
+        if r["status"] == "decided":
+            score = "" if r["score"] is None else f", {r['score']}/10"
+            head = f"{names[r['label']]} ({sources[r['source']]}{score})"
+        else:
+            head = "Ca khó, chưa gửi GPT" if r["status"] == "needs_vision" else "Lỗi, chưa có nhãn"
+        m = r["metrics"]
+        lines.append(f"{color['name']}: {head}")
+        lines += [f"  - {reason}" for reason in r["reasons"]]
+        lines.append(f"  Số đo: sáng gần bằng áo {m['lightness_close']:.0%}, màu gần màu áo {m['submerged_20']:.0%}")
+        if m["solid_background"]:
+            lines.append("  Lưu ý: design có vẻ là nền đặc (ô chữ nhật), kiểm tra lại file")
+        lines.append(f"  Ảnh: {images[color['name']]}")
+    return "\n".join(lines)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--design", required=True, type=Path, help="PNG đem in")
-    parser.add_argument("--style", required=True, help="Sweatshirt | Comfort Colors Tee | Hoodie | T-Shirt | Youth")
-    parser.add_argument("--color", required=True, action="append", help="tên màu, lặp lại được")
+    parser.add_argument("--case", help="case_id trong ca_hop.csv; tự tải file và lấy loại áo, màu")
+    parser.add_argument("--design", type=Path, help="PNG đem in")
+    parser.add_argument("--style", help="Sweatshirt | Comfort Colors Tee | Hoodie | T-Shirt | Youth")
+    parser.add_argument("--color", action="append", help="tên màu, lặp lại được")
     parser.add_argument("--side", default="front", choices=("front", "back"))
     parser.add_argument("--print-method", choices=("DTG", "DTF"))
     parser.add_argument("--tone", choices=("light", "dark", "all"))
-    parser.add_argument("--mockup", type=Path)
+    parser.add_argument("--mockup", type=Path, help="ảnh mockup của đúng một màu; gửi GPT thay cho ảnh phẳng")
+    parser.add_argument("--send", action="store_true", help="ca khó: gửi ảnh tới OpenAI qua Codex")
     parser.add_argument("--verdict", choices=("hop", "can_nhac", "khong_hop"), help="đánh giá của người thử")
     parser.add_argument("--note", help="lý do ngắn của người thử")
     args = parser.parse_args()
+    if args.case:
+        try:
+            case, paths = build_case_list.fetch_row(args.case)
+        except (ValueError, OSError) as error:
+            parser.error(str(error))
+        if not paths:
+            parser.error("Không tải được file design của dòng này")
+        args.side = args.side if args.side in paths else next(iter(paths))
+        args.design, args.style = paths[args.side], case["product_style"]
+        args.color = args.color or [case["color_name"]]
+    if not (args.design and args.style and args.color):
+        parser.error("Cần --case, hoặc đủ --design, --style, --color")
 
+    if args.mockup and not args.mockup.is_file():
+        parser.error(f"Không thấy mockup: {args.mockup}")
+    if args.mockup and len(args.color) > 1:
+        parser.error("--mockup chỉ dùng khi nhập một màu")
+    if args.send and not shutil.which("codex"):
+        parser.error("Chưa cài Codex CLI hoặc chưa có trong PATH")
     try:
-        result = run(args.design, args.style, args.color, popular_scope.load_scope(), hex_table.load())
+        references = hex_table.load()
+        result = run(args.design, args.style, args.color, popular_scope.load_scope(), references)
+        images = previews(args.design, result, references)
     except (ValueError, OSError) as error:
         parser.error(str(error))
     # Thông tin người nhập chỉ để đối chiếu, không tham gia phép đo.
@@ -61,11 +131,13 @@ def main():
                        "mockup": args.mockup.name if args.mockup else None}
     result["human"] = {"verdict": args.verdict, "note": args.note}
 
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    if args.send:
+        sent = {name: args.mockup for name in images} if args.mockup else images
+        add_vision(result, sent, codex.ask)
     out = OUT_DIR / f"{result['design_id']}-{args.style.replace(' ', '_')}.json"
     text = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
     out.write_text(text, encoding="utf-8")
-    print(text + f"Đã lưu: {out}")
+    print(summary(result, images) + f"\nChi tiết: {out}")
 
 
 if __name__ == "__main__":

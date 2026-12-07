@@ -9,8 +9,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "training/datasets"
 
 import hex_table  # noqa: E402
 
-TABLE = ("| Màu | Hex (xưởng nguồn) |\n|---|---|\n"
-         "| NAVY | #0c2340 (FP-93), #1a2237 (FP-94) |\n| DARK GREEN | null |\n")
+TABLE = ("| Màu | Hex (xưởng nguồn) | Tone |\n|---|---|---|\n"
+         "| NAVY | #0c2340 (FP-93), #1a2237 (FP-94) | dark |\n| DARK GREEN | null | dark |\n")
 
 
 class ParseReferencesTest(unittest.TestCase):

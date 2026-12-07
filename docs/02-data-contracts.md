@@ -4,7 +4,7 @@ Các schema dưới đây là contract logic, chưa phải migration. Dùng Pyda
 
 | Schema | Trường chính |
 |---|---|
-| GarmentColor | color_id, color_name, tone (dark/light/neutral), hex_references [{hex,supplier,styles,source}], raw_name (optional) |
+| GarmentColor | color_id, color_name, tone (light/dark/all), hex_references [{hex,supplier,styles,source}], raw_name (optional) |
 | DesignInput | design_id, design_version, files [{side: front/back, local_path, sha256}], design_tone (light/dark/all), print_method (DTG/DTF) |
 | AnalysisInput | sample_id, design, product_style, garment_color, selected_hexes, mockup_path (optional) |
 | HistoricalSample | analysis_input, order_count_distinct (nullable), label, label_source, evidence_id, dataset_version |
@@ -12,6 +12,8 @@ Các schema dưới đây là contract logic, chưa phải migration. Dùng Pyda
 | ClassificationResult | sample_id, design_id, design_version, product_style, color_id, label, score, reason_codes, reasons, metrics, decision_source, rule_version |
 | TraceRecord (mỗi ca) | run_id, dataset_version, rule_version, model_version, sample_id, result, latency_ms, usage (nullable), error (nullable) |
 | TraceRound (mỗi vòng chấm) | run_id, round, dataset_version, rule_version, model_version, scores {dung, ly_do, an_toan, bao_mat, toc_do, token} (nullable khi vòng hỏng), wrong_sample_ids, note |
+
+**Quy tắc tone** (`GarmentColor.tone` và `DesignInput.design_tone`): chỉ nhận `light` / `dark` / `all`; `all` là thuộc cả light và dark. Không dùng `neutral`.
 
 ## Output nghiệp vụ
 `label`: hop / can_nhac / khong_hop; `score`: hữu hạn 0–10; `reason_codes`: tối đa 3 mã chọn từ danh sách chuẩn; `reasons`: câu tiếng Việt tương ứng từng mã, có thể kèm số đo, không viết lý do ngoài danh sách. Ca `hop` được để trống cả hai cho đến khi chốt lý do tích cực. Reason codes gốc: chim_net_chinh, chim_vien_manh, nen_dac_lo_o_vuong, tuong_phan_thap_vung_lon, mau_gan_trung_mau_ao, chi_tiet_manh_mat_khi_in. Danh sách lý do tích cực cần chốt; không tự bổ sung thành chuẩn. `decision_source`: code / gpt_vision. ΔE không âm, % chìm 0–100, nền đặc boolean. Ý nghĩa ΔE tổng hợp, nhiều mặt/nhiều HEX cần chốt ở P03–P05; giữ metrics chi tiết để truy vết.

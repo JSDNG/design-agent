@@ -13,7 +13,8 @@ Danh sách câu hỏi đang chờ chốt. Mục chưa ghi "Đã trả lời" th�
 | Q05 | Đáp án của "Cân nhắc" và 20 ca lưng chừng lấy từ đâu, trục "Đúng" chấm chúng thế nào? | Designer gán nhãn trước khi cố định bộ trace | P04, P07 | Chờ |
 | Q06 | Màu nhiều HEX xử lý thế nào? Có ba cách đang ghi: ΔE nhỏ nhất; khác kết luận thì chuyển lưng chừng; chọn theo xưởng/style | Lọc theo xưởng/style trước, còn nhiều HEX khác kết luận thì chuyển lưng chừng | P03–P05 | Chờ |
 | Q08 | `qty_ff` trong CSV đếm số đơn hay số áo? Yêu cầu là ≥ 3 đơn | Xác nhận với người xuất file | P00-T03 | Đã trả lời 07/12/2026: số đơn đã fulfill |
-| Q09 | Kiểu in (DTG/DTF) và tone designer khai lấy từ đâu? CSV không có | — | P00-T03 | Chờ |
+| Q10 | Nhãn Không hợp / Cân nhắc chấm tay có đúng tiêu chí "đọc và nhìn rõ" không, hay lẫn gu thẩm mỹ? Ví dụ ca `trace-v0-012` (chữ xanh đậm trên Light Pink) chấm Không hợp | Chấm mù lại, tốt nhất là Designer, trước khi chỉnh ngưỡng hoặc prompt | P04, P06, P07 | Chờ |
+| Q09 | Kiểu in (DTG/DTF) và tone designer khai lấy từ đâu? | Lấy `designs.tone`, `design_sets.print_method` từ InkMotion | P00-T03 | Đã trả lời 07/12/2026 (người triển khai, chưa có xác nhận của Tan): in tay áo → DTF, còn lại DTG; tone là tone màu áo theo bảng hex; team mặc định `dragon` ([quy tắc](../data/nguon-du-lieu.md)) |
 
 ## Chặn P07
 

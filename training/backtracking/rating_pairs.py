@@ -20,6 +20,7 @@ from tools.contrast_analysis import metrics
 from tools.image_analysis import load_design
 from training.backtracking.analyze_ratings import parse_answers
 from training.datasets import hex_table, popular_scope
+from training.datasets import design_store
 
 ROOT = Path(__file__).resolve().parents[2]
 SAMPLES = ROOT / "data/processed/historical_samples.jsonl"
@@ -108,7 +109,7 @@ def render_page(pairs, batch):
 def measure_design(job):
     """Đo một design trên mọi màu chưa phải màu đã bán của ca gốc."""
     sample, colors = job
-    rgba = load_design.load_rgba(ROOT / sample["files"][0]["local_path"])
+    rgba = load_design.load_rgba(design_store.ensure(ROOT / sample["files"][0]["local_path"]))
     return [{
         "design_id": sample["design_id"],
         "local_path": sample["files"][0]["local_path"],
@@ -121,7 +122,8 @@ def measure_design(job):
 
 def render_image(pair, folder):
     """Design đặt trên đúng màu áo dùng để đo."""
-    design = Image.fromarray(load_design.load_rgba(ROOT / pair["local_path"], max_side=IMAGE_SIDE - 2 * MARGIN))
+    source = design_store.ensure(ROOT / pair["local_path"])
+    design = Image.fromarray(load_design.load_rgba(source, max_side=IMAGE_SIDE - 2 * MARGIN))
     design = design.crop(design.getchannel("A").getbbox())
     shirt = Image.new("RGBA", (IMAGE_SIDE, IMAGE_SIDE), pair["color_hex"])
     shirt.alpha_composite(design, ((IMAGE_SIDE - design.width) // 2, (IMAGE_SIDE - design.height) // 2))

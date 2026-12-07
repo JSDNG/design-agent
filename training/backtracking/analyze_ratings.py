@@ -17,6 +17,7 @@ import numpy as np
 
 from tools.contrast_analysis import metrics
 from tools.image_analysis import load_design
+from training.datasets import design_store
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = ROOT / "data/evaluation/rating"
@@ -110,7 +111,7 @@ def zone(m):
 
 
 def measure(pair):
-    return metrics.on_shirt(load_design.load_rgba(ROOT / pair["local_path"]), pair["color_hex"])
+    return metrics.on_shirt(load_design.load_rgba(design_store.ensure(ROOT / pair["local_path"])), pair["color_hex"])
 
 
 def render(rows, sold, repeats):

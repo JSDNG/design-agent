@@ -33,3 +33,4 @@ Kết quả thực tế (07/12/2026, chưa tick task nào):
 - `agents/color_classifier/decision.py` áp `configs/rules-v0.json`; chỉ tính toán, không ghi database.
 - [Chạy trên bộ trace](../reports/p05-tool-a-trace.md): 100/100 không lỗi, 72 cặp cần GPT.
 - Chưa có: điểm 0–10, schema validate, đủ danh sách mã lý do. Luật chưa duyệt.
+- Lệch [hợp đồng dữ liệu](../02-data-contracts.md), cần sửa: `status` ghi `decided` thay vì `completed`; ca Hợp và ca khó vẫn có câu lý do dù không có mã; thiếu `sample_id`, `design_id`, `design_version`; tên trường số đo và `source`, `rules_version` khác hợp đồng.

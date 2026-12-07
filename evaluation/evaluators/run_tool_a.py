@@ -13,7 +13,7 @@ from pathlib import Path
 from agents.color_classifier import decision
 from tools.image_analysis import load_design
 from training.backtracking import rating_pairs
-from training.datasets import hex_table
+from training.datasets import design_store, hex_table
 
 ROOT = Path(__file__).resolve().parents[2]
 TRACE = ROOT / "data/evaluation/trace_v0"
@@ -31,7 +31,7 @@ def read_jsonl(path):
 def run(cases, references, rules):
     results = []
     for case in cases:
-        rgba = load_design.load_rgba(ROOT / case["local_path"])
+        rgba = load_design.load_rgba(design_store.ensure(ROOT / case["local_path"]))
         name = case["color_name"]
         results.append({"case_id": case["case_id"], **decision.classify(rgba, name, references[name], rules)})
     return results

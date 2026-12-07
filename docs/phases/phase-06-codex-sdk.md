@@ -1,6 +1,6 @@
 # Phase 06 — Codex SDK
 
-> Trạng thái: Chưa triển khai | Phụ thuộc: P05 | Đối chiếu docs gốc: M4 / Bước 4
+> Trạng thái: Đang thử; chưa nghiệm thu | Phụ thuộc: P05 | Đối chiếu docs gốc: M4 / Bước 4
 
 ## 1. Mục tiêu
 Tích hợp Tool B cho ca lưng chừng.
@@ -30,4 +30,10 @@ Mock provider, malformed output, timeout, hết hạn mức, prompt injection tr
 - [ ] Tan duyệt mốc; cập nhật Master Plan sau khi đạt.
 - [ ] Tối đa 3 vòng mỗi mốc theo docs gốc; chưa đạt thì dừng và báo Tan.
 
-Kết quả thực tế: chưa ghi nhận; không đánh dấu hoàn thành khi chưa chạy kiểm thử.
+Kết quả thực tế (07/12/2026, chưa tick task nào):
+- Có: `providers/codex.py` (gọi `codex exec`, tắt shell tool, sandbox chỉ đọc), `agents/color_classifier/vision.py` (prompt, kiểm output), `evaluation/evaluators/run_tool_b.py`. Test bằng provider giả.
+- Thử thật 07/12/2026: codex-cli 0.174.0, đăng nhập ChatGPT, [15 ca](../reports/p06-tool-b-trace.md) đều trả đúng định dạng. Người triển khai đồng ý gửi 5 ảnh, rồi thêm 10.
+- Đối chiếu 15 ca: GPT trùng người chấm 5; 10 ca còn lại GPT đều dễ hơn. GPT chấm Hợp 8 ca, trong đó người chấm Không hợp 3 (`trace-v0-004`, `012`, `020`). Chưa biết lỗi nằm ở prompt hay ở nhãn ([Q10](../decisions/README.md)).
+- Lệch [hợp đồng dữ liệu](../02-data-contracts.md), cần sửa: kết quả dùng chung các trường của tool A; chưa bắt mỗi câu lý do ứng với một mã, chưa giới hạn số mã là 3.
+- Chưa: chạy đủ ca khó, mockup (đang dùng ảnh phẳng), chốt ChatGPT Plus hay API.
+- Dùng `codex exec` từ Python thay cho adapter Node/TypeScript (P06-T02): ít thành phần hơn, cần Tan đồng ý.

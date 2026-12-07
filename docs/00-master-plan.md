@@ -17,7 +17,7 @@ Training và test thủ công trên máy theo [quy trình training](03-training-
 | P03 | [Core Analysis Tools](phases/phase-03-core-analysis-tools.md) | P01 | M3 chuẩn bị / Bước 4 | Đang làm |
 | P04 | [Backtracking](phases/phase-04-backtracking.md) | P02, P03 | M2 / Bước 3 | Đang làm thử |
 | P05 | [Rule Engine](phases/phase-05-rule-engine.md) | P04 | M3 / Bước 4 | Đang làm thử |
-| P06 | [Codex SDK](phases/phase-06-codex-sdk.md) | P05 | M4 / Bước 4 | Pending |
+| P06 | [Codex SDK](phases/phase-06-codex-sdk.md) | P05 | M4 / Bước 4 | Đang thử (15 ca) |
 | P07 | [Trace v1](phases/phase-07-trace-v1.md) | P06 | M5 / Bước 5 | Pending |
 | P08 | [Trace v2](phases/phase-08-trace-v2.md) | P07 | M6 / Bước 6 | Pending |
 | P09 | [Skill Packaging](phases/phase-09-skill-packaging.md) | P08 | M6 / Bước 6 | Pending |
@@ -35,8 +35,10 @@ P01 có thể dựng khung song song P00; P03 xây công cụ đo trước khi c
 | Kiểm chéo HEX bằng mockup | [28 khớp, 13 gần, 13 lệch, 9 không có ảnh](reports/p00-t02-hex-tu-mockup.md) |
 | Ca Hợp | [147 ca, bộ `hop-v3`](reports/p00-t03-ca-hop.md) |
 | Ca Không hợp | 61 ca **chấm tay** (một người), được tính đạt tạm; [ngưỡng nháp](reports/p04-nguong-nhap.md) chưa duyệt |
-| Lọc team, đơn test | Chưa làm |
+| Team, đơn test | Team mặc định `dragon`; đơn test chưa lọc |
 | Tool đo design (P03) | [Đã đo 147 ca Hợp](reports/p03-so-do-ca-hop.md), chưa nghiệm thu |
+| Tool A, áp luật nháp (P05) | [100 cặp](reports/p05-tool-a-trace.md): code quyết 28 (đúng 24), 72 ca khó |
+| Tool B, GPT xem ảnh (P06) | [15/72 ca khó](reports/p06-tool-b-trace.md): đúng định dạng 15, trùng người chấm 5; đang dùng ảnh phẳng |
 
 Không coi M1 đã đạt. Ngưỡng cộng dồn 90% là lựa chọn triển khai, cần duyệt.
 

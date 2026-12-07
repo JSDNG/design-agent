@@ -12,6 +12,7 @@ import numpy as np
 
 from tools.contrast_analysis import metrics
 from tools.image_analysis import load_design
+from training.datasets import design_store
 
 ROOT = Path(__file__).resolve().parents[2]
 SAMPLES = ROOT / "data/processed/historical_samples.jsonl"
@@ -24,7 +25,7 @@ CHECK_LIMIT = 10
 
 
 def measure(sample):
-    rgba = load_design.load_rgba(ROOT / sample["files"][0]["local_path"])
+    rgba = load_design.load_rgba(design_store.ensure(ROOT / sample["files"][0]["local_path"]))
     return {
         "sample_id": sample["sample_id"],
         "product_style": sample["product_style"],

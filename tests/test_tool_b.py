@@ -1,0 +1,80 @@
+"""Test tool B: GPT xem ảnh ca khó. Không gọi mạng."""
+
+import json
+import subprocess
+import sys
+import unittest
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from agents.color_classifier import vision  # noqa: E402
+from providers import codex  # noqa: E402
+
+ANSWER = {"label": "khong_hop", "score": 3, "reason_codes": ["chim_net_chinh"], "reasons": ["Chữ đen chìm trên áo Navy"]}
+PENDING = {"color_name": "NAVY", "label": None, "status": "needs_vision", "source": None, "score": None,
+           "reason_codes": [], "reasons": ["Chưa đủ rõ"], "metrics": {"lightness_close": 0.4, "submerged_20": 0.5}}
+
+
+def fake_runner(output=None, code=0, error=None, calls=None):
+    def run(command, **kwargs):
+        if calls is not None:
+            calls.append((command, kwargs))
+        if error:
+            raise error
+        Path(command[command.index("-o") + 1]).write_text(json.dumps(ANSWER) if output is None else output, encoding="utf-8")
+        return subprocess.CompletedProcess(command, code, "", "")
+    return run
+
+
+class CodexTest(unittest.TestCase):
+    def test_runs_locked_down_with_prompt_on_stdin(self):
+        calls = []
+        self.assertEqual(codex.ask("a.png", "xin chấm", {}, runner=fake_runner(calls=calls)), ANSWER)
+        command, kwargs = calls[0]
+        for flag in ("--ephemeral", "--ignore-user-config", "features.shell_tool=false", "read-only"):
+            self.assertIn(flag, command)
+        self.assertEqual((command[-1], kwargs["input"]), ("-", "xin chấm"))
+
+    def test_failures_become_provider_errors(self):
+        for runner in (fake_runner(code=1), fake_runner(output="không phải JSON"),
+                       fake_runner(error=subprocess.TimeoutExpired("codex", 1)), fake_runner(error=FileNotFoundError())):
+            with self.assertRaises(codex.ProviderError):
+                codex.ask("a.png", "x", {}, runner=runner)
+
+
+class VisionTest(unittest.TestCase):
+    def review(self, answer):
+        return vision.review(PENDING, "a.png", "Hoodie", lambda image, prompt, schema: answer)
+
+    def test_valid_answer_is_marked_as_gpt(self):
+        result = self.review(ANSWER)
+        self.assertEqual((result["label"], result["source"], result["status"], result["score"]),
+                         ("khong_hop", "gpt_vision", "decided", 3))
+
+    def test_invalid_answers_never_become_a_label(self):
+        bad = [{**ANSWER, "label": "ok"}, {**ANSWER, "score": 11}, {**ANSWER, "reason_codes": ["tu_che"]},
+               {**ANSWER, "reasons": ["a", "b", "c", "d"]}, {**ANSWER, "reasons": ["xem https://x.test/a"]}, {}]
+        for answer in bad:
+            result = self.review(answer)
+            self.assertEqual((result["label"], result["status"]), (None, "error"), answer)
+
+    def test_provider_failure_stays_unlabelled(self):
+        def boom(image, prompt, schema):
+            raise codex.ProviderError("hết hạn mức")
+        result = vision.review(PENDING, "a.png", "Hoodie", boom)
+        self.assertEqual((result["label"], result["status"]), (None, "error"))
+
+    def test_decided_code_result_is_not_sent(self):
+        decided = {**PENDING, "label": "hop", "status": "decided"}
+        self.assertIs(vision.review(decided, "a.png", "Hoodie", None), decided)
+
+    def test_prompt_carries_no_paths_or_case_ids(self):
+        prompt = vision.build_prompt(PENDING, "Hoodie")
+        self.assertIn("NAVY", prompt)
+        self.assertNotIn("/", prompt.replace("0/10", "").replace("/10", ""))
+
+
+if __name__ == "__main__":
+    unittest.main()
