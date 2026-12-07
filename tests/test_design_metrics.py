@@ -75,10 +75,10 @@ class ManualRunTest(unittest.TestCase):
             Image.new("RGBA", (4, 4), WHITE).save(path)
             return measure_design.run(path, style, [color], self.SCOPE, self.HEXES)
 
-    def test_measures_every_hex_without_assigning_a_label(self):
+    def test_measures_every_hex_and_applies_rules(self):
         result = self.run_with("Hoodie", "black")
         self.assertEqual([h["hex"] for h in result["colors"][0]["hexes"]], ["#000000", "#212322"])
-        self.assertIsNone(result["label"])
+        self.assertEqual(result["colors"][0]["result"]["label"], "hop")
 
     def test_color_outside_best_seller_scope_is_rejected(self):
         with self.assertRaises(ValueError):

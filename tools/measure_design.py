@@ -1,4 +1,4 @@
-"""Nhập tay một design để đo (Bước A). Chưa gán nhãn vì ngưỡng chưa chốt.
+"""Nhập tay một design: đo và áp luật nháp (Bước A). Ngưỡng chưa duyệt.
 
 Chạy từ gốc repo:
     python -m tools.measure_design --design a.png --style Hoodie --color BLACK --color WHITE
@@ -9,6 +9,7 @@ import hashlib
 import json
 from pathlib import Path
 
+from agents.color_classifier import decision
 from tools.contrast_analysis import metrics
 from tools.image_analysis import load_design
 from training.datasets import hex_table, popular_scope
@@ -25,15 +26,16 @@ def run(design, style, colors, scope, references):
             raise ValueError(f"{name} chưa có mã hex")
     digest = hashlib.sha256(Path(design).read_bytes()).hexdigest()
     rgba = load_design.load_rgba(design)
+    rules = decision.load_rules()
     return {
         "design_id": digest[:16],
         "design_sha256": digest,
         "metrics_version": metrics.METRICS_VERSION,
         "product_style": style,
         "design": metrics.describe(rgba),
-        "colors": [{"name": name, "hexes": [metrics.on_shirt(rgba, value) for value in references[name]]}
+        "colors": [{"name": name, "hexes": [metrics.on_shirt(rgba, value) for value in references[name]],
+                    "result": decision.classify(rgba, name, references[name], rules)}
                    for name in names],
-        "label": None,
     }
 
 

@@ -1,0 +1,7 @@
+{
+  "version": "v0",
+  "description": "Ngưỡng của training/rules/luat-v0.md. Chưa duyệt.",
+  "reject_lightness_close": 0.66,
+  "accept_submerged_20": 0.02,
+  "solid_background_bbox": 0.95
+}

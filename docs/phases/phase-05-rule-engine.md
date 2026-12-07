@@ -1,6 +1,6 @@
 # Phase 05 — Rule Engine
 
-> Trạng thái: Chưa triển khai | Phụ thuộc: P04 | Đối chiếu docs gốc: M3 / Bước 4
+> Trạng thái: Đang làm thử; chưa nghiệm thu | Phụ thuộc: P04 | Đối chiếu docs gốc: M3 / Bước 4
 
 ## 1. Mục tiêu
 Opus xây Tool A phân loại ca rõ ràng.
@@ -29,4 +29,7 @@ Tool A chạy trên bộ 100, không crash; ghi tỷ lệ ca cần vision; contr
 - [ ] Tan duyệt mốc; cập nhật Master Plan sau khi đạt.
 - [ ] Tối đa 3 vòng mỗi mốc theo docs gốc; chưa đạt thì dừng và báo Tan.
 
-Kết quả thực tế: chưa ghi nhận; không đánh dấu hoàn thành khi chưa chạy kiểm thử.
+Kết quả thực tế (07/12/2026, chưa tick task nào):
+- `agents/color_classifier/decision.py` áp `configs/rules-v0.json`; chỉ tính toán, không ghi database.
+- [Chạy trên bộ trace](../reports/p05-tool-a-trace.md): 100/100 không lỗi, 72 cặp cần GPT.
+- Chưa có: điểm 0–10, schema validate, đủ danh sách mã lý do. Luật chưa duyệt.

@@ -69,7 +69,7 @@ Một lượt thử là một design với một loại áo và một hoặc nhi
 .venv/bin/python -m tools.measure_design --design ao.png --style Hoodie --color BLACK --color WHITE
 ```
 
-Thêm được `--side`, `--print-method`, `--tone`, `--mockup`, `--verdict`, `--note`. Kết quả là số đo (chưa có nhãn), lưu ở `data/evaluation/manual/`.
+Kết quả có số đo và nhãn theo luật nháp (ca khó để trống). Thêm được `--side`, `--print-method`, `--tone`, `--mockup`, `--verdict`, `--note`. Lưu ở `data/evaluation/manual/`.
 
 ### Người nhập
 | Trường | Bắt buộc | Giá trị |
@@ -110,7 +110,8 @@ Nhãn này **chỉ là nháp**: khác nguồn nhãn của yêu cầu gốc, cầ
 | T1 | Có [bộ trace v0](reports/p04-bo-trace-v0.md): đủ 100 cặp (`trace-v0.1`), nhãn nháp |
 | T2 | Có tool đo, đã [đo 147 ca Hợp](reports/p03-so-do-ca-hop.md); đã so với ca chấm tay |
 | T3 | Làm thử (chưa qua Fable) trên 144 cặp chấm tay: [ngưỡng nháp](reports/p04-nguong-nhap.md). Số đo đơn lẻ tốt nhất đúng 73% khi bỏ-một-ra. Hai vùng "rõ" thử trên 64 cặp mới của đợt 2 (mốc chọn trước đó): "rõ Không hợp" đúng 8/10, "rõ Hợp" 5/7, 47/64 vẫn là ca khó. [Luật nháp v0](../training/rules/luat-v0.md) |
-| T4–T7 | Chưa làm |
+| T4 | Mới có tool A: [chạy trên bộ trace](reports/p05-tool-a-trace.md), 72/100 cặp cần GPT (chưa có) |
+| T5–T7 | Chưa làm |
 
 ## Đang chặn
 - Bước B (GPT xem ca khó): chưa chốt ChatGPT Plus hay API, chưa có mockup cho các cặp trong bộ trace.

@@ -16,7 +16,7 @@ Training và test thủ công trên máy theo [quy trình training](03-training-
 | P02 | [Data Pipeline](phases/phase-02-data-pipeline.md) | P00, P01 | M1 / Bước 2 | Pending |
 | P03 | [Core Analysis Tools](phases/phase-03-core-analysis-tools.md) | P01 | M3 chuẩn bị / Bước 4 | Đang làm |
 | P04 | [Backtracking](phases/phase-04-backtracking.md) | P02, P03 | M2 / Bước 3 | Đang làm thử |
-| P05 | [Rule Engine](phases/phase-05-rule-engine.md) | P04 | M3 / Bước 4 | Pending |
+| P05 | [Rule Engine](phases/phase-05-rule-engine.md) | P04 | M3 / Bước 4 | Đang làm thử |
 | P06 | [Codex SDK](phases/phase-06-codex-sdk.md) | P05 | M4 / Bước 4 | Pending |
 | P07 | [Trace v1](phases/phase-07-trace-v1.md) | P06 | M5 / Bước 5 | Pending |
 | P08 | [Trace v2](phases/phase-08-trace-v2.md) | P07 | M6 / Bước 6 | Pending |
