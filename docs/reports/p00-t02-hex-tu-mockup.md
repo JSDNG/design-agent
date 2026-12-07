@@ -1,5 +1,7 @@
 # P00-T02 — Hex áo đo từ mockup (chưa nghiệm thu)
 
+> Việc kiểm chéo một lần, đã xong. Script `build_mockup_hex.py` đã gỡ khỏi repo; lấy lại bằng `git show 8123494:training/datasets/build_mockup_hex.py`.
+
 Nguồn: [Nguồn dữ liệu](../data/nguon-du-lieu.md). Kết quả: [hex-tu-mockup.md](../data/hex-tu-mockup.md), `data/processed/hex_tu_mockup.csv`.
 
 ## Cách làm
