@@ -89,10 +89,10 @@ Mã hex (từ [bảng hex](data/yeu-cau-bang-mau-hex.md)), mã design và mã l�
 
 ## Chạy trên bộ trace (một vòng)
 ```bash
-.venv/bin/python -m evaluation.evaluators.run_tool_a                    # code áp luật v3 (thêm --rules configs/rules-v2.json để chạy bản cũ)
+.venv/bin/python -m evaluation.evaluators.run_tool_a                    # code áp luật v4.1 (thêm --rules configs/rules-v3.json để chạy bản cũ)
 .venv/bin/python -m evaluation.evaluators.run_tool_b                    # chỉ đếm ca khó, không gửi gì
 .venv/bin/python -m evaluation.evaluators.run_tool_b --send             # gửi ảnh ca khó tới OpenAI (cần đồng ý từng lần)
-.venv/bin/python -m evaluation.evaluators.judge_pack --round V1.2       # đóng gói cho phiên chấm mù
+.venv/bin/python -m evaluation.evaluators.judge_pack --round V1.3       # đóng gói cho phiên chấm mù
 ```
 - Tool B cần Codex CLI đã đăng nhập (`npm install -g @openai/codex`, `codex login`).
 - Lời dặn GPT có số phiên bản (`PROMPT_VERSION` trong `agents/color_classifier/vision.py`). Đổi lời dặn thì tăng số; kết quả mỗi bản ở `tool_b/results-<bản>.jsonl`, gói chấm ở `judge/<bộ test>-<luật>-<bản>/`, không ghi đè bản cũ.
@@ -116,13 +116,15 @@ Nhãn này **chỉ là nháp**: khác nguồn nhãn của yêu cầu gốc, cầ
 | T0 | Tạm đủ: 3.137 cặp Hợp từ đơn bán (`ca_hop.csv`), 56 Không hợp và 39 Cân nhắc người và Fable cùng chấm (`ca_khong_hop.csv`, `ca_can_nhac.csv`) |
 | T1 | Bộ test `trace-v0.2` đã khoá: 80 Hợp, 15 Không hợp, 5 Cân nhắc (thiếu so với 50/30/20) |
 | T2 | Có tool đo, thêm số đo "mảng chìm lộ ra áo" và vùng chìm theo nhiều mốc ΔE |
-| T3 | [Luật v3](../training/rules/luat-v3.md) do Fable tìm, chưa duyệt; không có lỗi nặng trên dữ liệu tìm luật |
-| T4 | Tool A (v3) quyết 37/100, đúng cả 37; tool B (GPT) quyết 63 ca, đúng định dạng |
-| T5 | Vòng 1: **TB 8,6, chưa đạt** (bảo mật 10). Đang chỉnh lời dặn GPT cho vòng 2. [Nhật ký vòng](reports/p07-cham-mu.md) |
-| T6–T7 | Chưa làm |
+| T3 | [Luật v4.1](../training/rules/luat-v4-1.md) do Fable tìm, chưa duyệt; không có lỗi nặng trên dữ liệu tìm luật |
+| T4 | Tool A (v4.1) quyết 56/100, đúng 55, không lỗi nặng; tool B (GPT, lời dặn p4) quyết 44 ca, đúng định dạng |
+| T5 | **Đạt ở vòng 3/3: TB 9,2** (V1.1 và V1.2: 8,6), bảo mật 10. Chờ Tan duyệt. [Nhật ký vòng](reports/p07-cham-mu.md) |
+| T6–T7 | Chưa làm, chờ Tan duyệt T5 và chọn Designer |
 
 ## Đang chặn
-- GPT ở vùng ranh giới Cân nhắc: bản lời dặn đầu quá khắt khe, bản 2 quá dễ dãi (8 lỗi nặng). Ranh giới này mờ cả với người chấm (chấm lại giống lần đầu 5/10).
+- Chờ Tan duyệt kết quả vòng 3 và 7 việc ở [báo cáo](reports/bao-cao-luong-xu-ly.md) mục 7.
+- GPT vẫn yếu ở vùng ranh giới Cân nhắc (vòng 3: 18/44 ca GPT quyết lệch đáp án, 1 lỗi nặng). Ranh giới này mờ cả với người chấm (chấm lại giống lần đầu 5/10).
+- Bộ test không còn độc lập hoàn toàn với luật v4.1; nên kiểm lại trên bộ ca mới.
 - Bước B đang thử bằng tài khoản ChatGPT, chưa được Tan chốt; GPT xem ảnh ghép phẳng, chưa có mockup.
 - Nhãn Không hợp và Cân nhắc là người và Fable chấm trên ảnh, chưa có dữ liệu thật (màu bị tắt, review in xấu); cần Tan xác nhận.
 - Chưa chốt Designer và X%.

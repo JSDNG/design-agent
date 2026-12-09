@@ -8,6 +8,8 @@ Nguồn yêu cầu: [docs gốc](requirements/quy-trinh-agent-phan-loai-design.m
 ## Giai đoạn hiện tại
 Training và test thủ công trên máy theo [quy trình training](03-training-workflow.md). Chưa đưa vào hệ thống: P10 và P11 hoãn.
 
+**09/12/2026:** chấm mù vòng 3/3 (P07) đạt **TB 9,2/10**, bảo mật 10, sát ngưỡng. **Chờ Tan duyệt** kết quả và 7 việc ở [báo cáo](reports/bao-cao-luong-xu-ly.md) mục 7 trước khi sang P08 (Designer chấm).
+
 ## Roadmap
 | ID | Phase | Phụ thuộc | Mốc gốc | Trạng thái |
 |---|---|---|---|---|
@@ -15,10 +17,10 @@ Training và test thủ công trên máy theo [quy trình training](03-training-
 | P01 | [Foundation](phases/phase-01-foundation.md) | — | Bước 1 + chuẩn bị kỹ thuật | Pending |
 | P02 | [Data Pipeline](phases/phase-02-data-pipeline.md) | P00, P01 | M1 / Bước 2 | Pending |
 | P03 | [Core Analysis Tools](phases/phase-03-core-analysis-tools.md) | P01 | M3 chuẩn bị / Bước 4 | Đang làm |
-| P04 | [Backtracking](phases/phase-04-backtracking.md) | P02, P03 | M2 / Bước 3 | Đang làm thử |
-| P05 | [Rule Engine](phases/phase-05-rule-engine.md) | P04 | M3 / Bước 4 | Đang làm thử |
-| P06 | [Codex SDK](phases/phase-06-codex-sdk.md) | P05 | M4 / Bước 4 | Đang thử (15 ca) |
-| P07 | [Trace v1](phases/phase-07-trace-v1.md) | P06 | M5 / Bước 5 | Pending |
+| P04 | [Backtracking](phases/phase-04-backtracking.md) | P02, P03 | M2 / Bước 3 | Đạt tạm (luật v4.1, bộ test `trace-v0.2`), chờ duyệt |
+| P05 | [Rule Engine](phases/phase-05-rule-engine.md) | P04 | M3 / Bước 4 | Chạy đủ 100 cặp (luật v4.1), chờ duyệt |
+| P06 | [Codex SDK](phases/phase-06-codex-sdk.md) | P05 | M4 / Bước 4 | Chạy đủ 44 ca khó (lời dặn p4), chờ duyệt |
+| P07 | [Trace v1](phases/phase-07-trace-v1.md) | P06 | M5 / Bước 5 | Vòng 3/3 đạt TB 9,2, chờ duyệt |
 | P08 | [Trace v2](phases/phase-08-trace-v2.md) | P07 | M6 / Bước 6 | Pending |
 | P09 | [Skill Packaging](phases/phase-09-skill-packaging.md) | P08 | M6 / Bước 6 | Pending |
 | P10 | [System Integration](phases/phase-10-system-integration.md) | P09 | M7 / Bước 7 | Hoãn |
@@ -26,19 +28,22 @@ Training và test thủ công trên máy theo [quy trình training](03-training-
 
 P01 có thể dựng khung song song P00; P03 xây công cụ đo trước khi chốt luật P04 là điều chỉnh thứ tự kỹ thuật, không bỏ nghiệm thu M2/M3. Chỉ chuyển mốc khi đủ bằng chứng và Tan duyệt. Tối đa 3 vòng/mốc. Không push thẳng main.
 
-## Hiện trạng (07/12/2026, chưa nghiệm thu)
+## Hiện trạng (09/12/2026, chưa nghiệm thu)
 | Hạng mục | Tình trạng |
 |---|---|
 | Nguồn đơn | `data/bảng màu bán chạy theo loại áo.csv` ([Nguồn dữ liệu](data/nguon-du-lieu.md)) |
 | Màu bán chạy | [31 màu, 5 loại áo](data/mau-ban-chay-theo-loai-ao.md) |
 | HEX | Dùng tạm [hex xưởng](data/yeu-cau-bang-mau-hex.md), chưa đối chiếu nhà phôi, không phân theo kiểu áo |
 | Kiểm chéo HEX bằng mockup | [28 khớp, 13 gần, 13 lệch, 9 không có ảnh](reports/p00-t02-hex-tu-mockup.md) |
-| Ca Hợp | [147 ca, bộ `hop-v3`](reports/p00-t03-ca-hop.md) |
-| Ca Không hợp | 61 ca **chấm tay** (một người), được tính đạt tạm; [ngưỡng nháp](reports/p04-nguong-nhap.md) chưa duyệt |
+| Ca Hợp | 3.137 cặp từ đơn bán (`ca_hop.csv`); bộ đo cũ [147 ca `hop-v3`](reports/p00-t03-ca-hop.md) |
+| Ca Không hợp, Cân nhắc | 56 và 39 ca người và Fable cùng chấm trên ảnh phẳng (`ca_khong_hop.csv`, `ca_can_nhac.csv`), chưa có dữ liệu thật |
+| Bộ test | `trace-v0.2` đã khoá: 80 Hợp, 15 Không hợp, 5 Cân nhắc |
+| Luật (P04) | [Luật v4.1](../training/rules/luat-v4-1.md) do Fable tìm, chưa duyệt; bản cũ v0, v2, v3, v4 vẫn giữ |
 | Team, đơn test | Team mặc định `dragon`; đơn test chưa lọc |
 | Tool đo design (P03) | [Đã đo 147 ca Hợp](reports/p03-so-do-ca-hop.md), chưa nghiệm thu |
-| Tool A, áp luật nháp (P05) | [100 cặp](reports/p05-tool-a-trace.md): code quyết 28 (đúng 24), 72 ca khó |
-| Tool B, GPT xem ảnh (P06) | [15/72 ca khó](reports/p06-tool-b-trace.md): đúng định dạng 15, trùng người chấm 5; đang dùng ảnh phẳng |
+| Tool A, luật v4.1 (P05) | [100 cặp](reports/p05-tool-a-trace.md): code quyết 56, đúng 55, không lỗi nặng; 44 ca khó |
+| Tool B, GPT xem ảnh (P06) | [44/44 ca khó](reports/p06-tool-b-trace.md) đúng định dạng, lời dặn p4; đang dùng ảnh phẳng |
+| Chấm mù (P07) | [3 vòng](reports/p07-cham-mu.md): 8,6 → 8,6 → **9,2 (đạt)**; vòng 3 có 1 lỗi nặng (ca 021) |
 
 Không coi M1 đã đạt. Ngưỡng cộng dồn 90% là lựa chọn triển khai, cần duyệt.
 

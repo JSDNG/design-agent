@@ -1,6 +1,6 @@
 # Luật phân loại design × màu áo, bản v3 (ba vùng)
 
-> **Chưa duyệt.** Lập 09/12/2026 theo Bước 3 (Fable truy ngược từ dữ liệu). Tìm lại trên 50 ca Không hợp và 39 ca Cân nhắc (v2 chỉ có 17 ca Không hợp, không có Cân nhắc). [Luật v2](luat-v2.md) giữ nguyên. **Từ 09/12/2026 tool A chạy luật v3** (`configs/rules-v3.json`); trên bộ test `trace-v0.2` tool A cho đúng số liệu ở mục dưới (37 tự quyết, đúng 37).
+> **Chưa duyệt.** Lập 09/12/2026 theo Bước 3 (Fable truy ngược từ dữ liệu). Tìm lại trên 50 ca Không hợp và 39 ca Cân nhắc (v2 chỉ có 17 ca Không hợp, không có Cân nhắc). [Luật v2](luat-v2.md) giữ nguyên. Tool A chạy luật v3 (`configs/rules-v3.json`) trong vòng chấm mù 1 và 2; trên bộ test `trace-v0.2` cho đúng số liệu ở mục dưới (37 tự quyết, đúng 37). **Từ vòng 3, tool A mặc định chạy [luật v4.1](luat-v4-1.md)**; v3 vẫn chạy được bằng `--rules configs/rules-v3.json`.
 
 ## Luật
 

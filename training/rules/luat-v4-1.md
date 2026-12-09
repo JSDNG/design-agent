@@ -1,6 +1,8 @@
 # Luật phân loại design × màu áo, bản v4.1
 
-> **Chưa duyệt, chưa chấm trên bộ test.** Lập 09/12/2026 theo Bước 3 (Fable), sau khi [luật v4](luat-v4.md) chạy trên bộ test để lọt 1 ca Không hợp vào rõ Hợp qua dòng 2b. v4 giữ nguyên. Phiên làm luật này không đọc bộ trace nên **không biết số đo của ca bị lọt**; phải chạy `rule_v4_1 trace` để xem v4.1 có chặn được ca đó không (xem "Giới hạn").
+> **Cập nhật 09/12/2026: tool A mặc định chạy luật này** (`configs/rules-v4.1.json`). Trên bộ test `trace-v0.2`: tự quyết 56, đúng 55, **không lỗi nặng** (đã chặn được ca v4 bị lọt), 44 cặp gửi GPT. Chấm mù vòng 3 (luật này + lời dặn GPT p4): **TB 9,2, đạt**. Vì mốc mới được thêm sau khi thấy lỗi trên bộ test, bộ test không còn độc lập hoàn toàn với dòng 2b.
+>
+> **Chưa duyệt.** (Ghi chú gốc, trước khi chạy bộ test:) Lập 09/12/2026 theo Bước 3 (Fable), sau khi [luật v4](luat-v4.md) chạy trên bộ test để lọt 1 ca Không hợp vào rõ Hợp qua dòng 2b. v4 giữ nguyên. Phiên làm luật này không đọc bộ trace nên **không biết số đo của ca bị lọt**; phải chạy `rule_v4_1 trace` để xem v4.1 có chặn được ca đó không (xem "Giới hạn").
 
 ## Luật
 

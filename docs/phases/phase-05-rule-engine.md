@@ -1,6 +1,6 @@
 # Phase 05 — Rule Engine
 
-> Trạng thái: Đang làm thử; chưa nghiệm thu | Phụ thuộc: P04 | Đối chiếu docs gốc: M3 / Bước 4
+> Trạng thái: Chạy đủ 100 cặp với luật v4.1; chờ Tan duyệt (09/12/2026) | Phụ thuộc: P04 | Đối chiếu docs gốc: M3 / Bước 4
 
 ## 1. Mục tiêu
 Opus xây Tool A phân loại ca rõ ràng.
@@ -33,4 +33,10 @@ Kết quả thực tế (07/12/2026, chưa tick task nào):
 - `agents/color_classifier/decision.py` áp `configs/rules-v0.json`; chỉ tính toán, không ghi database.
 - [Chạy trên bộ trace](../reports/p05-tool-a-trace.md): 100/100 không lỗi, 72 cặp cần GPT.
 - Chưa có: điểm 0–10, schema validate, đủ danh sách mã lý do. Luật chưa duyệt.
-- Lệch [hợp đồng dữ liệu](../02-data-contracts.md), cần sửa: `status` ghi `decided` thay vì `completed`; ca Hợp và ca khó vẫn có câu lý do dù không có mã; thiếu `sample_id`, `design_id`, `design_version`; tên trường số đo và `source`, `rules_version` khác hợp đồng.
+- (Đã sửa 09/12/2026, xem dưới) Lệch [hợp đồng dữ liệu](../02-data-contracts.md): `status` ghi `decided` thay vì `completed`; ca Hợp và ca khó vẫn có câu lý do dù không có mã; thiếu `sample_id`, `design_id`, `design_version`; tên trường số đo và `source`, `rules_version` khác hợp đồng.
+
+Cập nhật 09/12/2026 (chưa tick task nào, chờ Tan duyệt):
+- Tool A đọc luật theo phiên bản (`configs/rules-v0/v2/v3/v4/v4.1.json`), mặc định v4.1. Luật là các dòng xét từ trên xuống; một dòng chỉ đúng khi đúng với **mọi mã hex** của màu, các hex không cùng một dòng thì chuyển GPT (đề xuất ở P05-T02, cần duyệt).
+- Kết quả đúng [hợp đồng dữ liệu](../02-data-contracts.md): trạng thái, điểm 0–10 (cách tính tạm), mã lý do ứng 1–1 với câu lý do, nguồn `code`. Mỗi lần chạy ghi nối vào `data/evaluation/trace_v0/runs.jsonl`.
+- [Trên bộ test](../reports/p05-tool-a-trace.md): code quyết 56, đúng 55, **không lỗi nặng**, 44 cặp cần GPT (v3: 37 / 37 / 63).
+- Đã kiểm: v0, v2, v3 chạy lại cho kết quả y như trước sau khi đổi cấu trúc. Test: `python -m unittest discover -s tests` (165 test, OK).

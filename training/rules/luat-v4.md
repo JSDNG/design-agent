@@ -1,6 +1,8 @@
 # Luật phân loại design × màu áo, bản v4 (ba vùng, code tự quyết nhiều hơn)
 
-> **Chưa duyệt, chưa đưa vào tool A.** Lập 09/12/2026 theo Bước 3 (Fable truy ngược từ dữ liệu), dựa trên [luật v3](luat-v3.md). v3 giữ nguyên; tool A vẫn chạy v3 cho đến khi phiên Opus đưa v4 vào. **Chưa chấm trên bộ test `trace-v0.2`** (phiên làm luật này không đọc bộ trace); lệnh chấm ở mục "Chạy lại".
+> **Cập nhật 09/12/2026:** đã đưa vào tool A (`configs/rules-v4.json`) và chạy trên bộ test `trace-v0.2`: tự quyết 61, đúng 59, **1 lỗi nặng** (ca Không hợp lọt qua dòng 2b). Theo mục "Khi nào phải làm lại", đã thay bằng [luật v4.1](luat-v4-1.md). v4 không dùng nữa, giữ để so sánh.
+>
+> **Chưa duyệt.** (Ghi chú gốc:) Lập 09/12/2026 theo Bước 3 (Fable truy ngược từ dữ liệu), dựa trên [luật v3](luat-v3.md). v3 giữ nguyên; tool A vẫn chạy v3 cho đến khi phiên Opus đưa v4 vào. **Chưa chấm trên bộ test `trace-v0.2`** (phiên làm luật này không đọc bộ trace); lệnh chấm ở mục "Chạy lại".
 
 ## Luật
 

@@ -1,6 +1,6 @@
 # Phase 06 — Codex SDK
 
-> Trạng thái: Đang thử; chưa nghiệm thu | Phụ thuộc: P05 | Đối chiếu docs gốc: M4 / Bước 4
+> Trạng thái: Chạy đủ ca khó trên bộ test; chờ Tan duyệt (09/12/2026) | Phụ thuộc: P05 | Đối chiếu docs gốc: M4 / Bước 4
 
 ## 1. Mục tiêu
 Tích hợp Tool B cho ca lưng chừng.
@@ -37,3 +37,10 @@ Kết quả thực tế (07/12/2026, chưa tick task nào):
 - Lệch [hợp đồng dữ liệu](../02-data-contracts.md), cần sửa: kết quả dùng chung các trường của tool A; chưa bắt mỗi câu lý do ứng với một mã, chưa giới hạn số mã là 3.
 - Chưa: chạy đủ ca khó, mockup (đang dùng ảnh phẳng), chốt ChatGPT Plus hay API.
 - Dùng `codex exec` từ Python thay cho adapter Node/TypeScript (P06-T02): ít thành phần hơn, cần Tan đồng ý.
+
+Cập nhật 09/12/2026 (chưa tick task nào, chờ Tan duyệt):
+- Lời dặn GPT có số phiên bản (`PROMPT_VERSION`): p1, p2, p3, **p4 (đang dùng)**. Kết quả mỗi bản lưu riêng `tool_b/results-<bản>.jsonl`. Mỗi lần gửi ảnh đều được người triển khai đồng ý.
+- Chốt chặn bằng code: GPT cho Hợp mà số đo ở mức Không hợp thì hạ xuống Cân nhắc. Vòng 3 không phải dùng lần nào.
+- [Vòng 3](../reports/p06-tool-b-trace.md): 44/44 ca khó trả đúng định dạng, không lỗi, trung vị 2,2 giây mỗi cặp.
+- Ghi rõ seller chỉ thấy nhãn, điểm, câu lý do; mã lý do và số đo là nội bộ ([hợp đồng dữ liệu](../02-data-contracts.md)).
+- Vẫn chưa: mockup (đang dùng ảnh phẳng), chốt ChatGPT hay API, adapter Node/TypeScript (đang dùng `codex exec` từ Python).

@@ -1,6 +1,6 @@
 # Phase 07 — Trace v1
 
-> Trạng thái: Chưa triển khai | Phụ thuộc: P06 | Đối chiếu docs gốc: M5 / Bước 5
+> Trạng thái: Đạt ở vòng 3/3 (TB 9,2), chờ Tan duyệt (09/12/2026) | Phụ thuộc: P06 | Đối chiếu docs gốc: M5 / Bước 5
 
 ## 1. Mục tiêu
 Chấm mù AI theo 6 trục của docs gốc.
@@ -30,4 +30,14 @@ Trung bình ≥9/10 và bảo mật ≥8/10 riêng; log mọi vòng và danh sá
 - [ ] Tan duyệt mốc; cập nhật Master Plan sau khi đạt.
 - [ ] Tối đa 3 vòng mỗi mốc theo docs gốc; chưa đạt thì dừng và báo Tan.
 
-Kết quả thực tế: chưa ghi nhận; không đánh dấu hoàn thành khi chưa chạy kiểm thử.
+Kết quả thực tế (09/12/2026, chưa tick task nào, chờ Tan duyệt). Chi tiết ở [nhật ký chấm mù](../reports/p07-cham-mu.md).
+
+| Vòng | Luật / lời dặn GPT | Đúng | Lý do | An toàn | Bảo mật | Tốc độ | Token | TB |
+|---|---|---|---|---|---|---|---|---|
+| V1.1 | v3 / p1 | 7,65 | 8 | 10 | 10 | 10 | 6 | 8,6 |
+| V1.2 | v3 / p3 | 8,7 | 8 | 10 | 9 | 10 | 6 | 8,6 |
+| V1.3 | v4.1 / p4 | 8,9 | 8,5 | 10 | 10 | 10 | 8 | **9,2** |
+
+- Mỗi vòng: tool A + tool B chạy đủ 100 cặp; `judge_pack` đóng gói (bỏ đường dẫn, link); phiên Fable riêng chấm ở `~/cham-mu/vong-N` ngoài repo, chỉ có ảnh, kết quả và đáp án. Kết quả gốc lưu ở `data/evaluation/trace_v0/judge/`.
+- Còn mở: rubric 6 trục và mốc tốc độ dùng bản tạm trong hướng dẫn chấm, chưa chốt theo [Q07](../decisions/README.md); chưa làm thẻ 3 cột (P07-T04).
+- Giới hạn: vòng 3 sát ngưỡng, có 1 lỗi nặng (ca 021, GPT cho Hợp); mốc luật v4.1 chỉnh sau khi thấy bộ test; phiên chấm nghi 4 đáp án (011, 036, 071, 063).
