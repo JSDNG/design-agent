@@ -77,7 +77,7 @@ class ManualRunTest(unittest.TestCase):
 
     def test_measures_every_hex_and_applies_rules(self):
         result = self.run_with("Hoodie", "black")
-        self.assertEqual([h["hex"] for h in result["colors"][0]["hexes"]], ["#000000", "#212322"])
+        self.assertEqual([h["hex"] for h in result["colors"][0]["result"]["metrics"]["per_hex"]], ["#000000", "#212322"])
         self.assertEqual(result["colors"][0]["result"]["label"], "hop")
 
     def test_color_outside_best_seller_scope_is_rejected(self):

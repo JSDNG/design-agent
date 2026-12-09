@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).parent))  # các script cũ import theo t�
 import build_hop_samples as hop  # noqa: E402
 
 SOURCES = Path(__file__).resolve().parents[2] / "data/processed/design_sources.csv"
+ATTEMPTS = 3
 
 
 def load_sources(table=SOURCES):
@@ -38,7 +39,10 @@ def ensure(path, table=SOURCES, fetch=hop.fetch):
     url = load_sources(table).get(path.stem)
     if not url:
         raise ValueError(f"Không biết nguồn của file {path.name}")
-    body, error = fetch(url)
+    for _ in range(ATTEMPTS):  # máy chủ đôi khi trả file đứt giữa chừng
+        body, error = fetch(url)
+        if not error:
+            break
     if error:
         raise ValueError(f"Tải {path.name} lỗi: {error}")
     if hashlib.sha256(body).hexdigest() != path.stem:

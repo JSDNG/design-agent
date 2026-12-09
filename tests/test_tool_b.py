@@ -13,8 +13,11 @@ from agents.color_classifier import vision  # noqa: E402
 from providers import codex  # noqa: E402
 
 ANSWER = {"label": "khong_hop", "score": 3, "reason_codes": ["chim_net_chinh"], "reasons": ["Chữ đen chìm trên áo Navy"]}
-PENDING = {"color_name": "NAVY", "label": None, "status": "needs_vision", "source": None, "score": None,
-           "reason_codes": [], "reasons": ["Chưa đủ rõ"], "metrics": {"lightness_close": 0.4, "submerged_20": 0.5}}
+PENDING = {"sample_id": "s1", "design_id": "d1", "design_version": "sha", "product_style": "Hoodie", "color_id": "NAVY",
+           "status": "needs_vision", "label": None, "score": None, "reason_codes": [], "reasons": [], "decision_source": None,
+           "rule_version": "v0", "note": "Chưa đủ rõ",
+           "metrics": {"delta_e": 15.0, "submerged_area_percent": 50.0, "has_opaque_background": False,
+                       "lightness_close_percent": 40.0}}
 
 
 def fake_runner(output=None, code=0, error=None, calls=None):
@@ -46,16 +49,19 @@ class CodexTest(unittest.TestCase):
 
 class VisionTest(unittest.TestCase):
     def review(self, answer):
-        return vision.review(PENDING, "a.png", "Hoodie", lambda image, prompt, schema: answer)
+        return vision.review(PENDING, "a.png", lambda image, prompt, schema: answer)
 
     def test_valid_answer_is_marked_as_gpt(self):
         result = self.review(ANSWER)
-        self.assertEqual((result["label"], result["source"], result["status"], result["score"]),
-                         ("khong_hop", "gpt_vision", "decided", 3))
+        self.assertEqual((result["label"], result["decision_source"], result["status"], result["score"]),
+                         ("khong_hop", "gpt_vision", "completed", 3))
+        self.assertNotIn("note", result)
 
     def test_invalid_answers_never_become_a_label(self):
         bad = [{**ANSWER, "label": "ok"}, {**ANSWER, "score": 11}, {**ANSWER, "reason_codes": ["tu_che"]},
-               {**ANSWER, "reasons": ["a", "b", "c", "d"]}, {**ANSWER, "reasons": ["xem https://x.test/a"]}, {}]
+               {**ANSWER, "reasons": ["a", "b", "c", "d"]}, {**ANSWER, "reasons": ["xem https://x.test/a"]}, {},
+               {**ANSWER, "score": 8}, {**ANSWER, "score": 2.5}, {**ANSWER, "label": "hop", "score": 9},
+               {**ANSWER, "reasons": []}]
         for answer in bad:
             result = self.review(answer)
             self.assertEqual((result["label"], result["status"]), (None, "error"), answer)
@@ -63,15 +69,16 @@ class VisionTest(unittest.TestCase):
     def test_provider_failure_stays_unlabelled(self):
         def boom(image, prompt, schema):
             raise codex.ProviderError("hết hạn mức")
-        result = vision.review(PENDING, "a.png", "Hoodie", boom)
+        result = vision.review(PENDING, "a.png", boom)
         self.assertEqual((result["label"], result["status"]), (None, "error"))
+        self.assertIn("hết hạn mức", result["note"])
 
     def test_decided_code_result_is_not_sent(self):
-        decided = {**PENDING, "label": "hop", "status": "decided"}
-        self.assertIs(vision.review(decided, "a.png", "Hoodie", None), decided)
+        decided = {**PENDING, "label": "hop", "status": "completed"}
+        self.assertIs(vision.review(decided, "a.png", None), decided)
 
     def test_prompt_carries_no_paths_or_case_ids(self):
-        prompt = vision.build_prompt(PENDING, "Hoodie")
+        prompt = vision.build_prompt(PENDING)
         self.assertIn("NAVY", prompt)
         self.assertNotIn("/", prompt.replace("0/10", "").replace("/10", ""))
 

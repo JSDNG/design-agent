@@ -44,7 +44,7 @@ Ví dụ câu lý do cho luật 1: "72% phần in sáng gần bằng áo Navy, d
 - Viền chữ giúp đọc được dù màu giống áo (chữ hồng viền trắng trên áo hồng).
 - Một chi tiết nhỏ nhưng quan trọng bị mất (dòng chữ trắng nhỏ trên áo trắng).
 - Nét mảnh mất khi in, chất vải heather, khác biệt DTG và DTF.
-- **Điểm 0–10** trong output: chưa có cách tính.
+- **Điểm 0–10** (tạm, chờ Tan duyệt): Không hợp 0–3, Cân nhắc 4–6, Hợp 7–10. Ca code quyết: càng rõ càng xa giữa (Không hợp theo % gần cùng độ sáng, Hợp theo % vùng chìm). Ca GPT quyết: GPT cho điểm, code từ chối nếu điểm không khớp nhãn.
 
 ## Khi nào phải làm lại
 Có dữ liệu Không hợp thật (màu bị tắt, review in xấu, in lại), đổi bảng mã hex, hoặc đổi cách đo (hiện là `m2`). Làm lại thì tạo `luat-v1.md`, không sửa đè file này.

@@ -36,15 +36,19 @@ def run(design, style, colors, scope, references):
     digest = hashlib.sha256(Path(design).read_bytes()).hexdigest()
     rgba = load_design.load_rgba(design)
     rules = decision.load_rules()
+
+    def classify(name):
+        sample_id = f"{digest[:16]}-{style}-{name}".replace(" ", "_")
+        identity = decision.identity(sample_id, digest[:16], digest, style, name)
+        return decision.classify(rgba, identity, references[name], rules)
+
     return {
         "design_id": digest[:16],
         "design_sha256": digest,
         "metrics_version": metrics.METRICS_VERSION,
         "product_style": style,
         "design": metrics.describe(rgba),
-        "colors": [{"name": name, "hexes": [metrics.on_shirt(rgba, value) for value in references[name]],
-                    "result": decision.classify(rgba, name, references[name], rules)}
-                   for name in names],
+        "colors": [{"name": name, "result": classify(name)} for name in names],
     }
 
 
@@ -63,7 +67,7 @@ def previews(design, result, references):
 
 def add_vision(result, images, ask):
     for color in result["colors"]:
-        color["result"] = vision.review(color["result"], images[color["name"]], result["product_style"], ask)
+        color["result"] = vision.review(color["result"], images[color["name"]], ask)
 
 
 def summary(result, images):
@@ -72,16 +76,16 @@ def summary(result, images):
     lines = []
     for color in result["colors"]:
         r = color["result"]
-        if r["status"] == "decided":
-            score = "" if r["score"] is None else f", {r['score']}/10"
-            head = f"{names[r['label']]} ({sources[r['source']]}{score})"
+        if r["status"] == "completed":
+            head = f"{names[r['label']]} ({sources[r['decision_source']]}, {r['score']}/10)"
         else:
             head = "Ca khó, chưa gửi GPT" if r["status"] == "needs_vision" else "Lỗi, chưa có nhãn"
         m = r["metrics"]
         lines.append(f"{color['name']}: {head}")
-        lines += [f"  - {reason}" for reason in r["reasons"]]
-        lines.append(f"  Số đo: sáng gần bằng áo {m['lightness_close']:.0%}, màu gần màu áo {m['submerged_20']:.0%}")
-        if m["solid_background"]:
+        lines += [f"  - {reason}" for reason in r["reasons"] or ([r["note"]] if r.get("note") else [])]
+        lines.append(f"  Số đo: sáng gần bằng áo {m['lightness_close_percent']:.0f}%, "
+                     f"màu gần màu áo {m['submerged_area_percent']:.0f}%")
+        if m["has_opaque_background"]:
             lines.append("  Lưu ý: design có vẻ là nền đặc (ô chữ nhật), kiểm tra lại file")
         lines.append(f"  Ảnh: {images[color['name']]}")
     return "\n".join(lines)

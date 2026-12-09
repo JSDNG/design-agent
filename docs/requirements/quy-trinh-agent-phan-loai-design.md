@@ -128,7 +128,7 @@ UI/UX là **task riêng**, làm sau khi tool đạt điểm (Bước 7).
 
 **Nghiệm thu:**
 - [x] 100% màu trong bảng bán chạy có mã hex — 31/31 màu có [hex của xưởng](../data/yeu-cau-bang-mau-hex.md), chưa đối chiếu bảng màu nhà phôi
-- [x] Có đủ cả ca Hợp và ca Không hợp (đề xuất mỗi loại ≥ 50 ca) — **đạt tạm:** 3.124 dòng Hợp từ đơn đã fulfill (147 đã đo), 61 Không hợp **chấm tay** một người, không phải từ màu bị tắt / tone ngược / review / in lại
+- [x] Có đủ cả ca Hợp và ca Không hợp (đề xuất mỗi loại ≥ 50 ca) — **đạt tạm:** 3.124 dòng Hợp từ đơn fulfill 10 ngày; **46 ca Không hợp** người và Fable cùng chấm trên ảnh (6 trang, 09/12/2026), không phải từ màu bị tắt / tone ngược / review / in lại; Không hợp còn dưới 50
 - [x] Mỗi ca có link file in, kiểu in, tone designer khai, nhãn và nguồn nhãn — **đạt theo quy tắc người triển khai, chưa có xác nhận của Tan:** kiểu in in tay áo → DTF, còn lại DTG (1.700 design chưa xem mockup, đang mặc định DTG); tone là tone màu áo theo bảng hex, không phải designer khai ([quy tắc](../data/nguon-du-lieu.md))
 - [x] Không có token, link nội bộ hay dữ liệu shop ngoài team trong bộ dữ liệu — **đạt theo quy tắc người triển khai:** cả file đơn mặc định là team `dragon`; không thấy token; link file in chỉ nằm trong `ca_hop.csv` trên máy, không commit, không đưa vào prompt
 
@@ -139,9 +139,9 @@ UI/UX là **task riêng**, làm sau khi tool đạt điểm (Bước 7).
 3. Chọn **bộ trace 100 cặp** cố định: 50 Hợp, 30 Không hợp, 20 lưng chừng. Bộ này dùng lại cho mọi vòng, không đổi giữa chừng.
 
 **Nghiệm thu:**
-- [x] Có file luật + ngưỡng viết bằng tiếng Việt, đọc hiểu được — [luật nháp v0](../../training/rules/luat-v0.md), chưa duyệt, chưa qua Fable
-- [ ] Luật tách được Hợp / Không hợp trên dữ liệu lịch sử (Fable báo tỉ lệ khớp) — **chưa:** code chỉ tự quyết 28/100 cặp, bắt 4/30 ca Không hợp; Fable chưa làm
-- [x] Bộ 100 cặp được lưu cố định (file hoặc bảng), có ghi phiên bản — [`trace-v0.1`](../reports/p04-bo-trace-v0.md); nhãn Không hợp và Cân nhắc là chấm tay
+- [x] Có file luật + ngưỡng viết bằng tiếng Việt, đọc hiểu được — [luật v3](../../training/rules/luat-v3.md) do Fable làm (09/12/2026), chưa duyệt; bản cũ v0, v2 vẫn giữ
+- [x] Luật tách được Hợp / Không hợp trên dữ liệu lịch sử (Fable báo tỉ lệ khớp) — **đạt tạm, chờ Tan duyệt:** [luật v3](../../training/rules/luat-v3.md) trên 325 Hợp, 50 Không hợp, 39 Cân nhắc: tự quyết 45%, **không có lỗi nặng**, bắt 31/50 Không hợp; sai 1 ca (Cân nhắc thành Không hợp)
+- [x] Bộ 100 cặp được lưu cố định (file hoặc bảng), có ghi phiên bản — **`trace-v0.2`, khoá từ 09/12/2026** làm bộ test cho tool và chấm mù. Đáp án: **80 Hợp, 15 Không hợp, 5 Cân nhắc**, thiếu so với tỷ lệ 50/30/20 (bản [`trace-v0.1`](../reports/p04-bo-trace-v0.md) vẫn lưu)
 
 ### Bước 4. Xây v0 (Opus)
 
@@ -150,8 +150,8 @@ UI/UX là **task riêng**, làm sau khi tool đạt điểm (Bước 7).
 3. Chỉ ghi vào bảng `design_color_checks`.
 
 **Nghiệm thu:**
-- [ ] Chạy hết 100 cặp không lỗi, mọi ca có đủ trường output — **chưa:** [tool A](../reports/p05-tool-a-trace.md) chạy đủ 100; [tool B](../reports/p06-tool-b-trace.md) mới 15/72 ca khó; ca code quyết chưa có điểm 0–10; định dạng còn lệch [hợp đồng dữ liệu](../02-data-contracts.md)
-- [x] Ghi được tỉ lệ ca phải gọi GPT (càng thấp càng tốt) — 72/100
+- [ ] Chạy hết 100 cặp không lỗi, mọi ca có đủ trường output — **chưa:** [tool A](../reports/p05-tool-a-trace.md) chạy **luật v3** đủ 100, đúng [hợp đồng dữ liệu](../02-data-contracts.md), có điểm 0–10 (tạm), mỗi lần chạy ghi nối vào nhật ký; tool B chưa chạy 63 ca lưng chừng (chờ đồng ý gửi ảnh)
+- [x] Ghi được tỉ lệ ca phải gọi GPT (càng thấp càng tốt) — luật v3: **63/100** (v2: 61, v0: 72); v3 đổi vài ca Hợp sang GPT để không có lỗi nặng
 - [x] Code review: không có lệnh ghi/xoá vào bảng nào khác ngoài bảng gợi ý — code chưa kết nối database nào, chỉ ghi file; mới tự rà, chưa có người review độc lập
 
 ### Bước 5. Trace v1: vòng chấm mù (AI chấm AI)
@@ -233,12 +233,12 @@ Mỗi vòng:
 
 ## 6. Mốc tóm tắt
 
-| Mốc | Việc | Đạt khi | Trạng thái (07/12/2026) |
+| Mốc | Việc | Đạt khi | Trạng thái (09/12/2026) |
 |---|---|---|---|
 | M1 · Dữ liệu | Bảng màu 6 tháng, hex, ca lịch sử | Mọi màu có hex; đủ ca Hợp và Không hợp | Đủ 4/4 ô theo quy tắc tạm, chờ Tan duyệt |
-| M2 · Backtracking | Fable ra luật, ngưỡng, bộ 100 cặp | Luật tách được 2 nhóm trên lịch sử | Chưa đạt: có luật nháp và bộ 100 cặp, luật tách còn yếu |
-| M3 · Tool A | Code đo màu | Chạy hết 100 cặp | Chạy đủ 100 cặp, còn thiếu điểm 0–10 |
-| M4 · Tool B | GPT vision ca lưng chừng | Trả đúng định dạng mọi ca | Đang thử: 15/72 ca |
+| M2 · Backtracking | Fable ra luật, ngưỡng, bộ 100 cặp | Luật tách được 2 nhóm trên lịch sử | Đạt tạm: luật v3 không có lỗi nặng; bộ test `trace-v0.2` đã khoá (thiếu Không hợp, Cân nhắc); chờ Tan duyệt |
+| M3 · Tool A | Code đo màu | Chạy hết 100 cặp | Chạy đủ 100 cặp với luật v3: tự quyết 37, đúng 37, có điểm 0–10 (tạm) |
+| M4 · Tool B | GPT vision ca lưng chừng | Trả đúng định dạng mọi ca | Code xong định dạng mới; chưa chạy lại (cần đồng ý gửi ảnh) |
 | M5 · Trace v1 | Chấm mù lặp vòng | TB ≥ 9, bảo mật ≥ 8 | Chưa bắt đầu |
 | M6 · Trace v2 | Designer chấm 50 ca | Đồng ý ≥ X% | Chưa bắt đầu |
 | M7 · Nhúng + cấp 1 | Bảng, worker, chip UI | Seller thấy gợi ý trước khi đăng | Hoãn |
@@ -289,7 +289,7 @@ Khi agent màu áo chạy ổn, có thể mở rộng "phân loại design" thê
 
 ## 10. Câu hỏi mở (Tan/Quỳnh chốt trước khi bắt đầu Bước 2)
 
-- [ ] **Nguồn dữ liệu 6 tháng:** Supover hay InkMotion? (InkMotion staging mới có khoảng 260 dòng đơn, chưa đủ để truy ngược) — *tạm dùng file đơn đã fulfill, chưa xác nhận đủ 6 tháng*
+- [ ] **Nguồn dữ liệu 6 tháng:** Supover hay InkMotion? (InkMotion staging mới có khoảng 260 dòng đơn, chưa đủ để truy ngược) — *tạm dùng đơn fulfill 10 ngày, ngắn hơn 6 tháng*
 - [ ] **Ai nhập mã hex** màu áo, theo bảng màu nhà cung cấp phôi nào? — *tạm dùng hex xưởng*
 - [ ] **Designer nào** chấm vòng v2, và ngưỡng đồng ý X% bao nhiêu?
 - [ ] **Chạy ở đâu:** máy local không màn hình hay VPS? — *tạm chạy trên máy cá nhân*

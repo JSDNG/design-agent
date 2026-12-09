@@ -11,13 +11,14 @@ from tools import measure_design  # noqa: E402
 
 
 def result():
-    base = {"reason_codes": [], "score": None, "metrics": {"lightness_close": 0.4, "submerged_20": 0.5,
-                                                          "solid_background": False}}
+    base = {"sample_id": "s", "design_id": "d", "design_version": "sha", "product_style": "Hoodie", "rule_version": "v0",
+            "reason_codes": [], "reasons": [], "metrics": {"delta_e": 15.0, "submerged_area_percent": 50.0,
+                                                          "has_opaque_background": False, "lightness_close_percent": 40.0}}
     return {"product_style": "Hoodie", "colors": [
-        {"name": "BLACK", "result": {**base, "color_name": "BLACK", "label": None, "status": "needs_vision",
-                                     "source": None, "reasons": ["Chưa đủ rõ"]}},
-        {"name": "WHITE", "result": {**base, "color_name": "WHITE", "label": "hop", "status": "decided",
-                                     "source": "code", "reasons": ["Ổn"]}},
+        {"name": "BLACK", "result": {**base, "color_id": "BLACK", "label": None, "score": None, "status": "needs_vision",
+                                     "decision_source": None, "note": "Chưa đủ rõ"}},
+        {"name": "WHITE", "result": {**base, "color_id": "WHITE", "label": "hop", "score": 9.5, "status": "completed",
+                                     "decision_source": "code"}},
     ]}
 
 
@@ -27,21 +28,22 @@ class ManualFlowTest(unittest.TestCase):
 
         def ask(image, prompt, schema):
             sent.append(image)
-            return {"label": "can_nhac", "score": 6, "reason_codes": ["chim_vien_manh"], "reasons": ["Viền chìm"]}
+            return {"label": "can_nhac", "score": 5, "reason_codes": ["chim_vien_manh"], "reasons": ["Viền chìm"]}
 
         data = result()
         measure_design.add_vision(data, {"BLACK": "black.png", "WHITE": "white.png"}, ask)
         self.assertEqual(sent, ["black.png"])
-        self.assertEqual([c["result"]["source"] for c in data["colors"]], ["gpt_vision", "code"])
+        self.assertEqual([c["result"]["decision_source"] for c in data["colors"]], ["gpt_vision", "code"])
 
     def test_summary_says_when_a_case_is_still_waiting(self):
         text = measure_design.summary(result(), {"BLACK": "black.png", "WHITE": "white.png"})
         self.assertIn("BLACK: Ca khó, chưa gửi GPT", text)
-        self.assertIn("WHITE: Hợp (code)", text)
+        self.assertIn("WHITE: Hợp (code, 9.5/10)", text)
+        self.assertIn("Chưa đủ rõ", text)
 
     def test_summary_warns_about_solid_background(self):
         data = result()
-        data["colors"][0]["result"]["metrics"]["solid_background"] = True
+        data["colors"][0]["result"]["metrics"]["has_opaque_background"] = True
         self.assertIn("nền đặc", measure_design.summary(data, {"BLACK": "b.png", "WHITE": "w.png"}))
 
 

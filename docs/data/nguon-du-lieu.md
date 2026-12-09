@@ -18,16 +18,16 @@
 | sample_mockup | URL một ảnh mockup/listing; `NULL` nếu không có |
 
 ## Quy tắc lọc thành `data/processed/ca_hop.csv` (07/12/2026, người triển khai đặt, chưa có xác nhận của Tan)
-Lệnh: `python -m training.datasets.build_case_list`. Mỗi dòng raw có `qty_ff >= 3` thành một dòng: **3.124 dòng**, 2.274 design.
+Lệnh: `python -m training.datasets.build_case_list`. Gộp các dòng raw cùng design × loại áo × màu (file raw có khi ghi một màu hai kiểu. ví dụ `forest` và `forest green`). cặp có tổng `qty_ff >= 3` thành một dòng: **3.137 dòng**. 2.285 design (09/12/2026; trước khi gộp là 3.124 dòng. có 3 cặp bị tách đôi).
 
 | Cột | Quy tắc |
 |---|---|
-| case_id | `r` + số dòng trong file raw |
+| case_id | `r` + số dòng raw đầu tiên của cặp |
 | team | Mặc định `dragon` (file raw không có cột team) |
 | product_style, color_name_raw, supplier_color_names | Lấy nguyên từ raw |
 | color_name, color_hex | Lấy theo `supplier_color_names` (tách dấu phẩy, ví dụ `Moss,MOSS(comfort)`), tra [bảng hex](yeu-cau-bang-mau-hex.md); tên đó không có hex thì theo `color_norm`. Nhiều mã cách nhau bằng `;` |
-| order_count | `qty_ff` của dòng |
-| in_best_seller | `yes` nếu màu thuộc bảng bán chạy của loại áo (2.909 dòng), `no` thì ngoài phạm vi (215) |
+| order_count | Tổng `qty_ff` các dòng raw của cặp |
+| in_best_seller | `yes` nếu màu thuộc bảng bán chạy của loại áo (2.922 dòng). `no` thì ngoài phạm vi (215) |
 | label, label_source | `hop`, `fulfilled_orders_ge_3` |
 | design_front, design_back, sample_mockup | Link gốc; trống nếu không có |
 | color_tone | Cột **Tone** của [bảng hex](yeu-cau-bang-mau-hex.md): tone của **màu áo** (light / dark / all) |
@@ -61,7 +61,17 @@ Xem tiếp: `python -m training.datasets.fetch_mockups` **tải hàng loạt** m
 | [Hex đo từ mockup, đối chiếu hex xưởng](hex-tu-mockup.md) | đã gỡ, xem [báo cáo](../reports/p00-t02-hex-tu-mockup.md) |
 
 ## Giới hạn
-- Chưa ghi khoảng thời gian và câu truy vấn xuất file, nên chưa xác nhận được là đủ 6 tháng.
+- Khoảng thời gian: **đơn fulfill trong 10 ngày** (người triển khai xác nhận 09/12/2026), ngắn hơn 6 tháng của yêu cầu gốc. File không có cột ngày và chưa ghi câu truy vấn xuất file.
 - Chưa lọc theo team và đơn test.
 - `sample_mockup` thường là ảnh đại diện của listing, nhiều ảnh không đúng màu của dòng đơn.
 - Hex xưởng dùng để đối chiếu nằm ở [yeu-cau-bang-mau-hex.md](yeu-cau-bang-mau-hex.md), không lấy từ file này. Bảng đó đang dùng tạm, không phân hex theo kiểu áo.
+
+## Ca Không hợp và Cân nhắc từ trang chấm (09/12/2026)
+Lệnh: `python -m training.datasets.build_reject_list`, chạy sau mỗi đợt chấm. Ghi hai file cùng cột với `ca_hop.csv` (bỏ cột mockup):
+
+| File | Điều kiện | Cột lý do |
+|---|---|---|
+| `data/processed/ca_khong_hop.csv` | Người và Fable cùng chấm Không hợp | `reject_reason` (ghi chú của Fable) |
+| `data/processed/ca_can_nhac.csv` | Người và Fable cùng chấm Cân nhắc | `consider_reason` (ghi chú của Fable) |
+
+Mỗi design × màu một dòng. Cặp chấm nhiều lần thì mọi lần của cả hai bên phải cùng nhãn, nên không cặp nào nằm ở cả hai file. Cặp đã bán từ 3 đơn không đưa vào.

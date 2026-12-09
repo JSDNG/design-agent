@@ -25,10 +25,17 @@ def build(rows, sleeves=(), reviewed=()):
 
 
 class CaseListTest(unittest.TestCase):
-    def test_keeps_every_raw_row_with_enough_orders(self):
-        cases = build([row(3), row(2), row(5, color="white")])
+    def test_one_row_per_design_style_and_colour_with_summed_orders(self):
+        cases = build([row(3), row(2), row(5, color="white", supplier="NULL")])
         self.assertEqual([(c["case_id"], c["order_count"], c["in_best_seller"]) for c in cases],
-                         [("r00001", 3, "yes"), ("r00003", 5, "no")])
+                         [("r00001", 5, "yes"), ("r00003", 5, "no")])
+
+    def test_colour_spelled_two_ways_is_merged_before_the_order_threshold(self):
+        (case,) = build([row(2, color="forest", supplier="BLACK"), row(1, color="black", supplier="Black")])
+        self.assertEqual((case["case_id"], case["color_name"], case["order_count"]), ("r00001", "BLACK", 3))
+
+    def test_pair_below_threshold_after_merging_is_dropped(self):
+        self.assertEqual(build([row(1), row(1)]), [])
 
     def test_fills_attributes_by_the_agreed_rules(self):
         (case,) = build([row(3, color="dark chocolate", supplier="Dark Chocolate")])
@@ -36,7 +43,7 @@ class CaseListTest(unittest.TestCase):
         self.assertEqual((case["design_back"], case["print_method"], case["mockup_check"]), ("", "DTG", "not_reviewed"))
 
     def test_color_follows_supplier_name_then_falls_back(self):
-        (first, second) = build([row(3, color="x", supplier="Black,BLACK(comfort)"), row(3, supplier="UNKNOWN")])
+        (first, second) = build([row(3, color="x", supplier="Black,BLACK(comfort)"), row(3, supplier="UNKNOWN", front="https://x.test/b.png")])
         self.assertEqual((first["color_name"], second["color_name"]), ("BLACK", "BLACK"))
 
     def test_mockup_results_survive_a_rebuild(self):

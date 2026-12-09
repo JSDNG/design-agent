@@ -49,27 +49,41 @@ def pick_color(row, normalize, references):
     return normalize(row["color_norm"])
 
 
-def build(rows, normalize, scope, references, tones, sleeves, reviewed):
-    """Một dòng cho mỗi dòng raw có qty_ff từ MIN_SOLD. case_id là số dòng trong file raw."""
-    cases = []
+def group_rows(rows, normalize, references):
+    """{(front, back, kiểu áo, màu): (số dòng raw đầu tiên, dòng đó, tổng qty_ff)}.
+
+    File raw có thể tách một cặp thành nhiều dòng (ví dụ màu ghi "forest" và "forest green" cùng là FOREST GREEN),
+    nên gộp trước rồi mới xét ngưỡng đơn.
+    """
+    groups = {}
     for number, row in enumerate(rows, start=1):
         front, back = cell(row, "design_front"), cell(row, "design_back")
-        orders = int(row["qty_ff"])
-        if orders < base.MIN_SOLD or not (front or back):
+        if not (front or back):
             continue
-        color = pick_color(row, normalize, references)
+        key = (front, back, row["shirt_type"], pick_color(row, normalize, references) or "")
+        first, first_row, orders = groups.get(key, (number, row, 0))
+        groups[key] = (first, first_row, orders + int(row["qty_ff"]))
+    return groups
+
+
+def build(rows, normalize, scope, references, tones, sleeves, reviewed):
+    """Một dòng cho mỗi design × kiểu áo × màu có tổng qty_ff từ MIN_SOLD. case_id là dòng raw đầu tiên của cặp."""
+    cases = []
+    for (front, back, style, color), (number, row, orders) in group_rows(rows, normalize, references).items():
+        if orders < base.MIN_SOLD:
+            continue
         key = design_key(front or back)
         check = "sleeve" if key in sleeves else "no_sleeve_seen" if key in reviewed else "not_reviewed"
         cases.append({
             "case_id": f"r{number:05d}",
             "team": TEAM,
-            "product_style": row["shirt_type"],
-            "color_name": color or "",
+            "product_style": style,
+            "color_name": color,
             "color_name_raw": row["color_norm"],
             "color_hex": ";".join(references.get(color, [])),
             "supplier_color_names": cell(row, "supplier_color_names"),
             "order_count": orders,
-            "in_best_seller": "yes" if (row["shirt_type"], normalize(row["color_norm"])) in scope else "no",
+            "in_best_seller": "yes" if (style, color) in scope else "no",
             "label": "hop",
             "label_source": f"fulfilled_orders_ge_{base.MIN_SOLD}",
             "design_front": front,
@@ -79,7 +93,7 @@ def build(rows, normalize, scope, references, tones, sleeves, reviewed):
             "print_method": "DTF" if check == "sleeve" else "DTG",
             "mockup_check": check,
         })
-    return cases
+    return sorted(cases, key=lambda c: c["case_id"])
 
 
 def mockup_results(cases):

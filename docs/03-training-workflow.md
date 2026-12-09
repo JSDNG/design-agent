@@ -112,7 +112,7 @@ Nhãn này **chỉ là nháp**: khác nguồn nhãn của yêu cầu gốc, cầ
 | T0 | Tạm đủ: [147 ca Hợp](reports/p00-t03-ca-hop.md) từ đơn thật, 61 ca Không hợp chấm tay |
 | T1 | Có [bộ trace v0](reports/p04-bo-trace-v0.md): đủ 100 cặp (`trace-v0.1`), nhãn nháp |
 | T2 | Có tool đo, đã [đo 147 ca Hợp](reports/p03-so-do-ca-hop.md); đã so với ca chấm tay |
-| T3 | Làm thử (chưa qua Fable) trên 144 cặp chấm tay: [ngưỡng nháp](reports/p04-nguong-nhap.md). Số đo đơn lẻ tốt nhất đúng 73% khi bỏ-một-ra. Hai vùng "rõ" thử trên 64 cặp mới của đợt 2 (mốc chọn trước đó): "rõ Không hợp" đúng 8/10, "rõ Hợp" 5/7, 47/64 vẫn là ca khó. [Luật nháp v0](../training/rules/luat-v0.md) |
+| T3 | Làm thử (chưa qua Fable): [ngưỡng nháp](reports/p04-nguong-nhap.md), [luật nháp v0](../training/rules/luat-v0.md) (tool A đang dùng), [luật v1 thử](reports/p04-luat-v1.md) đúng 79% trên bộ trace |
 | T4 | Mới có tool A: [chạy trên bộ trace](reports/p05-tool-a-trace.md), 72/100 cặp cần GPT. Tool B mới [chạy thử 15 ca](reports/p06-tool-b-trace.md) |
 | T5–T7 | Chưa làm |
 

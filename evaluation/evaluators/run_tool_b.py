@@ -4,15 +4,20 @@ Chạy từ gốc repo (sau run_tool_a):
     python -m evaluation.evaluators.run_tool_b                    # chỉ đếm, không gửi gì
     python -m evaluation.evaluators.run_tool_b --send --limit 5   # gửi ảnh design tới OpenAI
 Chạy lại sẽ bỏ qua ca đã chấm xong. Ảnh gửi đi là ảnh phẳng, chưa phải mockup.
+Kết quả chấm theo định dạng cũ (trước hợp đồng dữ liệu) nằm ở results-v0.jsonl, không đọc lại.
+Mỗi ca GPT chấm được nối thêm vào trace_v0/runs.jsonl ngay sau khi chấm (kể cả ca lỗi).
 """
 
 import argparse
 import json
 import shutil
+import time
 from functools import partial
 
 from agents.color_classifier import vision
-from evaluation.evaluators.run_tool_a import NAMES, OUT as TOOL_A, ROOT, TRACE, read_jsonl, summarize
+from evaluation.evaluators import trace_log
+from evaluation.evaluators.run_tool_a import NAMES, ROOT, RUNS, TRACE, dataset_version, read_jsonl, summarize
+from evaluation.evaluators.run_tool_a import OUT as TOOL_A
 from providers import codex
 from training.backtracking import rating_pairs
 
@@ -21,11 +26,11 @@ REPORT = ROOT / "docs/reports/p06-tool-b-trace.md"
 
 
 def pending(results, done):
-    return [r for r in results if r["status"] == "needs_vision" and r["case_id"] not in done]
+    return [r for r in results if r["status"] == "needs_vision" and r["sample_id"] not in done]
 
 
 def render_report(final, labels):
-    table = summarize([r for r in final if r["source"] == "gpt_vision"], labels)
+    table = summarize([r for r in final if r["decision_source"] == "gpt_vision"], labels)
     errors = sum(r["status"] == "error" for r in final)
     waiting = sum(r["status"] == "needs_vision" for r in final)
     lines = [
@@ -49,7 +54,7 @@ def main():
 
     results = read_jsonl(TOOL_A / "results.jsonl")
     out = OUT / "results.jsonl"
-    done = {r["case_id"]: r for r in read_jsonl(out) if r["status"] == "decided"} if out.exists() else {}
+    done = {r["sample_id"]: r for r in read_jsonl(out) if r["status"] == "completed"} if out.exists() else {}
     todo = pending(results, done)[:args.limit]
     if not args.send:
         print(f"Cần gửi {len(todo)} ảnh. Thêm --send để gửi tới OpenAI.")
@@ -61,21 +66,26 @@ def main():
     (TOOL_A / "images").mkdir(parents=True, exist_ok=True)
     ask = partial(codex.ask, model=args.model)
     OUT.mkdir(parents=True, exist_ok=True)
+    model = args.model or "codex-default"
+    run_id = trace_log.new_run_id("tool_b", todo[0]["rule_version"] if todo else "none")
     for number, result in enumerate(todo, start=1):
-        case_id = result["case_id"]
+        case_id = result["sample_id"]
         image = TOOL_A / "images" / f"{case_id}.png"
         if not image.exists():
             rating_pairs.render_image({**cases[case_id], "pair_id": case_id}, TOOL_A)
-        done[case_id] = vision.review(result, image, cases[case_id]["product_style"], ask)
+        start = time.perf_counter()
+        done[case_id] = vision.review(result, image, ask)
+        trace_log.append(RUNS, [trace_log.record(run_id, dataset_version(), done[case_id],
+                                                 1000 * (time.perf_counter() - start), model_version=model)])
         # Ghi sau mỗi ca để không mất kết quả khi dừng giữa chừng.
-        final = [done.get(r["case_id"], r) for r in results]
+        final = [done.get(r["sample_id"], r) for r in results]
         out.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in final), encoding="utf-8")
         print(f"{number}/{len(todo)} {case_id} {done[case_id]['status']}")
-        if number == 3 and all(done[r["case_id"]]["status"] == "error" for r in todo[:3]):
-            parser.error(f"3 ca đầu đều lỗi, dừng: {done[case_id]['reasons'][0]}")
+        if number == 3 and all(done[r["sample_id"]]["status"] == "error" for r in todo[:3]):
+            parser.error(f"3 ca đầu đều lỗi, dừng: {done[case_id]['note']}")
 
     labels = {row["case_id"]: row["label"] for row in read_jsonl(TRACE / "labels.jsonl")}
-    REPORT.write_text(render_report([done.get(r["case_id"], r) for r in results], labels), encoding="utf-8")
+    REPORT.write_text(render_report([done.get(r["sample_id"], r) for r in results], labels), encoding="utf-8")
 
 
 if __name__ == "__main__":
