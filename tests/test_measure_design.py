@@ -47,5 +47,25 @@ class ManualFlowTest(unittest.TestCase):
         self.assertIn("nền đặc", measure_design.summary(data, {"BLACK": "b.png", "WHITE": "w.png"}))
 
 
+class DesignSourceTest(unittest.TestCase):
+    def test_url_is_downloaded_and_never_kept_in_the_result_input(self):
+        seen = []
+
+        def download(url):
+            seen.append(url)
+            return Path("/tmp/abc.png")
+
+        path, source = measure_design.design_source(None, "https://zipimgs.com/a.png", download)
+        self.assertEqual((path, source, seen), (Path("/tmp/abc.png"), "url", ["https://zipimgs.com/a.png"]))
+
+    def test_local_file_is_used_as_is(self):
+        path, source = measure_design.design_source(Path("a.png"), None, lambda url: self.fail("không được tải"))
+        self.assertEqual((path, source), (Path("a.png"), "file"))
+
+    def test_design_and_url_together_are_refused(self):
+        with self.assertRaises(ValueError):
+            measure_design.design_source(Path("a.png"), "https://zipimgs.com/a.png", lambda url: None)
+
+
 if __name__ == "__main__":
     unittest.main()

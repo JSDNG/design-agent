@@ -3,6 +3,7 @@
 Chạy từ gốc repo:
     python -m tools.measure_design --case r00012                 # một dòng của ca_hop.csv, tải file lúc này
     python -m tools.measure_design --design a.png --style Hoodie --color BLACK --color WHITE
+    python -m tools.measure_design --url "https://..." --style Hoodie --color BLACK   # tải về data/designs, không in link
     python -m tools.measure_design --design a.png --style Hoodie --color BLACK --send   # gửi ảnh tới OpenAI
 """
 
@@ -18,9 +19,18 @@ from tools.color_analysis import garment_hex
 from tools.contrast_analysis import metrics
 from tools.image_analysis import load_design
 from training.backtracking import rating_pairs
-from training.datasets import build_case_list, hex_table, popular_scope
+from training.datasets import build_case_list, design_store, hex_table, popular_scope
 
 OUT_DIR = Path(__file__).resolve().parents[1] / "data/evaluation/manual"
+
+
+def design_source(design, url, download=design_store.from_url):
+    """(file design, nguồn "file" | "url"). Chỉ một trong hai; link không được giữ lại trong kết quả."""
+    if design and url:
+        raise ValueError("Chỉ dùng một trong --design hoặc --url")
+    if url:
+        return download(url), "url"
+    return design, "file"
 
 
 def run(design, style, colors, scope, references):
@@ -96,6 +106,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--case", help="case_id trong ca_hop.csv; tự tải file và lấy loại áo, màu")
     parser.add_argument("--design", type=Path, help="PNG đem in")
+    parser.add_argument("--url", help="link PNG đem in (https, máy chủ ảnh design của team); tải về data/designs")
     parser.add_argument("--style", help="Sweatshirt | Comfort Colors Tee | Hoodie | T-Shirt | Youth")
     parser.add_argument("--color", action="append", help="tên màu, lặp lại được")
     parser.add_argument("--side", default="front", choices=("front", "back"))
@@ -106,6 +117,8 @@ def main():
     parser.add_argument("--verdict", choices=("hop", "can_nhac", "khong_hop"), help="đánh giá của người thử")
     parser.add_argument("--note", help="lý do ngắn của người thử")
     args = parser.parse_args()
+    if args.case and (args.design or args.url):
+        parser.error("--case không dùng chung với --design hoặc --url")
     if args.case:
         try:
             case, paths = build_case_list.fetch_row(args.case)
@@ -116,8 +129,14 @@ def main():
         args.side = args.side if args.side in paths else next(iter(paths))
         args.design, args.style = paths[args.side], case["product_style"]
         args.color = args.color or [case["color_name"]]
+    source = "case" if args.case else "file"
+    if not args.case:
+        try:
+            args.design, source = design_source(args.design, args.url)
+        except (ValueError, OSError) as error:
+            parser.error(str(error))
     if not (args.design and args.style and args.color):
-        parser.error("Cần --case, hoặc đủ --design, --style, --color")
+        parser.error("Cần --case, hoặc đủ --design (hoặc --url), --style, --color")
 
     if args.mockup and not args.mockup.is_file():
         parser.error(f"Không thấy mockup: {args.mockup}")
@@ -132,7 +151,7 @@ def main():
     except (ValueError, OSError) as error:
         parser.error(str(error))
     # Thông tin người nhập chỉ để đối chiếu, không tham gia phép đo.
-    result["input"] = {"side": args.side, "print_method": args.print_method, "design_tone": args.tone,
+    result["input"] = {"source": source, "side": args.side, "print_method": args.print_method, "design_tone": args.tone,
                        "mockup": args.mockup.name if args.mockup else None}
     result["human"] = {"verdict": args.verdict, "note": args.note}
 

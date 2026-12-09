@@ -12,6 +12,7 @@ sys.path.insert(0, str(Path(__file__).parent))  # các script cũ import theo t�
 import build_hop_samples as hop  # noqa: E402
 
 SOURCES = Path(__file__).resolve().parents[2] / "data/processed/design_sources.csv"
+DESIGNS = Path(__file__).resolve().parents[2] / "data/designs"
 ATTEMPTS = 3
 
 
@@ -31,6 +32,32 @@ def record(sha, url, table=SOURCES):
         writer.writerows(sorted(known.items()))
 
 
+def _fetch_with_retry(url, fetch):
+    for _ in range(ATTEMPTS):  # máy chủ đôi khi trả file đứt giữa chừng
+        body, error = fetch(url)
+        if not error:
+            return body, None
+    return None, error
+
+
+def from_url(url, folder=DESIGNS, table=SOURCES, fetch=hop.fetch):
+    """Tải một design từ link (chỉ https, máy chủ trong hop.ALLOWED_HOSTS), lưu theo sha256, nhớ nguồn để tải lại.
+
+    Lỗi không chứa link, để link không lọt ra màn hình hay log.
+    """
+    if not hop.allowed_url(url):
+        raise ValueError(f"Link không được nhận: chỉ https từ {', '.join(sorted(hop.ALLOWED_HOSTS))}")
+    body, error = _fetch_with_retry(url, fetch)
+    if error:
+        raise ValueError(f"Tải design lỗi: {error}")
+    sha = hashlib.sha256(body).hexdigest()
+    path = Path(folder) / f"{sha}.png"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(body)
+    record(sha, url, table)
+    return path
+
+
 def ensure(path, table=SOURCES, fetch=hop.fetch):
     """Trả về path; thiếu file thì tải từ nguồn đã ghi và kiểm đúng nội dung."""
     path = Path(path)
@@ -39,10 +66,7 @@ def ensure(path, table=SOURCES, fetch=hop.fetch):
     url = load_sources(table).get(path.stem)
     if not url:
         raise ValueError(f"Không biết nguồn của file {path.name}")
-    for _ in range(ATTEMPTS):  # máy chủ đôi khi trả file đứt giữa chừng
-        body, error = fetch(url)
-        if not error:
-            break
+    body, error = _fetch_with_retry(url, fetch)
     if error:
         raise ValueError(f"Tải {path.name} lỗi: {error}")
     if hashlib.sha256(body).hexdigest() != path.stem:

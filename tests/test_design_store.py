@@ -38,5 +38,46 @@ class EnsureTest(unittest.TestCase):
             self.run_ensure(BODY, sources={"0" * 64: "https://x.test/b.png"})
 
 
+GOOD_URL = "https://zipimgs.com/designs/a.png"
+
+
+class FromUrlTest(unittest.TestCase):
+    def download(self, url, replies):
+        calls = []
+
+        def fetch(link):
+            calls.append(link)
+            return replies[min(len(calls), len(replies)) - 1]
+
+        with tempfile.TemporaryDirectory() as folder:
+            table = Path(folder) / "sources.csv"
+            try:
+                path = design_store.from_url(url, Path(folder) / "designs", table, fetch=fetch)
+            except ValueError as error:
+                return None, str(error), calls, None
+            return path.read_bytes(), path.name, calls, design_store.load_sources(table)
+
+    def test_saves_file_by_sha_and_remembers_the_source(self):
+        body, name, _, sources = self.download(GOOD_URL, [(BODY, None)])
+        self.assertEqual((body, name, sources), (BODY, f"{SHA}.png", {SHA: GOOD_URL}))
+
+    def test_retries_a_broken_download(self):
+        body, _, calls, _ = self.download(GOOD_URL, [(None, "incomplete_or_not_png"), (BODY, None)])
+        self.assertEqual((body, len(calls)), (BODY, 2))
+
+    def test_refuses_other_hosts_and_plain_http_without_fetching(self):
+        for url in ("https://example.com/a.png", "http://zipimgs.com/a.png", "file:///etc/passwd"):
+            body, error, calls, _ = self.download(url, [(BODY, None)])
+            self.assertIsNone(body)
+            self.assertEqual(calls, [])
+            self.assertNotIn(url, error)
+
+    def test_error_message_never_contains_the_url(self):
+        _, error, calls, _ = self.download(GOOD_URL, [(None, "HTTPError")])
+        self.assertEqual(len(calls), design_store.ATTEMPTS)
+        self.assertIn("HTTPError", error)
+        self.assertNotIn("zipimgs", error)
+
+
 if __name__ == "__main__":
     unittest.main()

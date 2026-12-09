@@ -67,15 +67,58 @@ Một lượt thử là một design với một loại áo và một hoặc nhi
 
 ```bash
 .venv/bin/python -m tools.measure_design --case r00012   # một dòng của ca_hop.csv, tải ảnh lúc này
-.venv/bin/python -m tools.measure_design --design ao.png --style Hoodie --color BLACK --color WHITE
+.venv/bin/python -m tools.measure_design --design ao.png --style Hoodie --color BLACK --color SAND
+.venv/bin/python -m tools.measure_design --url "https://..." --style Hoodie --color BLACK --color SAND
 ```
+
+`--url`: chỉ nhận link `https` từ máy chủ ảnh design của team; file tải về `data/designs/<sha256>.png`, nguồn ghi vào `data/processed/design_sources.csv` (chỉ trên máy). Link không in ra màn hình và không ghi vào kết quả.
+
+### Luồng một lượt thử
+
+```
+Nhập: --url hoặc --design, --style, --color (1 hoặc nhiều)
+        │
+        ▼
+[1] Kiểm tra đầu vào
+    · link: chỉ https, máy chủ ảnh của team → tải về data/designs/<sha256>.png
+    · loại áo có thật, màu nằm trong bảng bán chạy của loại áo đó
+    · tra mã hex của màu (một màu có thể có nhiều hex)
+        │  sai → báo lỗi, dừng
+        ▼
+[2] CODE đo màu (mỗi màu, mỗi hex)
+    · % phần in gần màu áo theo mốc ΔE 10 / 20 / 30
+    · % mảng gần màu áo "lộ ra" nền áo (không có viền bao)
+    · design to hay nhỏ (% phần in trên khung file)
+        │
+        ▼
+[3] Áp luật v4.1, xét từ trên xuống, mọi hex phải cùng một dòng
+    1a mảng chìm lộ ra áo ≥ 50%               → Không hợp (code)
+    1b design nhỏ và gần như toàn bộ chìm     → Không hợp (code)
+    2a gần như không có phần nào gần màu áo   → Hợp (code)
+    2b phần gần màu áo đều có viền bao quanh  → Hợp (code)
+    còn lại                                   → Ca khó
+        │
+        ├── có --send ──► [4] GPT xem ảnh ghép (lời dặn p4)
+        │                    · trả Hợp / Cân nhắc / Không hợp + lý do
+        │                    · chốt chặn: GPT nói Hợp mà số đo ở mức Không hợp → hạ xuống Cân nhắc
+        │                    · lỗi hoặc quá thời gian chờ → "Lỗi", không gán Không hợp
+        │
+        └── không --send → để "Ca khó, chưa gửi GPT"
+        ▼
+[5] Đầu ra
+    · màn hình: nhãn, ai quyết, điểm, lý do, số đo, đường dẫn ảnh ghép
+    · data/evaluation/manual/images/<mã>-<màu>.png
+    · data/evaluation/manual/<mã>-<loại áo>.json (kèm --verdict, --note của người thử)
+```
+
+Chi tiết luật ở [luật v4.1](../training/rules/luat-v4-1.md), lời dặn GPT ở `agents/color_classifier/vision.py`. Điểm 0–10 là cách tính tạm. Seller chỉ thấy nhãn, điểm, câu lý do; mã lý do và số đo là nội bộ.
 
 Màn hình in nhãn, lý do, số đo và đường dẫn ảnh xem trước. Ca khó để trống; thêm `--send` thì gửi ảnh tới OpenAI cho GPT chấm (dùng `--mockup` nếu có, khi đó chỉ nhập một màu). Thêm được `--side`, `--print-method`, `--tone`, `--mockup`, `--verdict`, `--note`. Lưu ở `data/evaluation/manual/`.
 
 ### Người nhập
 | Trường | Bắt buộc | Giá trị |
 |---|---|---|
-| File design | Có | PNG nền trong suốt, đúng file đem in |
+| File design | Có | PNG nền trong suốt, đúng file đem in: file trên máy (`--design`) hoặc link (`--url`) |
 | Loại áo | Có | Sweatshirt / Comfort Colors Tee / Hoodie / T-Shirt / Youth |
 | Màu áo | Có | Một hoặc nhiều tên màu trong [bảng bán chạy](data/mau-ban-chay-theo-loai-ao.md) của loại áo đó |
 | Mặt in | Không | front (mặc định) / back |

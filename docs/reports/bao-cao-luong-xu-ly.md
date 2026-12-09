@@ -111,6 +111,47 @@ Bước B · GPT xem ảnh ────► Hợp / Cân nhắc / Không hợp
 Gợi ý cho seller: nhãn, lý do, ai quyết (code hay GPT)
 ```
 
+**Chi tiết từng bước** (khi thử bằng nhập tay, luật v4.1, lời hướng dẫn GPT bản 4):
+
+```
+Nhập: --url hoặc --design, --style, --color (1 hoặc nhiều)
+        │
+        ▼
+[1] Kiểm tra đầu vào
+    · link: chỉ https, máy chủ ảnh của team → tải về data/designs/<sha256>.png
+    · loại áo có thật, màu nằm trong bảng bán chạy của loại áo đó
+    · tra mã hex của màu (một màu có thể có nhiều hex)
+        │  sai → báo lỗi, dừng
+        ▼
+[2] CODE đo màu (mỗi màu, mỗi hex)
+    · % phần in gần màu áo theo mốc ΔE 10 / 20 / 30
+    · % mảng gần màu áo "lộ ra" nền áo (không có viền bao)
+    · design to hay nhỏ (% phần in trên khung file)
+        │
+        ▼
+[3] Áp luật v4.1, xét từ trên xuống, mọi hex phải cùng một dòng
+    1a mảng chìm lộ ra áo ≥ 50%               → Không hợp (code)
+    1b design nhỏ và gần như toàn bộ chìm     → Không hợp (code)
+    2a gần như không có phần nào gần màu áo   → Hợp (code)
+    2b phần gần màu áo đều có viền bao quanh  → Hợp (code)
+    còn lại                                   → Ca khó
+        │
+        ├── có --send ──► [4] GPT xem ảnh ghép (lời dặn p4)
+        │                    · trả Hợp / Cân nhắc / Không hợp + lý do
+        │                    · chốt chặn: GPT nói Hợp mà số đo ở mức Không hợp → hạ xuống Cân nhắc
+        │                    · lỗi hoặc quá thời gian chờ → "Lỗi", không gán Không hợp
+        │
+        └── không --send → để "Ca khó, chưa gửi GPT"
+        ▼
+[5] Đầu ra
+    · màn hình: nhãn, ai quyết, điểm, lý do, số đo, đường dẫn ảnh ghép
+    · data/evaluation/manual/images/<mã>-<màu>.png
+    · data/evaluation/manual/<mã>-<loại áo>.json (kèm --verdict, --note của người thử)
+```
+
+- Code chỉ tự quyết khi chắc: một dòng luật phải đúng với mọi mã hex của màu. Trên bộ kiểm tra, code quyết 56/100 cặp, sai 1 ca nhẹ.
+- GPT không trả lời được thì ca đó ghi "Lỗi", không bao giờ tự thành Không hợp.
+
 **Khác với yêu cầu hiện tại**
 - GPT đang xem **ảnh ghép phẳng** (design trên nền một màu), chưa phải ảnh mockup áo.
 - Điểm 0–10 đã có nhưng là **cách tính tạm**: Không hợp 0–3, Cân nhắc 4–6, Hợp 7–10, ca càng rõ càng xa mức giữa.
