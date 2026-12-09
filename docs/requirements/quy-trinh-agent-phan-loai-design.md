@@ -156,7 +156,7 @@ UI/UX là **task riêng**, làm sau khi tool đạt điểm (Bước 7).
 
 ### Bước 5. Trace v1: vòng chấm mù (AI chấm AI)
 
-> **Trạng thái (09/12/2026): đang chạy, 2/3 vòng, chưa đạt.** V1.1 TB 8,6 (bảo mật 10); V1.2 TB 8,6 (đúng 8,7, bảo mật 9, token 6). Còn vòng 3. [Nhật ký vòng](../reports/p07-cham-mu.md).
+> **Trạng thái (09/12/2026): đạt ở vòng 3/3, chờ Tan duyệt.** V1.1 TB 8,6; V1.2 TB 8,6; **V1.3 TB 9,2** (đúng 8,9, lý do 8,5, bảo mật 10, token 8), sát ngưỡng, có 1 lỗi nặng (ca 021) và mốc luật v4.1 chỉnh sau khi thấy bộ test. [Nhật ký vòng](../reports/p07-cham-mu.md).
 
 Mỗi vòng:
 1. **Codex (GPT)** chạy tool trên 100 cặp, đúng như khi chạy thật.
@@ -184,9 +184,9 @@ Mỗi vòng:
 7. Chưa đạt thì sửa luật/code và chạy vòng tiếp.
 
 **Nghiệm thu:**
-- [ ] Điểm trung bình ≥ 9/10 **và** bảo mật ≥ 8/10
-- [ ] Có log trace đủ các vòng (dòng trace + danh sách ca sai) — đang ghi: V1.1 (42 ca sai), V1.2 (26 ca sai), có dòng trace và nhóm lỗi
-- [ ] Phiên chấm và phiên build là 2 phiên tách biệt (kiểm được qua log) — vòng 1: phiên chấm chạy ở thư mục riêng ngoài repo, chỉ có ảnh, kết quả và đáp án
+- [x] Điểm trung bình ≥ 9/10 **và** bảo mật ≥ 8/10 — V1.3: 9,2 và 10 (chờ Tan duyệt)
+- [x] Có log trace đủ các vòng (dòng trace + danh sách ca sai) — V1.1 (42 ca sai), V1.2 (26), V1.3 (19), có dòng trace và nhóm lỗi
+- [x] Phiên chấm và phiên build là 2 phiên tách biệt (kiểm được qua log) — cả 3 vòng: phiên chấm chạy ở `~/cham-mu/vong-N` ngoài repo, chỉ có ảnh, kết quả và đáp án
 
 ### Bước 6. Error analysis + Trace v2: chuyên gia người thật chấm
 

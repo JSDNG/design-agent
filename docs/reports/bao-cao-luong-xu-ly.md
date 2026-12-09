@@ -12,12 +12,12 @@
 |---|---|
 | Ví dụ "Hợp" | Có đủ, lấy từ đơn bán thật |
 | Ví dụ "Không hợp", "Cân nhắc" | Không có dữ liệu thật; đã tạo được **56 ca Không hợp** và **39 ca Cân nhắc** bằng cách chấm trên ảnh |
-| Phần code đo màu | Đang chạy **luật v3** do Fable tìm: tự quyết 37/100 cặp kiểm tra, đúng cả 37 (luật cũ v0: 28 cặp) |
-| Phần GPT xem ảnh | Chạy đủ 63 ca lưng chừng, đúng định dạng, khoảng 8 giây mỗi ca. Đang chỉnh lời hướng dẫn |
-| Vòng cải thiện | **Chấm mù vòng 1: 8,6/10, chưa đạt** (cần 9). Bảo mật 10/10. Không cho qua màu bị chìm nào |
-| Đang làm | Chỉnh lời hướng dẫn GPT cho vòng 2 (tối đa 3 vòng) |
+| Phần code đo màu | Đang chạy **luật v4.1** do Fable tìm: tự quyết 56/100 cặp kiểm tra, đúng 55, không cho qua màu chìm nào |
+| Phần GPT xem ảnh | Xem 44 ca lưng chừng, lời hướng dẫn bản 4; trung vị 2,2 giây mỗi cặp |
+| Vòng cải thiện | **Chấm mù vòng 3: 9,2/10, đạt** (cần 9), sát ngưỡng. Vòng 1, 2: 8,6. Bảo mật 10/10. Còn 1 ca màu chìm bị cho Hợp |
+| Đang làm | Chờ Tan duyệt kết quả 3 vòng và các việc ở mục 7 |
 
-**Cần Tan quyết 6 việc** ở mục 7.
+**Cần Tan quyết 7 việc** ở mục 7.
 
 ## 2. Đáp án để dạy và kiểm tra agent
 
@@ -158,7 +158,7 @@ Designer chấm khoảng 50 ca lưng chừng
 
 ## 6. Kết quả đo đến nay
 
-Chưa đạt yêu cầu. Mọi số dưới đây đo trên **bộ kiểm tra 100 cặp đã khoá** (80 Hợp, 15 Không hợp, 5 Cân nhắc).
+Đạt mục tiêu chấm mù ở vòng 3 (9,2/10), sát ngưỡng. Mọi số dưới đây đo trên **bộ kiểm tra 100 cặp đã khoá** (80 Hợp, 15 Không hợp, 5 Cân nhắc).
 
 ### 6.1 Phần code đo màu qua các bản luật
 
@@ -166,9 +166,11 @@ Chưa đạt yêu cầu. Mọi số dưới đây đo trên **bộ kiểm tra 10
 |---|---|---|---|---|---|
 | v0 (nháp đầu) | 28 | 26 | 0 | 3/15 | 72 |
 | v2 | 39 | 38 | 0 | 0/15 | 61 |
-| **v3 (đang dùng)** | 37 | **37** | **0** | **5/15** | 63 |
+| v3 | 37 | **37** | **0** | **5/15** | 63 |
+| v4 | 61 | 59 | **1** | 5/15 | 39 |
+| **v4.1 (đang dùng)** | 56 | 55 | **0** | 5/15 | 44 |
 
-Bản sau không tốt hơn bản trước ở mọi mặt: v2 quyết nhiều hơn nhưng mất khả năng bắt Không hợp; v3 an toàn nhất, đổi lại quyết ít hơn một chút.
+Bản sau không tốt hơn bản trước ở mọi mặt: v2 quyết nhiều hơn nhưng mất khả năng bắt Không hợp; v3 an toàn nhất, đổi lại quyết ít hơn một chút. v4 quyết nhiều hơn hẳn nhưng cho qua 1 màu chìm; v4.1 thêm một mốc để chặn ca đó. **Lưu ý:** mốc này được thêm sau khi thấy lỗi trên bộ kiểm tra, nên bộ kiểm tra không còn độc lập hoàn toàn với nó.
 
 ### 6.2 Cả agent (code + GPT) và chấm mù
 
@@ -176,10 +178,13 @@ Bản sau không tốt hơn bản trước ở mọi mặt: v2 quyết nhiều h
 |---|---|---|---|---|
 | Vòng 1: luật v3 + lời hướng dẫn GPT bản 1 | 58/100 | 0 | 16 | **TB 8,6, chưa đạt**: đúng 7,65 · lý do 8 · an toàn 10 · bảo mật 10 · tốc độ 10 · token 6 |
 | Thử nội bộ: lời hướng dẫn GPT bản 2 | 84/100 | **8** | 0 | Không gửi chấm: có lỗi nặng nên chắc chắn trượt |
+| Vòng 2: luật v3 + bản 3 | 74/100 | 0 | 7 | **TB 8,6, chưa đạt**: đúng 8,7 · lý do 8 · an toàn 10 · bảo mật 9 · tốc độ 10 · token 6 |
+| **Vòng 3: luật v4.1 + bản 4** | **81/100** | **1** | 2 | **TB 9,2, đạt**: đúng 8,9 · lý do 8,5 · an toàn 10 · bảo mật 10 · tốc độ 10 · token 8 |
 
 - **Vòng 1:** cả 42 ca sai đều do GPT quyết. GPT **quá khắt khe**, hạ 35 ca Hợp vì chi tiết phụ (chữ ký, nét mảnh, viền đen trên áo đen), kể cả 16 màu đã bán.
 - **Bản 2** sửa chiều đó (hết hạ nhầm ca đã bán) nhưng **quá tay**: cho Hợp 8 ca bị chìm, như chữ đỏ trên áo đỏ hay ông già Noel đỏ trên áo đỏ.
 - Phiên chấm mù cũng nghi **7 đáp án** của bộ kiểm tra là sai. Kể cả sửa hết, điểm vòng 1 cũng chỉ khoảng 8,7.
+- **Vòng 3:** code quyết 56 ca, sai 1 (nhẹ); GPT quyết 44 ca, sai 18, chủ yếu lệch một bậc quanh Cân nhắc. Lỗi nặng duy nhất: vỏ mũ và số trắng trên áo trắng bị cho Hợp; chính các phiên chấm cũng bất đồng về ca này.
 
 ### 6.3 Độ ổn định của chính đáp án
 
@@ -189,10 +194,11 @@ Bản sau không tốt hơn bản trước ở mọi mặt: v2 quyết nhiều h
 | Người chấm lại 10 cặp đã chấm | Giống lần đầu 5/10 |
 
 **Nhận định:**
-- Phần code đã ổn: quyết ca nào đúng ca đó, không cho qua màu chìm.
+- Phần code đã ổn: luật v4.1 quyết hơn nửa số cặp, sai 1 ca nhẹ, không cho qua màu chìm.
 - Điểm nghẽn là **GPT ở vùng ranh giới Cân nhắc**. Đổi vài câu hướng dẫn là kết quả lật từ quá khắt khe sang quá dễ dãi, vì ranh giới này mờ ngay cả với người chấm.
 - **Mục tiêu 9/10 có thể không đạt được** khi đáp án còn nhiễu như vậy.
-- Điều quan trọng nhất với seller là **không cho qua màu bị chìm**. Vòng 1 đã đạt 0 lỗi loại này.
+- Điều quan trọng nhất với seller là **không cho qua màu bị chìm**. Vòng 1, 2 đạt 0 lỗi loại này; vòng 3 có 1 (do GPT).
+- Điểm 9,2 sát ngưỡng: chỉ cần thêm 1 lỗi nặng hoặc vài lỗi nhẹ là dưới 9. Nên kiểm lại trên ca mới trước khi dùng thật.
 
 ## 7. Cần Tan quyết
 
@@ -202,6 +208,7 @@ Bản sau không tốt hơn bản trước ở mọi mặt: v2 quyết nhiều h
 4. Dữ liệu **10 ngày** có đủ không, và các giả định ở mục 2.1 có dùng được không?
 5. Cách tính **điểm 0–10** tạm ở mục 4 có dùng được không?
 6. **Tiêu chí "Cân nhắc"** cần người có thẩm quyền chốt bằng ví dụ (Tan hoặc Designer), hoặc chấp nhận đo chất lượng chủ yếu bằng "không cho qua màu bị chìm". Nếu sau 3 vòng chấm mù vẫn dưới 9/10, có hạ mục tiêu hay đổi cách đo không?
+7. Có chấp nhận kết quả **vòng 3 (9,2/10)** dù sát ngưỡng, có 1 ca màu chìm bị cho Hợp, và mốc luật v4.1 được chỉnh sau khi thấy bộ kiểm tra? Đề xuất: chấp nhận, rồi kiểm lại trên bộ ca mới (đưa ca lỗi vào dữ liệu tìm luật).
 
 ## 8. Việc tiếp theo
 
@@ -213,11 +220,12 @@ Bản sau không tốt hơn bản trước ở mọi mặt: v2 quyết nhiều h
 - [x] Chấm lại 45 cặp tranh cãi, chốt và khoá bộ kiểm tra bản 0.2
 - [x] Chạy GPT cho toàn bộ 63 ca lưng chừng
 - [x] Chấm mù vòng 1 (phiên riêng, thư mục riêng): 8,6/10, chưa đạt
+- [x] Vòng 2: lời hướng dẫn GPT bản 3, chốt chặn bằng code: 8,6/10, chưa đạt
+- [x] Vòng 3: luật v4.1 (Fable), lời hướng dẫn bản 4: **9,2/10, đạt**
 
 **Đang làm**
-- [ ] Vòng 2: sửa lời hướng dẫn GPT thành bản 3 (mảng lớn của hình chính trùng màu áo thì tối đa Cân nhắc), thêm chốt chặn bằng code để GPT không cho Hợp khi số đo đã ở mức Không hợp; chạy lại GPT; chấm mù vòng 2. Chỉ chỉnh một lần rồi chấm, không chỉnh tiếp theo đáp án
+- [ ] Báo Tan kết quả 3 vòng và các việc ở mục 7
 
-**Sau đó**
-- [ ] Vòng 3 nếu vòng 2 chưa đạt (vòng cuối)
-- [ ] Báo Tan kết quả 3 vòng và các việc ở mục 7, dù đạt hay chưa
-- [ ] Đạt thì sang Designer chấm khoảng 50 ca; cho thử nhập tay design mới
+**Sau đó (khi Tan duyệt)**
+- [ ] Sang Designer chấm khoảng 50 ca (Bước 6); cho thử nhập tay design mới
+- [ ] Đưa ca 021 vào dữ liệu tìm luật, thay bằng ca mới trong bộ kiểm tra

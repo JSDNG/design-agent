@@ -2,10 +2,10 @@
 
 Lệnh: `python -m evaluation.evaluators.run_tool_b --send`. GPT xem **ảnh phẳng**, chưa phải mockup.
 
-- GPT đã chấm 63; lỗi 0; chưa gửi 0.
+- GPT đã chấm 44; lỗi 0; chưa gửi 0.
 
 | GPT chấm | Số cặp | Người: Hợp | Cân nhắc | Không hợp |
 |---|---|---|---|---|
-| Hợp | 38 | 35 | 3 | 0 |
-| Cân nhắc | 23 | 13 | 1 | 9 |
-| Không hợp | 2 | 0 | 1 | 1 |
+| Hợp | 26 | 23 | 2 | 1 |
+| Cân nhắc | 15 | 7 | 1 | 7 |
+| Không hợp | 3 | 0 | 1 | 2 |
