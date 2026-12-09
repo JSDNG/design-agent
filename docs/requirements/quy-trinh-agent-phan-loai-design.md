@@ -128,7 +128,7 @@ UI/UX là **task riêng**, làm sau khi tool đạt điểm (Bước 7).
 
 **Nghiệm thu:**
 - [x] 100% màu trong bảng bán chạy có mã hex — 31/31 màu có [hex của xưởng](../data/yeu-cau-bang-mau-hex.md), chưa đối chiếu bảng màu nhà phôi
-- [x] Có đủ cả ca Hợp và ca Không hợp (đề xuất mỗi loại ≥ 50 ca) — **đạt tạm:** 3.124 dòng Hợp từ đơn fulfill 10 ngày; **46 ca Không hợp** người và Fable cùng chấm trên ảnh (6 trang, 09/12/2026), không phải từ màu bị tắt / tone ngược / review / in lại; Không hợp còn dưới 50
+- [x] Có đủ cả ca Hợp và ca Không hợp (đề xuất mỗi loại ≥ 50 ca) — **đạt tạm:** 3.137 cặp Hợp từ đơn fulfill 10 ngày (đã gộp dòng trùng); **56 ca Không hợp** và **39 ca Cân nhắc** người và Fable cùng chấm trên ảnh (8 trang, 09/12/2026), không phải từ màu bị tắt / tone ngược / review / in lại; Không hợp đã đủ 50
 - [x] Mỗi ca có link file in, kiểu in, tone designer khai, nhãn và nguồn nhãn — **đạt theo quy tắc người triển khai, chưa có xác nhận của Tan:** kiểu in in tay áo → DTF, còn lại DTG (1.700 design chưa xem mockup, đang mặc định DTG); tone là tone màu áo theo bảng hex, không phải designer khai ([quy tắc](../data/nguon-du-lieu.md))
 - [x] Không có token, link nội bộ hay dữ liệu shop ngoài team trong bộ dữ liệu — **đạt theo quy tắc người triển khai:** cả file đơn mặc định là team `dragon`; không thấy token; link file in chỉ nằm trong `ca_hop.csv` trên máy, không commit, không đưa vào prompt
 
