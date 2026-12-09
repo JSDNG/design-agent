@@ -84,14 +84,54 @@ class VisionTest(unittest.TestCase):
 
     def test_prompt_judges_only_main_text_and_figure(self):
         prompt = vision.build_prompt(PENDING)
-        for rule in ("chữ chính", "hình chính", "chữ ký", "viền", "ảnh chụp", "không suy đoán"):
+        for rule in ("chữ chính", "hình chính", "chữ ký", "viền", "ảnh chụp", "không suy đoán", "mảng lớn"):
             self.assertIn(rule, prompt)
+
+    def test_prompt_separates_outlined_parts_from_lost_shapes(self):
+        prompt = vision.build_prompt(PENDING)
+        for rule in ("khung màu khác", "không có viền", "một dòng chữ", "nhãn phải khớp với câu lý do"):
+            self.assertIn(rule, prompt.lower())
+
+    def test_prompt_leans_to_safety_not_to_hop(self):
+        prompt = vision.build_prompt(PENDING)
+        self.assertNotIn("thì chọn hop", prompt)
+        self.assertIn("tối đa can_nhac", prompt)
+        self.assertIn("cho qua một màu bị chìm", prompt.lower())
+
+
+EXPOSED_RULES = {"kind": "exposed", "reject_exposed": 0.5}
+
+
+def exposed_case(percent):
+    return {**PENDING, "metrics": {**PENDING["metrics"], "exposed_percent": percent}}
+
+
+class GuardTest(unittest.TestCase):
+    HOP = {"label": "hop", "score": 9, "reason_codes": [], "reasons": []}
+
+    def review(self, percent, rules=EXPOSED_RULES, answer=None):
+        return vision.review(exposed_case(percent), "a.png", lambda image, prompt, schema: answer or self.HOP, rules)
+
+    def test_gpt_cannot_pass_a_colour_the_measures_already_reject(self):
+        found = self.review(60.0)
+        found_fields = (found["label"], found["reason_codes"], found["decision_source"])
+        self.assertEqual(found_fields, ("can_nhac", ["chim_net_chinh"], "gpt_vision"))
+        self.assertTrue(4 <= found["score"] <= 6)
+        self.assertIn("hạ từ Hợp", found["note"])
+
+    def test_hop_below_the_reject_line_is_kept(self):
+        self.assertEqual(self.review(49.9)["label"], "hop")
+
+    def test_non_hop_answers_and_rules_without_exposed_are_untouched(self):
+        self.assertEqual(self.review(90.0, answer=ANSWER)["label"], "khong_hop")
+        self.assertEqual(self.review(90.0, rules={"kind": "lightness"})["label"], "hop")
+        self.assertEqual(self.review(90.0, rules=None)["label"], "hop")
 
 
 class PromptVersionTest(unittest.TestCase):
     def test_each_prompt_version_has_its_own_result_file_and_run_label(self):
         from evaluation.evaluators import run_tool_b
-        self.assertEqual(vision.PROMPT_VERSION, "p2")
+        self.assertEqual(vision.PROMPT_VERSION, "p4")
         self.assertEqual(run_tool_b.results_path("p2").name, "results-p2.jsonl")
         self.assertEqual(run_tool_b.run_label("v3", "p2"), "v3-p2")
 

@@ -1,0 +1,28 @@
+{
+  "version": "v4.1",
+  "description": "Ngưỡng của training/rules/luat-v4-1.md (Fable, 09/12/2026): như v4, dòng 2b thêm \"phần in có ΔE < 10 không quá 15%\". Chưa duyệt.",
+  "kind": "exposed",
+  "reject_exposed": 0.5,
+  "reject_delta": 12,
+  "reject_small": {
+    "printed_max": 0.03,
+    "exposed_delta": "30",
+    "exposed_min": 0.9
+  },
+  "accept_submerged": {
+    "10": 0.05,
+    "20": 0.2,
+    "30": 0.4
+  },
+  "accept_enclosed": {
+    "exposed_max": {
+      "20": 0.01,
+      "30": 0.05
+    },
+    "submerged_max": {
+      "10": 0.15,
+      "20": 0.4
+    }
+  },
+  "solid_background_bbox": 0.95
+}

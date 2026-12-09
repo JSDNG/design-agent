@@ -9,6 +9,7 @@ riêng chấm trong thư mục ngoài repo (chỉ có ảnh, kết quả agent, 
 | Vòng | Ngày | Bộ test | Luật / lời dặn GPT | Dòng trace |
 |---|---|---|---|---|
 | V1.1 | 09/12/2026 | trace-v0.2 | v3 / p1 | đúng 7.65 · lý do 8 · an toàn 10 · bảo mật 10 · tốc độ 10 · token 6 · **TB 8.6, chưa đạt** · sai 42 ca, chủ yếu GPT hạ Hợp xuống Cân nhắc vì chi tiết phụ hoặc phần gần màu áo nhưng vẫn rõ hình |
+| V1.2 | 09/12/2026 | trace-v0.2 | v3 / p3 | đúng 8.7 · lý do 8 · an toàn 10 · bảo mật 9 · tốc độ 10 · token 6 · **TB 8.6, chưa đạt** · sai 26 ca, chủ yếu GPT dồn về Cân nhắc: 13 ca Hợp bị hạ, 9 ca Không hợp bị nâng |
 
 ## V1.1: ca sai theo nhóm
 
@@ -37,3 +38,23 @@ chấm là 8,0. Không gửi chấm vì có lỗi nặng. Kết quả lưu ở `
 
 Lưu ý: so trực tiếp với đáp án bộ test giữa các vòng dễ làm lời dặn "học thuộc" bộ test. Từ đây mỗi vòng chỉ chỉnh một lần
 theo nhóm lỗi rồi gửi chấm.
+
+## V1.2: lời dặn p3
+
+Code quyết 37 ca, đúng cả 37. GPT quyết 63 ca, đúng 37 (V1.1: 21). Không có ca Không hợp bị cho Hợp. Sai 26 ca (V1.1: 42),
+đều lệch đúng một bậc. Chốt chặn bằng code không phải dùng lần nào. Phiên chấm ở `~/cham-mu/vong-2`.
+
+| Nhóm lỗi | Số ca | Chiều sai |
+|---|---|---|
+| Phần phụ trùng màu áo nhưng chữ hoặc hình chính vẫn nổi | 8 | Hợp → Cân nhắc (7 ca đã bán) |
+| Chữ hoặc hình tối trên áo tối | 5 | Hợp → Cân nhắc (4 ca đáp án đáng ngờ) |
+| Mảng lớn của hình chính trùng màu áo, không viền | 5 | Không hợp → Cân nhắc |
+| Chữ hoạ tiết hoặc viền nhạt, phải nhìn kỹ | 3 | Cân nhắc → Hợp |
+| Màu in gần trùng màu áo trên toàn design (đỏ trên đỏ) | 2 | Không hợp → Cân nhắc; số đo đủ để code tự quyết |
+| Chữ hoặc nét mảnh chìm hẳn | 2 | Không hợp → Cân nhắc |
+| Thân hình đen trên áo đen | 1 | Cân nhắc → Không hợp (đáp án đáng ngờ) |
+
+- Điểm Đúng tăng 7,65 → 8,7 nhưng **TB vẫn 8,6** vì bảo mật giảm 10 → 9: phiên chấm trừ vì câu trả lời có mã lý do dạng máy
+  và số đo nội bộ, cần bảo đảm phần này không hiện cho seller.
+- Token 6 (63% ca gửi GPT); 35 ca GPT chỉ xác nhận Hợp. Đưa tỷ lệ gửi GPT dưới 50% thì token lên 8.
+- 7 đáp án đáng ngờ (011, 027, 063, 036, 071, 024, 079). Sửa hết thì TB khoảng 8,7, vẫn chưa đạt.

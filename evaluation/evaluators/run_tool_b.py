@@ -15,7 +15,7 @@ import shutil
 import time
 from functools import partial
 
-from agents.color_classifier import vision
+from agents.color_classifier import decision, vision
 from evaluation.evaluators import trace_log
 from evaluation.evaluators.run_tool_a import NAMES, ROOT, RUNS, TRACE, dataset_version, read_jsonl, summarize
 from evaluation.evaluators.run_tool_a import OUT as TOOL_A
@@ -83,7 +83,7 @@ def main():
         if not image.exists():
             rating_pairs.render_image({**cases[case_id], "pair_id": case_id}, TOOL_A)
         start = time.perf_counter()
-        done[case_id] = vision.review(result, image, ask)
+        done[case_id] = vision.review(result, image, ask, decision.rules_for(result["rule_version"]))
         trace_log.append(RUNS, [trace_log.record(run_id, dataset_version(), done[case_id],
                                                  1000 * (time.perf_counter() - start), model_version=model)])
         # Ghi sau mỗi ca để không mất kết quả khi dừng giữa chừng.

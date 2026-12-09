@@ -96,8 +96,8 @@ def classify_v3(rows, *hexes):
 
 
 class DecisionV3Test(unittest.TestCase):
-    def test_default_rules_are_v3(self):
-        self.assertEqual(decision.load_rules()["version"], "v3")
+    def test_v3_sends_an_outlined_fill_in_the_shirt_colour_to_vision(self):
+        self.assertEqual(classify_v3(OUTLINED_FILL, "#ffffff")["status"], "needs_vision")
 
     def test_small_part_lost_on_the_shirt_is_no_longer_clear_hop(self):
         result = classify_v3([[BLACK] * 18 + [WHITE] * 2], "#ffffff")
@@ -112,6 +112,58 @@ class DecisionV3Test(unittest.TestCase):
     def test_half_exposed_in_shirt_colour_is_rejected(self):
         result = classify_v3([[CLEAR] * 5, [CLEAR, WHITE, WHITE, WHITE, CLEAR], [CLEAR] * 5], "#ffffff")
         self.assertEqual((result["label"], result["reason_codes"]), ("khong_hop", ["chim_net_chinh"]))
+
+
+V4 = decision.load_rules(decision.RULES_DIR / "rules-v4.json")
+DIM = (0x40, 0x40, 0x40, 255)  # ΔE khoảng 17,6 so với áo đen: gần nhưng không trùng
+OUTLINED_FILL = [[BLACK] * 5] + [[BLACK, WHITE, WHITE, WHITE, BLACK]] * 3 + [[BLACK] * 5]
+
+
+def classify_v4(rgba, *hexes):
+    case = decision.identity("s4", "d4", "sha", "Hoodie", "BLACK")
+    return decision.classify(np.array(rgba, dtype=np.uint8), case, list(hexes), V4)
+
+
+def small_dim_patch(side):
+    rgba = np.zeros((side, side, 4), dtype=np.uint8)
+    rgba[:2, :2] = DIM
+    return rgba
+
+
+def hex_measures(s10, s20, s30, e20, e30, exposed=0.0):
+    return {"submerged": {"20": s20}, "lightness_close": 0.0, "exposed": exposed,
+            "submerged_by_delta": {"10": s10, "20": s20, "30": s30}, "exposed_by_delta": {"20": e20, "30": e30}}
+
+
+class DecisionV4Test(unittest.TestCase):
+    def test_default_rules_are_v4_1(self):
+        self.assertEqual(decision.load_rules()["version"], "v4.1")
+
+    def test_v4_1_sends_an_enclosed_fill_that_matches_the_shirt_exactly_to_vision(self):
+        case = decision.identity("s41", "d", "sha", "Hoodie", "WHITE")
+        rgba = np.array(OUTLINED_FILL, dtype=np.uint8)
+        self.assertEqual(decision.classify(rgba, case, ["#ffffff"], decision.rules_for("v4.1"))["status"], "needs_vision")
+
+    def test_fill_in_shirt_colour_enclosed_by_an_outline_is_hop(self):
+        result = classify_v4(OUTLINED_FILL, "#ffffff")
+        self.assertEqual((result["label"], result["decision_source"]), ("hop", "code"))
+        self.assertTrue(7 <= result["score"] <= 10)
+
+    def test_small_design_close_to_the_shirt_colour_is_rejected(self):
+        result = classify_v4(small_dim_patch(40), "#000000")
+        self.assertEqual((result["label"], result["reason_codes"]), ("khong_hop", ["mau_gan_trung_mau_ao"]))
+        self.assertTrue(0 <= result["score"] <= 3)
+        self.assertIn("Design nhỏ", result["reasons"][0])
+
+    def test_same_colours_on_a_large_design_go_to_vision(self):
+        self.assertEqual(classify_v4(small_dim_patch(2), "#000000")["status"], "needs_vision")
+
+    def test_every_hex_must_pass_the_same_line(self):
+        only_main = hex_measures(s10=0.01, s20=0.1, s30=0.2, e20=0.2, e30=0.3)
+        only_enclosed = hex_measures(s10=0.2, s20=0.3, s30=0.5, e20=0.0, e30=0.0)
+        self.assertEqual(decision.decide([only_main, only_main], 0.5, V4)[0], "hop")
+        self.assertEqual(decision.decide([only_enclosed, only_enclosed], 0.5, V4)[0], "hop")
+        self.assertIsNone(decision.decide([only_main, only_enclosed], 0.5, V4)[0])
 
 
 if __name__ == "__main__":

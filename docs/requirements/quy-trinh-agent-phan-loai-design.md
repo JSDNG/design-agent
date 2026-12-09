@@ -156,7 +156,7 @@ UI/UX là **task riêng**, làm sau khi tool đạt điểm (Bước 7).
 
 ### Bước 5. Trace v1: vòng chấm mù (AI chấm AI)
 
-> **Trạng thái (09/12/2026): đang chạy, vòng 1 chưa đạt** (TB 8,6; bảo mật 10). Đang chỉnh lời dặn GPT cho vòng 2; bản thử p2 có 8 lỗi nặng nên không gửi chấm. [Nhật ký vòng](../reports/p07-cham-mu.md).
+> **Trạng thái (09/12/2026): đang chạy, 2/3 vòng, chưa đạt.** V1.1 TB 8,6 (bảo mật 10); V1.2 TB 8,6 (đúng 8,7, bảo mật 9, token 6). Còn vòng 3. [Nhật ký vòng](../reports/p07-cham-mu.md).
 
 Mỗi vòng:
 1. **Codex (GPT)** chạy tool trên 100 cặp, đúng như khi chạy thật.
@@ -185,7 +185,7 @@ Mỗi vòng:
 
 **Nghiệm thu:**
 - [ ] Điểm trung bình ≥ 9/10 **và** bảo mật ≥ 8/10
-- [ ] Có log trace đủ các vòng (dòng trace + danh sách ca sai) — đang ghi: vòng 1 đã có dòng trace và 42 ca sai theo nhóm
+- [ ] Có log trace đủ các vòng (dòng trace + danh sách ca sai) — đang ghi: V1.1 (42 ca sai), V1.2 (26 ca sai), có dòng trace và nhóm lỗi
 - [ ] Phiên chấm và phiên build là 2 phiên tách biệt (kiểm được qua log) — vòng 1: phiên chấm chạy ở thư mục riêng ngoài repo, chỉ có ảnh, kết quả và đáp án
 
 ### Bước 6. Error analysis + Trace v2: chuyên gia người thật chấm
@@ -239,7 +239,7 @@ Mỗi vòng:
 | M2 · Backtracking | Fable ra luật, ngưỡng, bộ 100 cặp | Luật tách được 2 nhóm trên lịch sử | Đạt tạm: luật v3 không có lỗi nặng; bộ test `trace-v0.2` đã khoá (thiếu Không hợp, Cân nhắc); chờ Tan duyệt |
 | M3 · Tool A | Code đo màu | Chạy hết 100 cặp | Chạy đủ 100 cặp với luật v3: tự quyết 37, đúng 37, có điểm 0–10 (tạm) |
 | M4 · Tool B | GPT vision ca lưng chừng | Trả đúng định dạng mọi ca | Đạt: 63/63 ca đúng định dạng, khoảng 8 giây mỗi ca |
-| M5 · Trace v1 | Chấm mù lặp vòng | TB ≥ 9, bảo mật ≥ 8 | Vòng 1/3: TB 8,6, bảo mật 10, chưa đạt; đang chuẩn bị vòng 2 |
+| M5 · Trace v1 | Chấm mù lặp vòng | TB ≥ 9, bảo mật ≥ 8 | Vòng 2/3: TB 8,6 cả hai vòng, chưa đạt; còn vòng 3 |
 | M6 · Trace v2 | Designer chấm 50 ca | Đồng ý ≥ X% | Chưa bắt đầu |
 | M7 · Nhúng + cấp 1 | Bảng, worker, chip UI | Seller thấy gợi ý trước khi đăng | Hoãn |
 | M8 · Vận hành | Theo dõi hằng tuần | Báo cáo tháng ổn định | Hoãn |

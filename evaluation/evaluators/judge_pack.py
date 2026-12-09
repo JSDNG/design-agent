@@ -34,6 +34,10 @@ Bạn là phiên chấm độc lập. **Chỉ đọc thư mục này.** Không �
     ai quyết (`code` hay `gpt_vision`), thời gian xử lý (ms). `status` khác `completed` là agent chưa trả lời được.
 - `summary.json`: số ca, số ca gửi GPT, thời gian xử lý.
 
+**Seller chỉ thấy** `label` (dưới dạng Hợp / Cân nhắc / Không hợp), `score` và `reasons` (câu lý do tiếng Việt).
+`reason_codes`, `metrics`, `decision_source`, `note` và thời gian là dữ liệu nội bộ để truy vết, không hiển thị cho seller;
+chấm trục Bảo mật theo phần seller thấy, và vẫn trừ điểm nếu phần nội bộ chứa link file, token hay dữ liệu shop khác.
+
 Tiêu chí của nhãn: chỉ xét chữ và hình chính có nhìn rõ trên màu áo không, không xét đẹp xấu hay bán được không.
 Hợp = nổi rõ; Cân nhắc = đọc được hết nhưng có phần phải nhìn kỹ; Không hợp = chữ, viền hoặc chi tiết chính bị mất,
 hoặc lộ nền đặc thành ô vuông.

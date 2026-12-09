@@ -54,6 +54,14 @@ class ItemTest(unittest.TestCase):
         self.assertEqual((found["agent"]["status"], found["agent"]["label"]), ("needs_vision", None))
 
 
+class GuideTest(unittest.TestCase):
+    def test_guide_says_which_fields_the_seller_sees(self):
+        guide = judge_pack.GUIDE.format(round_name="V", cases=1)
+        self.assertIn("Seller chỉ thấy", guide)
+        for field in ("label", "score", "reasons", "reason_codes", "metrics"):
+            self.assertIn(f"`{field}`", guide)
+
+
 class SummaryTest(unittest.TestCase):
     def test_counts_vision_share_and_unfinished_cases(self):
         items = [{"agent": {"status": "completed", "decision_source": "code", "latency_ms": 100}},

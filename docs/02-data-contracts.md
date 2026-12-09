@@ -18,6 +18,8 @@ Các schema dưới đây là contract logic, chưa phải migration. Dùng Pyda
 ## Output nghiệp vụ
 `label`: hop / can_nhac / khong_hop; `score`: hữu hạn 0–10; `reason_codes`: tối đa 3 mã chọn từ danh sách chuẩn; `reasons`: câu tiếng Việt tương ứng từng mã, có thể kèm số đo, không viết lý do ngoài danh sách. Ca `hop` được để trống cả hai cho đến khi chốt lý do tích cực. Reason codes gốc: chim_net_chinh, chim_vien_manh, nen_dac_lo_o_vuong, tuong_phan_thap_vung_lon, mau_gan_trung_mau_ao, chi_tiet_manh_mat_khi_in. Danh sách lý do tích cực cần chốt; không tự bổ sung thành chuẩn. `decision_source`: code / gpt_vision. ΔE không âm, % chìm 0–100, nền đặc boolean. Ý nghĩa ΔE tổng hợp, nhiều mặt/nhiều HEX cần chốt ở P03–P05; giữ metrics chi tiết để truy vết.
 
+**Phần seller thấy:** chỉ `label` (hiển thị Hợp / Cân nhắc / Không hợp), `score` và `reasons`. `reason_codes`, `metrics`, `decision_source`, `note`, `rule_version` là dữ liệu nội bộ để truy vết và thống kê, không hiển thị cho seller. Câu lý do không chứa link, đường dẫn hay mã nội bộ (contract.py kiểm).
+
 **Đang dùng tạm (09/12/2026, chờ Tan duyệt):** điểm theo khoảng của nhãn: Không hợp 0–3, Cân nhắc 4–6, Hợp 7–10. Ca chưa hoàn tất ghi giải thích ở trường `note`, không ở `reasons`. Kiểm tra bằng `agents/color_classifier/contract.py`.
 
 ## Trạng thái kỹ thuật

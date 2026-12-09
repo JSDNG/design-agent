@@ -67,7 +67,8 @@ def previews(design, result, references):
 
 def add_vision(result, images, ask):
     for color in result["colors"]:
-        color["result"] = vision.review(color["result"], images[color["name"]], ask)
+        result_rules = decision.rules_for(color["result"]["rule_version"])
+        color["result"] = vision.review(color["result"], images[color["name"]], ask, result_rules)
 
 
 def summary(result, images):
