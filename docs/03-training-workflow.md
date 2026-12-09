@@ -87,13 +87,17 @@ Màn hình in nhãn, lý do, số đo và đường dẫn ảnh xem trước. Ca
 ### Tool tự điền
 Mã hex (từ [bảng hex](data/yeu-cau-bang-mau-hex.md)), mã design và mã lượt thử, checksum file.
 
-## Chạy trên bộ trace
+## Chạy trên bộ trace (một vòng)
 ```bash
-.venv/bin/python -m evaluation.evaluators.run_tool_a                    # code áp luật, ghi báo cáo và trang xem
+.venv/bin/python -m evaluation.evaluators.run_tool_a                    # code áp luật v3 (thêm --rules configs/rules-v2.json để chạy bản cũ)
 .venv/bin/python -m evaluation.evaluators.run_tool_b                    # chỉ đếm ca khó, không gửi gì
-.venv/bin/python -m evaluation.evaluators.run_tool_b --send --limit 5   # gửi ảnh design tới OpenAI
+.venv/bin/python -m evaluation.evaluators.run_tool_b --send             # gửi ảnh ca khó tới OpenAI (cần đồng ý từng lần)
+.venv/bin/python -m evaluation.evaluators.judge_pack --round V1.2       # đóng gói cho phiên chấm mù
 ```
-Chạy tool A trước. Tool B cần Codex CLI đã đăng nhập (`npm install -g @openai/codex`, `codex login`); chạy lại sẽ bỏ qua ca đã chấm xong.
+- Tool B cần Codex CLI đã đăng nhập (`npm install -g @openai/codex`, `codex login`).
+- Lời dặn GPT có số phiên bản (`PROMPT_VERSION` trong `agents/color_classifier/vision.py`). Đổi lời dặn thì tăng số; kết quả mỗi bản ở `tool_b/results-<bản>.jsonl`, gói chấm ở `judge/<bộ test>-<luật>-<bản>/`, không ghi đè bản cũ.
+- Mỗi lần chạy tool A, tool B ghi nối vào `data/evaluation/trace_v0/runs.jsonl` kèm run_id.
+- Chấm mù: chép gói ra thư mục ngoài repo (ví dụ `~/cham-mu/vong-2`), mở Claude Code ở đó, chọn Fable, bảo làm theo `HUONG-DAN.md`. Phiên chấm ghi `ket-qua.md`, `ca-sai.csv`; chép về gói trong repo và ghi dòng trace vào [nhật ký vòng](reports/p07-cham-mu.md).
 
 ## Tone, kiểu in và ảnh
 Theo [quy tắc lọc file đơn](data/nguon-du-lieu.md). Danh sách đủ ca Hợp: `data/processed/ca_hop.csv`. Ảnh không tải sẵn, gọi tới ca nào mới tải. Bộ 147 + 61 ca đã đo thì chạy `python -m training.datasets.derive_attributes` sau `build_hop_samples.py` hoặc `export_hand_labels.py`.
@@ -105,19 +109,20 @@ Theo [quy tắc lọc file đơn](data/nguon-du-lieu.md). Danh sách đủ ca H�
 
 Nhãn này **chỉ là nháp**: khác nguồn nhãn của yêu cầu gốc, cần Tan đồng ý trước khi dùng chính thức. 80 cặp lấy mẫu lệch về phía khó nên không dùng để tính tỷ lệ Không hợp ngoài thực tế.
 
-## Hiện đang ở đâu
+## Hiện đang ở đâu (09/12/2026)
 
 | Chặng | Trạng thái |
 |---|---|
-| T0 | Tạm đủ: [147 ca Hợp](reports/p00-t03-ca-hop.md) từ đơn thật, 61 ca Không hợp chấm tay |
-| T1 | Có [bộ trace v0](reports/p04-bo-trace-v0.md): đủ 100 cặp (`trace-v0.1`), nhãn nháp |
-| T2 | Có tool đo, đã [đo 147 ca Hợp](reports/p03-so-do-ca-hop.md); đã so với ca chấm tay |
-| T3 | Làm thử (chưa qua Fable): [ngưỡng nháp](reports/p04-nguong-nhap.md), [luật nháp v0](../training/rules/luat-v0.md) (tool A đang dùng), [luật v1 thử](reports/p04-luat-v1.md) đúng 79% trên bộ trace |
-| T4 | Mới có tool A: [chạy trên bộ trace](reports/p05-tool-a-trace.md), 72/100 cặp cần GPT. Tool B mới [chạy thử 15 ca](reports/p06-tool-b-trace.md) |
-| T5–T7 | Chưa làm |
+| T0 | Tạm đủ: 3.137 cặp Hợp từ đơn bán (`ca_hop.csv`), 56 Không hợp và 39 Cân nhắc người và Fable cùng chấm (`ca_khong_hop.csv`, `ca_can_nhac.csv`) |
+| T1 | Bộ test `trace-v0.2` đã khoá: 80 Hợp, 15 Không hợp, 5 Cân nhắc (thiếu so với 50/30/20) |
+| T2 | Có tool đo, thêm số đo "mảng chìm lộ ra áo" và vùng chìm theo nhiều mốc ΔE |
+| T3 | [Luật v3](../training/rules/luat-v3.md) do Fable tìm, chưa duyệt; không có lỗi nặng trên dữ liệu tìm luật |
+| T4 | Tool A (v3) quyết 37/100, đúng cả 37; tool B (GPT) quyết 63 ca, đúng định dạng |
+| T5 | Vòng 1: **TB 8,6, chưa đạt** (bảo mật 10). Đang chỉnh lời dặn GPT cho vòng 2. [Nhật ký vòng](reports/p07-cham-mu.md) |
+| T6–T7 | Chưa làm |
 
 ## Đang chặn
-- Nhãn chấm tay có thể lẫn gu thẩm mỹ: trong 15 ca đã gửi, GPT trùng người chấm 5, 10 ca còn lại đều dễ hơn ([Q10](decisions/README.md)). Chưa gửi 57 ca còn lại.
-- Bước B: đang thử bằng tài khoản ChatGPT, chưa được Tan chốt; chưa có mockup cho các cặp trong bộ trace.
-- Nhãn Không hợp và Cân nhắc là một người chấm tay trên ảnh phẳng; cần Tan xác nhận, tốt nhất có Designer chấm lại.
+- GPT ở vùng ranh giới Cân nhắc: bản lời dặn đầu quá khắt khe, bản 2 quá dễ dãi (8 lỗi nặng). Ranh giới này mờ cả với người chấm (chấm lại giống lần đầu 5/10).
+- Bước B đang thử bằng tài khoản ChatGPT, chưa được Tan chốt; GPT xem ảnh ghép phẳng, chưa có mockup.
+- Nhãn Không hợp và Cân nhắc là người và Fable chấm trên ảnh, chưa có dữ liệu thật (màu bị tắt, review in xấu); cần Tan xác nhận.
 - Chưa chốt Designer và X%.

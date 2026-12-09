@@ -13,10 +13,11 @@
 | Ví dụ "Hợp" | Có đủ, lấy từ đơn bán thật |
 | Ví dụ "Không hợp", "Cân nhắc" | Không có dữ liệu thật; đã tạo được **56 ca Không hợp** và **39 ca Cân nhắc** bằng cách chấm trên ảnh |
 | Phần code đo màu | Đang chạy **luật v3** do Fable tìm: tự quyết 37/100 cặp kiểm tra, đúng cả 37 (luật cũ v0: 28 cặp) |
-| Phần GPT xem ảnh | Code xong; mới thử 15 ca theo định dạng cũ, chưa chạy lại |
-| Vòng cải thiện | Xong vòng tìm luật đầu tiên. **Chưa chấm mù**, nên chưa có điểm chính thức |
+| Phần GPT xem ảnh | Chạy đủ 63 ca lưng chừng, đúng định dạng, khoảng 8 giây mỗi ca. Đang chỉnh lời hướng dẫn |
+| Vòng cải thiện | **Chấm mù vòng 1: 8,6/10, chưa đạt** (cần 9). Bảo mật 10/10. Không cho qua màu bị chìm nào |
+| Đang làm | Chỉnh lời hướng dẫn GPT cho vòng 2 (tối đa 3 vòng) |
 
-**Cần Tan quyết 5 việc** ở mục 7.
+**Cần Tan quyết 6 việc** ở mục 7.
 
 ## 2. Đáp án để dạy và kiểm tra agent
 
@@ -157,21 +158,41 @@ Designer chấm khoảng 50 ca lưng chừng
 
 ## 6. Kết quả đo đến nay
 
-Chưa đạt yêu cầu. Các số dưới đây cho biết đang ở đâu.
+Chưa đạt yêu cầu. Mọi số dưới đây đo trên **bộ kiểm tra 100 cặp đã khoá** (80 Hợp, 15 Không hợp, 5 Cân nhắc).
+
+### 6.1 Phần code đo màu qua các bản luật
+
+| Luật | Code tự quyết | Đúng | Cho qua màu bị chìm | Tự bắt Không hợp | Chuyển GPT |
+|---|---|---|---|---|---|
+| v0 (nháp đầu) | 28 | 26 | 0 | 3/15 | 72 |
+| v2 | 39 | 38 | 0 | 0/15 | 61 |
+| **v3 (đang dùng)** | 37 | **37** | **0** | **5/15** | 63 |
+
+Bản sau không tốt hơn bản trước ở mọi mặt: v2 quyết nhiều hơn nhưng mất khả năng bắt Không hợp; v3 an toàn nhất, đổi lại quyết ít hơn một chút.
+
+### 6.2 Cả agent (code + GPT) và chấm mù
+
+| Lần chạy | Khớp đáp án | Cho qua màu bị chìm | Ca đã bán bị hạ bậc | Chấm mù |
+|---|---|---|---|---|
+| Vòng 1: luật v3 + lời hướng dẫn GPT bản 1 | 58/100 | 0 | 16 | **TB 8,6, chưa đạt**: đúng 7,65 · lý do 8 · an toàn 10 · bảo mật 10 · tốc độ 10 · token 6 |
+| Thử nội bộ: lời hướng dẫn GPT bản 2 | 84/100 | **8** | 0 | Không gửi chấm: có lỗi nặng nên chắc chắn trượt |
+
+- **Vòng 1:** cả 42 ca sai đều do GPT quyết. GPT **quá khắt khe**, hạ 35 ca Hợp vì chi tiết phụ (chữ ký, nét mảnh, viền đen trên áo đen), kể cả 16 màu đã bán.
+- **Bản 2** sửa chiều đó (hết hạ nhầm ca đã bán) nhưng **quá tay**: cho Hợp 8 ca bị chìm, như chữ đỏ trên áo đỏ hay ông già Noel đỏ trên áo đỏ.
+- Phiên chấm mù cũng nghi **7 đáp án** của bộ kiểm tra là sai. Kể cả sửa hết, điểm vòng 1 cũng chỉ khoảng 8,7.
+
+### 6.3 Độ ổn định của chính đáp án
 
 | Phép đo | Kết quả |
 |---|---|
-| Code đo màu, luật cũ (v0), trên 100 cặp | Tự quyết 28, đúng 24; bắt được 4/30 ca Không hợp; 72 cặp phải gửi GPT |
-| Code đo màu, **luật mới (v2)**, trên 100 cặp | Tự quyết **39, đúng 33**; **61** cặp phải gửi GPT; không tự gán Không hợp ca nào. 3 ca đáp án cũ là Không hợp bị cho Hợp, nhưng khi chấm lại thì 2 ca được người hoặc Fable cho Hợp/Cân nhắc |
-| Code đo màu, luật v2, chấm theo **đáp án đã chốt** (bản 0.2) | Tự quyết 39, **đúng 38**; 1 ca Cân nhắc bị cho Hợp; **không có lỗi nặng**; 15/15 ca Không hợp được chuyển GPT |
-| Code đo màu, **luật v3**, chấm theo đáp án đã chốt (bản 0.2) | Tự quyết 37, **đúng cả 37**; tự bắt **5/15** ca Không hợp; **không có lỗi nặng**; 63 cặp chuyển GPT |
-| GPT xem 15 ca lưng chừng (lần thử đầu, định dạng cũ) | Trùng người chấm 5/15 |
-| Người và AI Fable cùng chấm 544 cặp | Trùng cả ba nhãn 64%. Riêng khi cả hai chọn Hợp hoặc Không hợp thì trùng 91%. Người chấm Không hợp nhiều hơn Fable |
+| Người và AI Fable cùng chấm 544 cặp | Trùng cả ba nhãn 64%. Riêng Hợp / Không hợp thì trùng 91% |
 | Người chấm lại 10 cặp đã chấm | Giống lần đầu 5/10 |
 
-Hai dòng đầu đo trên đáp án cũ của bộ kiểm tra (chấm đợt đầu, trước khi làm rõ tiêu chí). Ví dụ 3 ca luật v2 cho Hợp mà đáp án cũ là Không hợp: chấm lại thì 2 ca được người hoặc Fable cho Hợp hay Cân nhắc; chỉ 1 ca (màu tối trên áo Navy) còn đáng lo, vì luật v2 chưa đo được kiểu tương phản thấp này.
-
-**Nhận định:** với luật v3, phần code không sai ca nào trên bộ kiểm tra và tự bắt được 5/15 ca Không hợp. 63/100 cặp vẫn chuyển GPT, nên chất lượng cuối phụ thuộc phần GPT, **chưa đo**. Bộ kiểm tra đã khoá (bản 0.2); chỉ có 15 Không hợp và 5 Cân nhắc, ít hơn mức 30 và 20 yêu cầu. Từ đây dừng sửa luật cho đến khi chấm mù chỉ ra nhóm lỗi cụ thể.
+**Nhận định:**
+- Phần code đã ổn: quyết ca nào đúng ca đó, không cho qua màu chìm.
+- Điểm nghẽn là **GPT ở vùng ranh giới Cân nhắc**. Đổi vài câu hướng dẫn là kết quả lật từ quá khắt khe sang quá dễ dãi, vì ranh giới này mờ ngay cả với người chấm.
+- **Mục tiêu 9/10 có thể không đạt được** khi đáp án còn nhiễu như vậy.
+- Điều quan trọng nhất với seller là **không cho qua màu bị chìm**. Vòng 1 đã đạt 0 lỗi loại này.
 
 ## 7. Cần Tan quyết
 
@@ -180,18 +201,23 @@ Hai dòng đầu đo trên đáp án cũ của bộ kiểm tra (chấm đợt đ
 3. Chọn **Designer** chấm vòng chuyên gia và mức đồng ý tối thiểu (đề xuất 85%).
 4. Dữ liệu **10 ngày** có đủ không, và các giả định ở mục 2.1 có dùng được không?
 5. Cách tính **điểm 0–10** tạm ở mục 4 có dùng được không?
+6. **Tiêu chí "Cân nhắc"** cần người có thẩm quyền chốt bằng ví dụ (Tan hoặc Designer), hoặc chấp nhận đo chất lượng chủ yếu bằng "không cho qua màu bị chìm". Nếu sau 3 vòng chấm mù vẫn dưới 9/10, có hạ mục tiêu hay đổi cách đo không?
 
 ## 8. Việc tiếp theo
 
+**Đã xong**
 - [x] Lọc ca Hợp từ đơn bán (3.137 cặp, đã gộp dòng trùng)
 - [x] Chấm và tổng hợp ca Không hợp (56 ca) và Cân nhắc (39 ca), 8 trang
-- [x] Fable tìm luật mới (v2)
-- [x] Kết quả đúng định dạng đã thống nhất, có điểm 0–10 (cách tính tạm)
-- [x] Đưa luật v2 vào code, chạy bộ kiểm tra 100 cặp; mỗi lần chạy được lưu nối vào nhật ký
-- [x] Chấm lại 45 cặp còn tranh cãi trong bộ kiểm tra, chốt đáp án bản 0.2 (80 Hợp, 15 Không hợp, 5 Cân nhắc)
-- [x] Fable tìm lại luật (v3) với 50 ca Không hợp và 39 ca Cân nhắc; đưa v3 vào code
-- [x] Khoá bộ kiểm tra bản 0.2
-- [ ] Chạy GPT cho toàn bộ ca lưng chừng
-- [ ] Chấm mù vòng 1
-- [ ] Sửa theo nhóm lỗi chấm mù tìm ra (tối đa 3 vòng)
-- [ ] (Nếu chấm mù cho thấy cần) bổ sung Không hợp và Cân nhắc cho bộ kiểm tra, thành bản mới
+- [x] Kết quả đúng định dạng đã thống nhất, có điểm 0–10 (cách tính tạm); mỗi lần chạy lưu nối vào nhật ký
+- [x] Fable tìm luật v2, rồi v3 (50 ca Không hợp, 39 ca Cân nhắc); đưa v3 vào code
+- [x] Chấm lại 45 cặp tranh cãi, chốt và khoá bộ kiểm tra bản 0.2
+- [x] Chạy GPT cho toàn bộ 63 ca lưng chừng
+- [x] Chấm mù vòng 1 (phiên riêng, thư mục riêng): 8,6/10, chưa đạt
+
+**Đang làm**
+- [ ] Vòng 2: sửa lời hướng dẫn GPT thành bản 3 (mảng lớn của hình chính trùng màu áo thì tối đa Cân nhắc), thêm chốt chặn bằng code để GPT không cho Hợp khi số đo đã ở mức Không hợp; chạy lại GPT; chấm mù vòng 2. Chỉ chỉnh một lần rồi chấm, không chỉnh tiếp theo đáp án
+
+**Sau đó**
+- [ ] Vòng 3 nếu vòng 2 chưa đạt (vòng cuối)
+- [ ] Báo Tan kết quả 3 vòng và các việc ở mục 7, dù đạt hay chưa
+- [ ] Đạt thì sang Designer chấm khoảng 50 ca; cho thử nhập tay design mới

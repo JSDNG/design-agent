@@ -3,7 +3,8 @@
 Chạy từ gốc repo (sau run_tool_a):
     python -m evaluation.evaluators.run_tool_b                    # chỉ đếm, không gửi gì
     python -m evaluation.evaluators.run_tool_b --send --limit 5   # gửi ảnh design tới OpenAI
-Chạy lại sẽ bỏ qua ca đã chấm xong. Ảnh gửi đi là ảnh phẳng, chưa phải mockup.
+Chạy lại sẽ bỏ qua ca đã chấm xong với cùng bản lời dặn (vision.PROMPT_VERSION); mỗi bản ghi results-<bản>.jsonl riêng.
+Ảnh gửi đi là ảnh phẳng, chưa phải mockup.
 Kết quả chấm theo định dạng cũ (trước hợp đồng dữ liệu) nằm ở results-v0.jsonl, không đọc lại.
 Mỗi ca GPT chấm được nối thêm vào trace_v0/runs.jsonl ngay sau khi chấm (kể cả ca lỗi).
 """
@@ -23,6 +24,14 @@ from training.backtracking import rating_pairs
 
 OUT = TRACE / "tool_b"
 REPORT = ROOT / "docs/reports/p06-tool-b-trace.md"
+
+
+def results_path(prompt_version):
+    return OUT / f"results-{prompt_version}.jsonl"
+
+
+def run_label(rule_version, prompt_version):
+    return f"{rule_version}-{prompt_version}"
 
 
 def pending(results, done):
@@ -53,7 +62,7 @@ def main():
     args = parser.parse_args()
 
     results = read_jsonl(TOOL_A / "results.jsonl")
-    out = OUT / "results.jsonl"
+    out = results_path(vision.PROMPT_VERSION)
     done = {r["sample_id"]: r for r in read_jsonl(out) if r["status"] == "completed"} if out.exists() else {}
     todo = pending(results, done)[:args.limit]
     if not args.send:
@@ -67,7 +76,7 @@ def main():
     ask = partial(codex.ask, model=args.model)
     OUT.mkdir(parents=True, exist_ok=True)
     model = args.model or "codex-default"
-    run_id = trace_log.new_run_id("tool_b", todo[0]["rule_version"] if todo else "none")
+    run_id = trace_log.new_run_id("tool_b", run_label(todo[0]["rule_version"] if todo else "none", vision.PROMPT_VERSION))
     for number, result in enumerate(todo, start=1):
         case_id = result["sample_id"]
         image = TOOL_A / "images" / f"{case_id}.png"

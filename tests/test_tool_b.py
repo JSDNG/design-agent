@@ -82,6 +82,19 @@ class VisionTest(unittest.TestCase):
         self.assertIn("NAVY", prompt)
         self.assertNotIn("/", prompt.replace("0/10", "").replace("/10", ""))
 
+    def test_prompt_judges_only_main_text_and_figure(self):
+        prompt = vision.build_prompt(PENDING)
+        for rule in ("chữ chính", "hình chính", "chữ ký", "viền", "ảnh chụp", "không suy đoán"):
+            self.assertIn(rule, prompt)
+
+
+class PromptVersionTest(unittest.TestCase):
+    def test_each_prompt_version_has_its_own_result_file_and_run_label(self):
+        from evaluation.evaluators import run_tool_b
+        self.assertEqual(vision.PROMPT_VERSION, "p2")
+        self.assertEqual(run_tool_b.results_path("p2").name, "results-p2.jsonl")
+        self.assertEqual(run_tool_b.run_label("v3", "p2"), "v3-p2")
+
 
 if __name__ == "__main__":
     unittest.main()
