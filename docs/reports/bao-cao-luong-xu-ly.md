@@ -146,7 +146,7 @@ Nhập: --url hoặc --design, --style, --color (1 hoặc nhiều)
 [5] Đầu ra
     · màn hình: nhãn, ai quyết, điểm, lý do, số đo, đường dẫn ảnh ghép
     · data/evaluation/manual/images/<mã>-<màu>.png
-    · data/evaluation/manual/<mã>-<loại áo>.json (kèm --verdict, --note của người thử)
+    · data/evaluation/manual/runs.jsonl: ghi nối mọi lượt (kèm --verdict, --note, bản lời dặn GPT)
 ```
 
 - Code chỉ tự quyết khi chắc: một dòng luật phải đúng với mọi mã hex của màu. Trên bộ kiểm tra, code quyết 56/100 cặp, sai 1 ca nhẹ.

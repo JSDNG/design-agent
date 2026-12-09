@@ -108,12 +108,12 @@ Nhập: --url hoặc --design, --style, --color (1 hoặc nhiều)
 [5] Đầu ra
     · màn hình: nhãn, ai quyết, điểm, lý do, số đo, đường dẫn ảnh ghép
     · data/evaluation/manual/images/<mã>-<màu>.png
-    · data/evaluation/manual/<mã>-<loại áo>.json (kèm --verdict, --note của người thử)
+    · data/evaluation/manual/runs.jsonl: ghi nối mọi lượt (kèm --verdict, --note, bản lời dặn GPT)
 ```
 
 Chi tiết luật ở [luật v4.1](../training/rules/luat-v4-1.md), lời dặn GPT ở `agents/color_classifier/vision.py`. Điểm 0–10 là cách tính tạm. Seller chỉ thấy nhãn, điểm, câu lý do; mã lý do và số đo là nội bộ.
 
-Màn hình in nhãn, lý do, số đo và đường dẫn ảnh xem trước. Ca khó để trống; thêm `--send` thì gửi ảnh tới OpenAI cho GPT chấm (dùng `--mockup` nếu có, khi đó chỉ nhập một màu). Thêm được `--side`, `--print-method`, `--tone`, `--mockup`, `--verdict`, `--note`. Lưu ở `data/evaluation/manual/`.
+Màn hình in nhãn, lý do, số đo và đường dẫn ảnh xem trước. Ca khó để trống; thêm `--send` thì gửi ảnh tới OpenAI cho GPT chấm (dùng `--mockup` nếu có, khi đó chỉ nhập một màu). Thêm được `--side`, `--print-method`, `--tone`, `--mockup`, `--verdict`, `--note`. Mỗi lượt thử **ghi nối** vào `data/evaluation/manual/runs.jsonl` (có `run_id`, `run_at`; màu đã gửi GPT có thêm bản lời dặn và thời gian chờ); file `<mã design>-<loại áo>.json` chỉ giữ lượt gần nhất.
 
 ### Người nhập
 | Trường | Bắt buộc | Giá trị |

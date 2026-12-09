@@ -14,7 +14,7 @@ def result():
     base = {"sample_id": "s", "design_id": "d", "design_version": "sha", "product_style": "Hoodie", "rule_version": "v0",
             "reason_codes": [], "reasons": [], "metrics": {"delta_e": 15.0, "submerged_area_percent": 50.0,
                                                           "has_opaque_background": False, "lightness_close_percent": 40.0}}
-    return {"product_style": "Hoodie", "colors": [
+    return {"design_id": "d", "product_style": "Hoodie", "colors": [
         {"name": "BLACK", "result": {**base, "color_id": "BLACK", "label": None, "score": None, "status": "needs_vision",
                                      "decision_source": None, "note": "Chưa đủ rõ"}},
         {"name": "WHITE", "result": {**base, "color_id": "WHITE", "label": "hop", "score": 9.5, "status": "completed",
@@ -45,6 +45,34 @@ class ManualFlowTest(unittest.TestCase):
         data = result()
         data["colors"][0]["result"]["metrics"]["has_opaque_background"] = True
         self.assertIn("nền đặc", measure_design.summary(data, {"BLACK": "b.png", "WHITE": "w.png"}))
+
+
+class RunLogTest(unittest.TestCase):
+    def test_vision_records_prompt_version_and_time_only_for_sent_colours(self):
+        ticks = iter([10.0, 12.5])
+
+        def ask(image, prompt, schema):
+            return {"label": "can_nhac", "score": 5, "reason_codes": ["chim_vien_manh"], "reasons": ["Viền chìm"]}
+
+        data = result()
+        measure_design.add_vision(data, {"BLACK": "b.png", "WHITE": "w.png"}, ask, clock=lambda: next(ticks))
+        black, white = data["colors"]
+        self.assertEqual(black["gpt"], {"prompt_version": measure_design.vision.PROMPT_VERSION, "latency_ms": 2500.0})
+        self.assertNotIn("gpt", white)
+
+    def test_each_run_is_appended_not_overwritten(self):
+        import datetime
+        import json
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as folder:
+            log = Path(folder) / "runs.jsonl"
+            for hour in (1, 2):
+                now = datetime.datetime(2026, 12, 9, hour, tzinfo=datetime.timezone.utc)
+                measure_design.record_run(result(), log, now)
+            rows = [json.loads(line) for line in log.read_text(encoding="utf-8").splitlines()]
+        self.assertEqual([r["run_at"] for r in rows], ["2026-12-09T01:00:00Z", "2026-12-09T02:00:00Z"])
+        self.assertEqual(len({r["run_id"] for r in rows}), 2)
 
 
 class DesignSourceTest(unittest.TestCase):
