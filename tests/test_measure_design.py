@@ -7,6 +7,7 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from agents.color_classifier import vision  # noqa: E402
 from tools import measure_design  # noqa: E402
 
 
@@ -57,7 +58,7 @@ class RunLogTest(unittest.TestCase):
         data = result()
         measure_design.add_vision(data, {"BLACK": "b.png", "WHITE": "w.png"}, ask, clock=lambda: next(ticks))
         black, white = data["colors"]
-        self.assertEqual(black["gpt"], {"prompt_version": measure_design.vision.PROMPT_VERSION, "latency_ms": 2500.0})
+        self.assertEqual(black["gpt"], {"prompt_version": vision.PROMPT_VERSION, "latency_ms": 2500.0})
         self.assertNotIn("gpt", white)
 
     def test_each_run_is_appended_not_overwritten(self):

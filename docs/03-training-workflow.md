@@ -130,6 +130,35 @@ Màn hình in nhãn, lý do, số đo và đường dẫn ảnh xem trước. Ca
 ### Tool tự điền
 Mã hex (từ [bảng hex](data/yeu-cau-bang-mau-hex.md)), mã design và mã lượt thử, checksum file.
 
+## API chạy thử trên máy (09/12/2026)
+Cùng luồng với lệnh nhập tay (`agents/color_classifier/workflow.py`), nhận request qua HTTP. Chỉ nghe `127.0.0.1`, xử lý đồng bộ, không đăng nhập, không ghi database: để test, chưa phải tích hợp hệ thống (P10).
+
+```bash
+.venv/bin/python -m app.api.main            # mở http://127.0.0.1:8000/docs để thử trên trình duyệt
+curl -X POST http://127.0.0.1:8000/v1/checks/upload -F "file=@design.png;type=image/png" \
+     -F "product_style=Comfort Colors Tee" -F colors=BLACK -F colors=WHITE      # thêm -F use_gpt=true để gửi ca khó tới GPT
+```
+
+| Đường dẫn | Nhận | Trả |
+|---|---|---|
+| `GET /health` | — | bản luật, bản lời dặn GPT, bản số đo |
+| `GET /v1/styles` | — | loại áo và các màu kiểm tra được |
+| `POST /v1/checks` | JSON `design_url` (https, máy chủ ảnh của team), `product_style`, `colors` (1–20), `use_gpt` (mặc định false) | mỗi màu: `status`, `label`, `score`, `reason_codes`, `reasons`, `decision_source`, `metrics` (ΔE, % chìm, % lộ ra áo, nền đặc), `gpt` (bản lời dặn, thời gian chờ) |
+| `POST /v1/checks/upload` | form: `file` (PNG ≤ 40 MB), `product_style`, `colors` (lặp lại), `use_gpt` | như trên |
+
+Lỗi: 400 request sai (link lạ, loại áo / màu không có, file không phải PNG), 422 thiếu trường, 502 tải design lỗi, 503 muốn gọi GPT mà máy chưa có Codex. Kết quả và câu lỗi không chứa link design. Mỗi request ghi nối vào `data/evaluation/manual/runs.jsonl` với mã lượt `<thời điểm>-api-<design>`.
+
+**Nguồn của thiết kế API.** Trường kết quả theo `ClassificationResult` ([hợp đồng dữ liệu](02-data-contracts.md)) và mục 2 [yêu cầu gốc](requirements/quy-trinh-agent-phan-loai-design.md); dùng FastAPI theo [kiến trúc](01-architecture.md). Phần còn lại người triển khai tự đặt để test, **chưa ai duyệt**:
+- Tên đường dẫn (`/health`, `/v1/styles`, `/v1/checks`, `/v1/checks/upload`), trường request (`design_url`, `product_style`, `colors`, `use_gpt`), cách tải file lên và mã lỗi.
+- Thêm `exposed_percent` (% mảng gần màu áo lộ ra nền áo) vào `metrics` vì luật v4.1 dùng; hợp đồng dữ liệu chưa có trường này.
+- Request bỏ `design_tone` và `print_method` của `DesignInput` vì hiện không tham gia quyết định nhãn.
+
+⚠️ **CẦN CHỐT** (Tan / người làm InkMotion, trước P10-T01, T02):
+- Hệ thống gửi gì cho agent: mã design và phiên bản file của InkMotion thay cho link / file tải lên?
+- Gọi khi nào và theo cách nào: [P10](phases/phase-10-system-integration.md) ghi job chạy nền khi design "ready", khi mở form listing và theo lịch, không chặn form; API chạy thử đang gọi rồi chờ kết quả.
+- Nhận kết quả thế nào: trả thẳng trong response hay agent ghi vào `design_color_checks` để hệ thống đọc.
+- Có giữ tên đường dẫn và trường request ở trên không, có cần đăng nhập / khoá API không.
+
 ## Chạy trên bộ trace (một vòng)
 ```bash
 .venv/bin/python -m evaluation.evaluators.run_tool_a                    # code áp luật v4.1 (thêm --rules configs/rules-v3.json để chạy bản cũ)
