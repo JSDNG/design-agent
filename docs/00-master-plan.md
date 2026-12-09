@@ -22,7 +22,7 @@ Training và test thủ công trên máy theo [quy trình training](03-training-
 | P06 | [Codex SDK](phases/phase-06-codex-sdk.md) | P05 | M4 / Bước 4 | Chạy đủ 44 ca khó (lời dặn p4), chờ duyệt |
 | P07 | [Trace v1](phases/phase-07-trace-v1.md) | P06 | M5 / Bước 5 | Vòng 3/3 đạt TB 9,2, chờ duyệt |
 | P08 | [Trace v2](phases/phase-08-trace-v2.md) | P07 | M6 / Bước 6 | Pending |
-| P09 | [Skill Packaging](phases/phase-09-skill-packaging.md) | P08 | M6 / Bước 6 | Pending |
+| P09 | [Skill Packaging](phases/phase-09-skill-packaging.md) | P08 | M6 / Bước 6 | Pending; có bản v0.1.0 chạy thử (chưa duyệt) |
 | P10 | [System Integration](phases/phase-10-system-integration.md) | P09 | M7 / Bước 7 | Hoãn |
 | P11 | [Monitoring](phases/phase-11-monitoring.md) | P10 | M8 / Bước 8 | Hoãn |
 

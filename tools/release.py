@@ -1,0 +1,227 @@
+"""Đóng gói bản phát hành agent: file phiên bản (release manifest), kiểm khớp, kiểm hồi quy, xuất zip.
+
+Chạy từ gốc repo:
+    python -m tools.release --write        # cập nhật phần tự sinh của releases/agent-v0.1.json (giữ phần ghi tay)
+    python -m tools.release --verify       # repo còn khớp bản phát hành không (mã băm từng file, phiên bản luật / lời dặn)
+    python -m tools.release --regression   # chạy lại code trên bộ trace, so với lượt code của vòng chấm (cần data/ trên máy)
+    python -m tools.release --export       # kiểm khớp rồi xuất dist/design-color-agent-v<phiên bản>.zip
+"""
+
+import argparse
+import datetime
+import hashlib
+import json
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST = ROOT / "releases/agent-v0.1.json"
+DIST = ROOT / "dist"
+REFERENCES_DIR = ROOT / "agents/color_classifier/references"
+# Tài liệu của agent, sinh từ đúng dữ liệu code đang dùng (tools/agent_references.py).
+REFERENCE_FILES = ("luat.md", "dau-vao-dau-ra.md", "mau-ban-chay-theo-loai-ao.md", "bang-mau-hex.md", "kiem-chung.md")
+
+# quyet_dinh: đổi là kết quả có thể đổi, phải lên phiên bản mới. chay: lớp gọi agent. moi_truong: thư viện.
+FILES = [
+    ("configs/rules-v4.1.json", "quyet_dinh"),
+    ("agents/color_classifier/contract.py", "quyet_dinh"),
+    ("agents/color_classifier/decision.py", "quyet_dinh"),
+    ("agents/color_classifier/vision.py", "quyet_dinh"),
+    ("agents/color_classifier/workflow.py", "quyet_dinh"),
+    ("tools/__init__.py", "quyet_dinh"),
+    ("tools/color_analysis/__init__.py", "quyet_dinh"),
+    ("tools/color_analysis/garment_hex.py", "quyet_dinh"),
+    ("tools/contrast_analysis/__init__.py", "quyet_dinh"),
+    ("tools/contrast_analysis/exposed.py", "quyet_dinh"),
+    ("tools/contrast_analysis/metrics.py", "quyet_dinh"),
+    ("tools/image_analysis/__init__.py", "quyet_dinh"),
+    ("tools/image_analysis/load_design.py", "quyet_dinh"),
+    ("training/backtracking/rating_pairs.py", "quyet_dinh"),
+    ("docs/data/yeu-cau-bang-mau-hex.md", "quyet_dinh"),
+    ("docs/data/mau-ban-chay-theo-loai-ao.md", "quyet_dinh"),
+    ("agents/color_classifier/SKILL.md", "huong_dan"),
+    ("agents/color_classifier/references/luat.md", "huong_dan"),
+    ("agents/color_classifier/references/dau-vao-dau-ra.md", "huong_dan"),
+    ("agents/color_classifier/references/mau-ban-chay-theo-loai-ao.md", "huong_dan"),
+    ("agents/color_classifier/references/bang-mau-hex.md", "huong_dan"),
+    ("agents/color_classifier/references/kiem-chung.md", "huong_dan"),
+    ("app/api/main.py", "chay"),
+    ("app/core/checks.py", "chay"),
+    ("app/schemas/checks.py", "chay"),
+    ("tools/measure_design.py", "chay"),
+    ("providers/codex.py", "chay"),
+    ("training/backtracking/analyze_ratings.py", "chay"),
+    ("training/datasets/base_source.py", "chay"),
+    ("training/datasets/build_case_list.py", "chay"),
+    ("training/datasets/build_hop_samples.py", "chay"),
+    ("training/datasets/build_popular_colors.py", "chay"),
+    ("training/datasets/design_store.py", "chay"),
+    ("training/datasets/hex_table.py", "chay"),
+    ("training/datasets/popular_scope.py", "chay"),
+    ("pyproject.toml", "moi_truong"),
+    ("uv.lock", "moi_truong"),
+]
+# Trường so khi kiểm hồi quy: quyết định của code cho từng ca.
+DECISION_FIELDS = ("status", "label", "score", "reason_codes", "decision_source")
+
+
+def sha256(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def current_versions():
+    from agents.color_classifier import contract, decision, vision
+    from tools.contrast_analysis import metrics
+
+    return {"rule_version": decision.load_rules()["version"], "prompt_version": vision.PROMPT_VERSION,
+            "metrics_version": metrics.METRICS_VERSION, "reason_codes": list(contract.REASON_CODES)}
+
+
+def git_commit(root=ROOT):
+    return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=root, capture_output=True, text=True,
+                          check=True).stdout.strip()
+
+
+def refresh(manifest, root, files, versions, commit, now):
+    """Cập nhật phần tự sinh (phiên bản, commit, mã băm file); giữ nguyên phần ghi tay."""
+    root = Path(root)
+    missing = [path for path, _ in files if not (root / path).is_file()]
+    if missing:
+        raise FileNotFoundError(f"Thiếu file: {', '.join(missing)}")
+    return {**manifest, "versions": versions, "built_from_commit": commit,
+            "built_at": now.strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "files": [{"path": path, "role": role, "sha256": sha256(root / path)} for path, role in files]}
+
+
+def verify(manifest, root, versions):
+    """Danh sách chỗ lệch so với bản phát hành; rỗng là khớp."""
+    problems = []
+    for key, value in manifest.get("versions", {}).items():
+        if versions.get(key) != value:
+            problems.append(f"{key}: bản phát hành {value}, hiện tại {versions.get(key)}")
+    for item in manifest.get("files", []):
+        path = Path(root) / item["path"]
+        if not path.is_file():
+            problems.append(f"{item['path']}: không còn file")
+        elif sha256(path) != item["sha256"]:
+            problems.append(f"{item['path']}: nội dung đã đổi")
+    return problems
+
+
+def reference_docs(manifest, versions):
+    """{tên file: nội dung} của references/, từ luật, bảng màu, bảng hex, hợp đồng và kết quả kiểm chứng hiện tại."""
+    from agents.color_classifier import contract, decision
+    from app.schemas.checks import MAX_COLORS
+    from tools import agent_references
+    from training.datasets import hex_table, popular_scope
+
+    return agent_references.render_all(decision.load_rules(), contract, MAX_COLORS, versions["prompt_version"],
+                                       popular_scope.load_scope(), hex_table.load(), hex_table.load_tones(),
+                                       manifest["evaluation"], versions)
+
+
+def write_references(refs_dir, docs):
+    """Ghi tài liệu; xoá file cũ không còn trong danh sách."""
+    refs_dir = Path(refs_dir)
+    refs_dir.mkdir(parents=True, exist_ok=True)
+    for path in refs_dir.iterdir():
+        if path.is_file() and path.name not in docs:
+            path.unlink()
+    for name, text in docs.items():
+        (refs_dir / name).write_text(text, encoding="utf-8")
+
+
+def check_references(refs_dir, docs):
+    """Tài liệu thiếu, lệch dữ liệu hiện tại, hoặc thừa."""
+    refs_dir = Path(refs_dir)
+    problems = []
+    for name, text in docs.items():
+        path = refs_dir / name
+        if not path.is_file():
+            problems.append(f"references/{name}: chưa sinh")
+        elif path.read_text(encoding="utf-8") != text:
+            problems.append(f"references/{name}: lệch dữ liệu hiện tại, chạy --write")
+    if refs_dir.is_dir():
+        problems += [f"references/{p.name}: file thừa" for p in refs_dir.iterdir() if p.is_file() and p.name not in docs]
+    return problems
+
+
+def regression_diff(baseline, fresh):
+    """sample_id có quyết định khác lượt gốc (hoặc thiếu trong lượt mới)."""
+    now = {row["sample_id"]: row for row in fresh}
+    return [row["sample_id"] for row in baseline
+            if row["sample_id"] not in now
+            or any(row.get(key) != now[row["sample_id"]].get(key) for key in DECISION_FIELDS)]
+
+
+def export(manifest, root, out_dir):
+    """Zip tự chạy được: một thư mục gốc chứa release.json và mọi file trong bản phát hành."""
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    name = f"design-color-agent-v{manifest['version']}"
+    out = out_dir / f"{name}.zip"
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr(f"{name}/release.json", json.dumps(manifest, ensure_ascii=False, indent=2) + "\n")
+        for item in manifest["files"]:
+            archive.write(Path(root) / item["path"], f"{name}/{item['path']}")
+    return out
+
+
+def run_regression(manifest):
+    """Chạy lại code trên bộ trace của vòng chấm; trả về (số ca, sample_id lệch)."""
+    from agents.color_classifier import decision
+    from evaluation.evaluators import run_tool_a
+    from training.datasets import hex_table
+
+    baseline_id = manifest["evaluation"]["code_run_id"]
+    baseline = [row["result"] for row in run_tool_a.read_jsonl(run_tool_a.RUNS) if row["run_id"] == baseline_id]
+    if not baseline:
+        raise SystemExit(f"Không thấy lượt {baseline_id} trong {run_tool_a.RUNS}")
+    cases = run_tool_a.read_jsonl(run_tool_a.TRACE / "cases.jsonl")
+    fresh = [result for result, _ in run_tool_a.run(cases, hex_table.load(), decision.load_rules())]
+    return len(baseline), regression_diff(baseline, fresh)
+
+
+def load(path=MANIFEST):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    action = parser.add_mutually_exclusive_group(required=True)
+    for flag in ("--write", "--verify", "--regression", "--export"):
+        action.add_argument(flag, action="store_true")
+    args = parser.parse_args()
+    manifest = load()
+
+    if args.write:
+        versions = current_versions()
+        write_references(REFERENCES_DIR, reference_docs(manifest, versions))
+        manifest = refresh(manifest, ROOT, FILES, versions, git_commit(),
+                           datetime.datetime.now(datetime.timezone.utc))
+        MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"Đã ghi {MANIFEST.relative_to(ROOT)}: {len(manifest['files'])} file, {manifest['versions']['rule_version']}"
+              f" / {manifest['versions']['prompt_version']}")
+        return
+    if args.regression:
+        total, changed = run_regression(manifest)
+        print(f"Hồi quy: {total - len(changed)}/{total} ca giữ nguyên quyết định của code"
+              + (f"; lệch: {', '.join(changed)}" if changed else ""))
+        sys.exit(1 if changed else 0)
+
+    versions = current_versions()
+    problems = check_references(REFERENCES_DIR, reference_docs(manifest, versions)) + verify(manifest, ROOT, versions)
+    if problems:
+        print("Repo không còn khớp bản phát hành v" + manifest["version"] + ":\n- " + "\n- ".join(problems))
+        sys.exit(1)
+    if args.verify:
+        print(f"Khớp bản phát hành v{manifest['version']} ({len(manifest['files'])} file)")
+        return
+    out = export(manifest, ROOT, DIST)
+    print(f"Đã xuất {out.relative_to(ROOT)} ({out.stat().st_size // 1024} KB)")
+
+
+if __name__ == "__main__":
+    main()
