@@ -26,6 +26,12 @@ class SelectTest(unittest.TestCase):
         self.assertEqual([c["case_id"] for c in relabel_tone.select(cases)], ["e"])
 
 
+class CanNhacReviewTest(unittest.TestCase):
+    def test_reviews_can_nhac_not_already_rated_today(self):
+        cases = [case("a", "can_nhac"), case("b", "can_nhac") | {"label_before": "hop"}, case("c", "hop")]
+        self.assertEqual([c["case_id"] for c in relabel_tone.can_nhac_to_review(cases)], ["a"])
+
+
 class OverrideTest(unittest.TestCase):
     def test_only_agreed_new_labels_override(self):
         pairs = [{"pair_id": "rl-001", "case_id": "a"}, {"pair_id": "rl-002", "case_id": "b"}]
