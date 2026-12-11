@@ -83,6 +83,12 @@ Người yêu cầu chấm gắt hơn: FF báo một số mẫu nhận dạng s�
 - Chữ trắng trên SPORT GREY: áo trong ảnh mockup L* 78, hex chuẩn `#97999b` L* 63 (lệch ΔE 11,8); chữ trắng so với áo thật chênh L* ≈ 15, so với hex chuẩn 31. Hex chuẩn tối hơn áo thật → luật tưởng chữ trắng nổi.
 Gốc chung (cả ca 024): luật chỉ dùng ΔE CIEDE2000, tính cả khác màu, chưa dùng chênh độ sáng. Code đã đo `lightness_close` (phần in chênh L* < 10) nhưng luật chưa dùng. Đưa vào B3: Fable xét thêm điều kiện theo độ sáng. Định nghĩa nhãn đã thêm "gần cùng độ sáng dù khác màu là chìm" và "phân vân thì chọn nhãn chặt hơn" (**người xác nhận 11/12/2026**). Hex chuẩn tối hơn áo thật (SPORT GREY) là vấn đề dữ liệu hex, luật độ sáng không sửa được: đưa Tan (mục 7). Chưa quyết: ca Hợp lấy từ đơn bán có thuộc loại gần cùng độ sáng thì có giữ nhãn Hợp không. Cần danh sách mẫu FF báo sai (design × màu) để đưa vào dữ liệu tìm luật.
 
+### Luật v4.2 và chấm lại theo định nghĩa mới (11/12/2026)
+- Fable lập [luật v4.2](../../training/rules/luat-v4-2.md) (chưa duyệt): 2b thêm ΔE < 30 ≤ 40%, mảng lộ ΔE < 30 ≤ 2%; 2a và 2b thêm mảng gần cùng độ sáng lộ (`le15`) ≤ 4%. Ca 024, 050 chuyển sang dữ liệu tìm luật; bộ test còn 107 ca. `rule_v4_2.py` dò lại ra đúng mốc và bảng của Fable.
+- Chấm lại 34 ca của dữ liệu tìm luật có thể trái định nghĩa mới (30 Hợp, 4 Cân nhắc; `relabel_tone`): vòng 1 người và Fable cùng nhãn 19/34; vòng 2 người chấm lại 15 cặp lệch (thấy lý do Fable), nhãn người là nhãn cuối, 12/15 theo Fable. Kết quả: 17 Không hợp, 9 Cân nhắc, 8 giữ Hợp. Nhãn lưu ở `data/evaluation/cham_lai_v4_2/overrides.json`, nhãn cũ giữ ở `label_before`.
+- Dữ liệu tìm luật sau chấm lại: 232 Hợp, 30 Cân nhắc, 49 Không hợp. Mốc v4.2 gửi cả 26 ca đổi nhãn cho GPT, 0 lỗi nặng (v4.1 trên cùng nhãn: 3 lỗi nặng). Nhưng bộ dò không còn chọn được mốc đủ lề 2 lần (2a dò ΔE trước, chưa tính `le15`; 2b có ca Không hợp chữ có viền, phần in gần cùng độ sáng hơn nửa nhưng không mảng nào lộ). Fable quyết lại cách dò.
+- Người ghi ở một ca (rl-002): chi tiết phụ chìm mà làm hỏng tổng thể design thì cũng Không hợp. Định nghĩa nhãn hiện chưa ghi ý này; **cần chốt** có thêm vào không.
+
 ## 4. Ảnh hưởng tới việc khác
 - `python -m tools.release --verify` và `--regression` báo lệch so với v0.1: dự kiến, vì code đã chạy hex chuẩn và phạm vi mới. Muốn chạy đúng v0.1 thì lấy theo commit `built_from_commit` trong `releases/agent-v0.1.json`.
 - Người gọi API phải đổi `product_style` từ tên loại áo ("Hoodie") sang mã kiểu áo ("G18500").
