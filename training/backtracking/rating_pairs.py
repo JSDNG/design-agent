@@ -100,7 +100,8 @@ def load_pairs(folder):
 
 
 def render_page(pairs, batch):
-    shown = [{"id": p["pair_id"], "style": p["product_style"], "color": p["color_name"]} for p in pairs]
+    shown = [{"id": p["pair_id"], "style": p["product_style"], "color": p["color_name"]}
+             | ({"hint": p["hint"]} if p.get("hint") else {}) for p in pairs]
     name = "rating_pairs.csv" if batch == 1 else f"rating_pairs_{batch}.csv"
     # Mỗi đợt một chỗ lưu riêng trong trình duyệt, để trang chấm lại cùng mã cặp không hiện sẵn câu trả lời cũ.
     store = "rating-pairs" if batch == 1 else f"rating-pairs-{batch}"

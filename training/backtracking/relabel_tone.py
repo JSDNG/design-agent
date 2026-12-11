@@ -3,22 +3,29 @@
 Chạy từ gốc repo:
     python -m training.backtracking.relabel_tone page    # dựng trang chấm data/evaluation/cham_lai_v4_2/
     python -m training.backtracking.relabel_tone merge   # sau khi có answers.csv (người) và answers-fable.csv
+    python -m training.backtracking.relabel_tone round2  # trang chấm lại cặp lệch ở vong-2/, hiện lý do Fable
 
 Chọn theo luat-v4-2.md mục "Nhãn Hợp từ đơn đã bán có thể trái định nghĩa mới": ca Hợp có mảng gần cùng độ sáng lộ
 ra áo (le15) từ 10% hoặc hơn nửa phần in có |ΔL*| < 15 (l15); ca Cân nhắc có toàn bộ phần in |ΔL*| < 15 (chấm theo
 định nghĩa cũ). Trang không hiện nhãn cũ hay số đo. merge ghi nhãn mới mà người và Fable cùng chọn vào overrides.json;
+cặp lệch được người chấm lại ở vong-2/ (thấy câu trả lời vòng 1 và lý do Fable); có vong-2/answers.csv thì nhãn người
+chọn ở vòng 2 là nhãn cuối của cặp đó.
 rule_v4_2 đọc file này khi dựng dữ liệu tìm luật (nhãn cũ giữ ở label_before). Không sửa file ca gốc.
 """
 
 import argparse
+import csv
 import hashlib
 import json
+import shutil
 from pathlib import Path
 
 from training.backtracking import analyze_ratings, rating_pairs
 
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = ROOT / "data/evaluation/cham_lai_v4_2"
+ROUND2 = FOLDER / "vong-2"
+VERDICT_NAMES = {"hop": "Hợp", "can_nhac": "Cân nhắc", "khong_hop": "Không hợp"}
 OVERRIDES = FOLDER / "overrides.json"
 HOP_EXPOSED, HOP_CLOSE, CAN_NHAC_CLOSE = 0.10, 0.5, 0.999
 
@@ -49,6 +56,18 @@ def agreed(pairs, human, fable):
         else:
             disputed.append(pair["pair_id"])
     return overrides, disputed
+
+
+def final(overrides, disputed, pairs, round_two):
+    """Nhãn cuối: cặp cùng nhãn ở vòng 1, cộng nhãn người chọn ở vòng 2 cho cặp lệch đã chấm lại."""
+    round_two = _normalize(round_two)
+    case_of = {p["pair_id"]: p["case_id"] for p in pairs}
+    return overrides | {case_of[pair_id]: round_two[pair_id] for pair_id in disputed if pair_id in round_two}
+
+
+def hint(human, fable, note):
+    return (f"Lần 1: bạn chọn {VERDICT_NAMES.get(human, 'chưa chấm')}, Fable chọn {VERDICT_NAMES[fable]}. "
+            f"Lý do Fable: {note}")
 
 
 def apply(cases, overrides):
@@ -83,13 +102,43 @@ def page():
     print(f"cặp {len(pairs)} (nhãn cũ {labels}) → {FOLDER / 'index.html'}")
 
 
-def merge():
-    read = lambda name: analyze_ratings.parse_answers((FOLDER / name).read_text(encoding="utf-8"))  # noqa: E731
+def _read(path):
+    return analyze_ratings.parse_answers(path.read_text(encoding="utf-8"))
+
+
+def _notes(path):
+    with path.open(encoding="utf-8") as handle:
+        return _normalize({row["pair_id"]: row.get("note", "") for row in csv.DictReader(handle)})
+
+
+def round2():
+    if (ROUND2 / "pairs.jsonl").exists():
+        raise SystemExit(f"Đã có {ROUND2}; không tạo lại để câu trả lời không lệch cặp.")
     pairs = rating_pairs.load_pairs(FOLDER)
-    overrides, disputed = agreed(pairs, read("answers.csv"), read("answers-fable.csv"))
+    human, fable = _normalize(_read(FOLDER / "answers.csv")), _normalize(_read(FOLDER / "answers-fable.csv"))
+    notes = _notes(FOLDER / "answers-fable.csv")
+    _, disputed = agreed(pairs, human, fable)
+    again = [p | {"hint": hint(human.get(p["pair_id"]), fable[p["pair_id"]], notes[p["pair_id"]])}
+             for p in pairs if p["pair_id"] in disputed]
+    (ROUND2 / "images").mkdir(parents=True, exist_ok=True)
+    for pair in again:
+        shutil.copy(FOLDER / "images" / f"{pair['pair_id']}.png", ROUND2 / "images")
+    (ROUND2 / "pairs.jsonl").write_text("".join(json.dumps(p, ensure_ascii=False) + "\n" for p in again),
+                                        encoding="utf-8")
+    (ROUND2 / "index.html").write_text(rating_pairs.render_page(again, "cham_lai_v4_2_vong_2"), encoding="utf-8")
+    print(f"cặp lệch {len(again)} → {ROUND2 / 'index.html'}")
+
+
+def merge():
+    pairs = rating_pairs.load_pairs(FOLDER)
+    overrides, disputed = agreed(pairs, _read(FOLDER / "answers.csv"), _read(FOLDER / "answers-fable.csv"))
+    agreed_count = len(overrides)
+    if (ROUND2 / "answers.csv").exists():
+        overrides = final(overrides, disputed, pairs, _read(ROUND2 / "answers.csv"))
+        print(f"vòng 2: người chốt {len(overrides) - agreed_count}/{len(disputed)} cặp lệch")
     OVERRIDES.write_text(json.dumps(overrides, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     before = {p["case_id"]: p for p in pairs}
-    print(f"cùng nhãn {len(overrides)}/{len(pairs)} → {OVERRIDES.relative_to(ROOT)}; lệch {len(disputed)}: "
+    print(f"cùng nhãn vòng 1 {agreed_count}/{len(pairs)} → {OVERRIDES.relative_to(ROOT)}; lệch {len(disputed)}: "
           f"{', '.join(disputed)}")
     print(f"nhãn mới: { {label: list(overrides.values()).count(label) for label in set(overrides.values())} }; "
           f"{len(before)} ca đã chọn")
@@ -97,8 +146,8 @@ def merge():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("page", "merge"))
-    {"page": page, "merge": merge}[parser.parse_args().command]()
+    parser.add_argument("command", choices=("page", "merge", "round2"))
+    {"page": page, "merge": merge, "round2": round2}[parser.parse_args().command]()
 
 
 if __name__ == "__main__":

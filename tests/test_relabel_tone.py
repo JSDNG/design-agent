@@ -37,6 +37,18 @@ class OverrideTest(unittest.TestCase):
         cases = relabel_tone.apply([case("a", "hop"), case("b", "hop")], {"a": "khong_hop"})
         self.assertEqual([(c["label"], c.get("label_before")) for c in cases], [("khong_hop", "hop"), ("hop", None)])
 
+    def test_round_two_human_verdict_is_final_for_disputed_pairs(self):
+        pairs = [{"pair_id": "rl-001", "case_id": "a"}, {"pair_id": "rl-002", "case_id": "b"},
+                 {"pair_id": "rl-003", "case_id": "c"}]
+        overrides = relabel_tone.final({"a": "khong_hop"}, ["rl-002", "rl-003"], pairs, {"rl-002.png": "hop"})
+        self.assertEqual(overrides, {"a": "khong_hop", "b": "hop"})
+
+
+class RoundTwoTest(unittest.TestCase):
+    def test_hint_shows_both_first_round_verdicts_and_fable_reason(self):
+        hint = relabel_tone.hint("hop", "can_nhac", "Viền xanh kém nổi")
+        self.assertEqual(hint, "Lần 1: bạn chọn Hợp, Fable chọn Cân nhắc. Lý do Fable: Viền xanh kém nổi")
+
 
 if __name__ == "__main__":
     unittest.main()
