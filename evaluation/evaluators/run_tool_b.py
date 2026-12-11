@@ -17,13 +17,22 @@ from functools import partial
 
 from agents.color_classifier import decision, vision
 from evaluation.evaluators import trace_log
-from evaluation.evaluators.run_tool_a import NAMES, ROOT, RUNS, TRACE, dataset_version, read_jsonl, summarize
+from evaluation.evaluators.run_tool_a import CURRENT, NAMES, ROOT, RUNS, TRACE, dataset_version, read_jsonl, summarize
 from evaluation.evaluators.run_tool_a import OUT as TOOL_A
 from providers import codex
 from training.backtracking import rating_pairs
 
 OUT = TRACE / "tool_b"
-REPORT = ROOT / "docs/reports/p06-tool-b-trace.md"
+
+
+def report_path(version):
+    """Bộ trước v0.4 dùng chung báo cáo cũ (bằng chứng của agent v0.1); từ v0.4 mỗi bộ một file để không ghi đè."""
+    if version in ("trace-v0.2", "trace-v0.3"):
+        return ROOT / "docs/reports/p06-tool-b-trace.md"
+    return ROOT / f"docs/reports/p06-tool-b-{version}.md"
+
+
+REPORT = report_path(CURRENT)
 
 
 def results_path(prompt_version):
