@@ -229,6 +229,8 @@ Dữ liệu tìm luật, 311 ca, nhãn mới. Ba luật chấm trên cùng dữ 
 
 ### Bộ test trace-v0.3
 
+> **Cập nhật 11/12/2026:** nhãn bộ test đã chấm lại thành `trace-v0.4` (107 ca, khoá) và luật v4.2 đã chạy trên đó một lần: tự quyết 50/107, đúng 42, 4 ca Không hợp vào rõ Hợp (điểm 7,2–7,7). Người quyết 4 ca này là Hợp điểm thấp, không phải lỗi thật; định nghĩa nhãn đã thêm ngoại lệ phối màu theo áo. Chi tiết: [báo cáo](../../docs/reports/p05-tool-a-trace-v0.4.md), [kế hoạch](../../docs/phases/training-lai-theo-bang-mau-chuan.md). Phần dưới giữ nguyên như lúc soạn.
+
 **Chưa chạy lại** cho bản này: chưa có `q20`, `q30`, `l10` của bộ test, và nhãn bộ test còn theo định nghĩa cũ (kế hoạch đã ghi phải chấm lại). Kết quả bản trước trên bộ test (45/107 tự quyết, 0 sai) không còn áp dụng. Chạy một lần sau khi Opus viết xong code và bộ test đã chấm lại; tôi không đọc nhãn bộ test khi sửa bản này.
 
 ## Giới hạn
