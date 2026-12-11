@@ -81,7 +81,7 @@ Cách đã làm: người và Fable chấm lại độc lập 22 cặp ở `data
 Người yêu cầu chấm gắt hơn: FF báo một số mẫu nhận dạng sáng tối sai. Đo trên hai mẫu FF gửi:
 - Mặt trăng be trên áo LIGHT PINK: ΔE ≈ 30 (khác màu) nhưng chênh L* chỉ 8–15 → luật thấy nổi, mắt thấy nhòa.
 - Chữ trắng trên SPORT GREY: áo trong ảnh mockup L* 78, hex chuẩn `#97999b` L* 63 (lệch ΔE 11,8); chữ trắng so với áo thật chênh L* ≈ 15, so với hex chuẩn 31. Hex chuẩn tối hơn áo thật → luật tưởng chữ trắng nổi.
-Gốc chung (cả ca 024): luật chỉ dùng ΔE CIEDE2000, tính cả khác màu, chưa dùng chênh độ sáng. Code đã đo `lightness_close` (phần in chênh L* < 10) nhưng luật chưa dùng. Đưa vào B3: Fable xét thêm điều kiện theo độ sáng. Định nghĩa nhãn đã thêm "gần cùng độ sáng dù khác màu là chìm" và "phân vân thì chọn nhãn chặt hơn". Cần danh sách mẫu FF báo sai (design × màu) để đưa vào dữ liệu tìm luật.
+Gốc chung (cả ca 024): luật chỉ dùng ΔE CIEDE2000, tính cả khác màu, chưa dùng chênh độ sáng. Code đã đo `lightness_close` (phần in chênh L* < 10) nhưng luật chưa dùng. Đưa vào B3: Fable xét thêm điều kiện theo độ sáng. Định nghĩa nhãn đã thêm "gần cùng độ sáng dù khác màu là chìm" và "phân vân thì chọn nhãn chặt hơn" (**người xác nhận 11/12/2026**). Hex chuẩn tối hơn áo thật (SPORT GREY) là vấn đề dữ liệu hex, luật độ sáng không sửa được: đưa Tan (mục 7). Chưa quyết: ca Hợp lấy từ đơn bán có thuộc loại gần cùng độ sáng thì có giữ nhãn Hợp không. Cần danh sách mẫu FF báo sai (design × màu) để đưa vào dữ liệu tìm luật.
 
 ## 4. Ảnh hưởng tới việc khác
 - `python -m tools.release --verify` và `--regression` báo lệch so với v0.1: dự kiến, vì code đã chạy hex chuẩn và phạm vi mới. Muốn chạy đúng v0.1 thì lấy theo commit `built_from_commit` trong `releases/agent-v0.1.json`.

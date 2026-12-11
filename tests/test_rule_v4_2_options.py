@@ -52,5 +52,18 @@ class VariantTest(unittest.TestCase):
         self.assertEqual(options.VARIANTS["v4.1"].hexes("#5e7461"), ["#5e7461"])
 
 
+class LightnessTest(unittest.TestCase):
+    def test_lightness_keys_cover_close_and_exposed_shares(self):
+        self.assertEqual(sorted(options.LIGHTNESS_AT), ["l10", "l15", "l20", "l5"])
+        self.assertEqual(sorted(options.LIGHTNESS_EXPOSED_AT), ["le10", "le15", "le20"])
+
+    def test_summary_gives_quantiles_per_label(self):
+        rows = [{"label": "hop", "m": {"l10": v}} for v in (0.0, 0.1, 0.2, 0.3)] + \
+               [{"label": "khong_hop", "m": {"l10": v}} for v in (0.5, 0.6)]
+        found = options.quantiles(rows, "l10")
+        self.assertEqual(found["hop"]["n"], 4)
+        self.assertEqual(found["khong_hop"]["p50"], 0.55)
+
+
 if __name__ == "__main__":
     unittest.main()

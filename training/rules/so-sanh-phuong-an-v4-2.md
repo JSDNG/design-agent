@@ -52,3 +52,20 @@ Lệnh: `python -m training.backtracking.rule_v4_2_options trace` (số đo lưu
 ## Cần Fable quyết
 1. Chọn phương án (hoặc phương án khác), và mốc: cần dò mốc s30 bằng kiểm chéo như các mốc khác, sau khi đưa ca 024 vào dữ liệu tìm luật.
 2. Có thay ca 024 trong trace-v0.3 bằng ca mới không, trước khi khoá bộ trace cho chấm mù.
+
+## Bổ sung 11/12/2026: số đo độ sáng
+Người yêu cầu chấm gắt hơn; định nghĩa nhãn đã thêm "phần chính gần cùng độ sáng với áo dù khác màu là Không hợp" (xem [tài liệu yêu cầu](../../docs/requirements/quy-trinh-agent-phan-loai-design.md)). ΔE CIEDE2000 tính cả khác màu, nên luật hiện tại cho qua kiểu sáng trên sáng / tối trên tối. Code đo thêm theo chênh độ sáng |ΔL*| (`exposed.submerged_share` / `exposed_share` với `measure="lightness"`), lưu ở `data/evaluation/rule_v4_2/lightness.json`. Lệnh: `python -m training.backtracking.rule_v4_2_options lightness`.
+
+Phân bố trên dữ liệu tìm luật (309 ca, hex chuẩn; p25 / p50 / p75). `lN`: phần in có |ΔL*| < N. `leN`: phần in thuộc mảng |ΔL*| < N lộ ra nền áo.
+
+| Số đo | Hợp | Cân nhắc | Không hợp |
+|---|---|---|---|
+| l5 | 0.00 / 0.03 / 0.08 | 0.00 / 0.05 / 0.27 | 0.01 / 0.11 / 0.71 |
+| l10 | 0.00 / 0.08 / 0.19 | 0.04 / 0.30 / 0.55 | 0.20 / 0.60 / 0.93 |
+| l15 | 0.01 / 0.14 / 0.32 | 0.15 / 0.47 / 0.64 | 0.32 / 0.64 / 0.95 |
+| l20 | 0.03 / 0.28 / 0.44 | 0.46 / 0.65 / 1.00 | 0.58 / 0.73 / 0.98 |
+| le10 | 0.00 / 0.00 / 0.00 | 0.00 / 0.00 / 0.04 | 0.01 / 0.25 / 0.93 |
+| le15 | 0.00 / 0.00 / 0.00 | 0.00 / 0.01 / 0.20 | 0.06 / 0.25 / 0.95 |
+| le20 | 0.00 / 0.00 / 0.00 | 0.00 / 0.05 / 1.00 | 0.13 / 0.64 / 0.98 |
+
+Tín hiệu tách nhãn rõ nhưng còn chồng ở rìa; chưa biết có bắt thêm ca mà ΔE bỏ sót không. Hai mẫu FF báo (ảnh mockup, không có trong dữ liệu): mặt trăng be trên LIGHT PINK (ΔE ≈ 30, |ΔL*| 8–15: điều kiện độ sáng bắt được); chữ trắng trên SPORT GREY (hex chuẩn `#97999b` L* 63 tối hơn áo trên mockup L* ≈ 78; theo hex chuẩn |ΔL*| = 31: điều kiện độ sáng **không** bắt được, là vấn đề hex).

@@ -49,6 +49,24 @@ class ExposedShareTest(unittest.TestCase):
         self.assertEqual(exposed.submerged_share(rgba, "#ffffff", 10), 0.2)
         self.assertEqual(exposed.submerged_share(rgba, "#808080", 10), 0.0)
 
+    def test_lightness_ignores_hue_difference(self):
+        # Be (#c3b383, L* ≈ 73) trên hồng nhạt (#e4c6d4, L* ≈ 83): khác màu nhiều (ΔE ≈ 29) nhưng gần cùng độ sáng.
+        beige = (0xc3, 0xb3, 0x83, 255)
+        rgba = canvas([[CLEAR, beige, CLEAR]])
+        self.assertEqual(exposed.submerged_share(rgba, "#e4c6d4", 20), 0.0)
+        self.assertEqual(exposed.submerged_share(rgba, "#e4c6d4", 15, measure="lightness"), 1.0)
+        self.assertEqual(exposed.exposed_share(rgba, "#e4c6d4", 15, measure="lightness"), 1.0)
+
+    def test_lightness_map_is_the_absolute_lightness_gap(self):
+        rgba = canvas([[WHITE, BLACK]])
+        gap = exposed.lightness_map(rgba, "#ffffff")
+        self.assertAlmostEqual(float(gap[0, 0]), 0.0, places=3)
+        self.assertAlmostEqual(float(gap[0, 1]), 100.0, places=1)
+
+    def test_unknown_measure_is_rejected(self):
+        with self.assertRaises(ValueError):
+            exposed.submerged_share(canvas([[WHITE]]), "#ffffff", 10, measure="hue")
+
     def test_empty_design_is_rejected(self):
         with self.assertRaises(ValueError):
             exposed.exposed_share(canvas([[CLEAR]]), "#ffffff", 10)
