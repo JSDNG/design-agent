@@ -1,5 +1,6 @@
 """Test chấm lại ca có thể trái định nghĩa nhãn mới về độ sáng (training/backtracking/relabel_tone.py)."""
 
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -32,6 +33,22 @@ class CanNhacReviewTest(unittest.TestCase):
         self.assertEqual([c["case_id"] for c in relabel_tone.can_nhac_to_review(cases)], ["a"])
 
 
+class EarlierNotesTest(unittest.TestCase):
+    def test_finds_earlier_verdicts_by_design_and_colour(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as tmp:
+            page = Path(tmp) / "page-1"
+            page.mkdir()
+            (page / "pairs.jsonl").write_text(json.dumps({"pair_id": "l1-001", "design_id": "abcdef0123456789xx",
+                                                          "color_name": "Sand"}) + "\n", encoding="utf-8")
+            (page / "answers.csv").write_text("pair_id,verdict,note\nl1-001.png,khong_hop,\n", encoding="utf-8")
+            (page / "answers-fable.csv").write_text("pair_id,verdict,note\nl1-001.png,can_nhac,Viền chìm\n",
+                                                    encoding="utf-8")
+            self.assertEqual(relabel_tone.earlier_notes(Path(tmp)),
+                             {("abcdef0123456789", "SAND"): ("khong_hop", "can_nhac", "Viền chìm")})
+
+
 class OverrideTest(unittest.TestCase):
     def test_only_agreed_new_labels_override(self):
         pairs = [{"pair_id": "rl-001", "case_id": "a"}, {"pair_id": "rl-002", "case_id": "b"}]
@@ -54,6 +71,7 @@ class RoundTwoTest(unittest.TestCase):
     def test_hint_shows_both_first_round_verdicts_and_fable_reason(self):
         hint = relabel_tone.hint("hop", "can_nhac", "Viền xanh kém nổi")
         self.assertEqual(hint, "Lần 1: bạn chọn Hợp, Fable chọn Cân nhắc. Lý do Fable: Viền xanh kém nổi")
+        self.assertTrue(relabel_tone.hint(None, "hop", "x", when="Lần trước").startswith("Lần trước: bạn chọn chưa"))
 
 
 if __name__ == "__main__":

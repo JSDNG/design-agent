@@ -4,7 +4,7 @@ Chạy từ gốc repo:
     python -m training.backtracking.relabel_tone page    # dựng trang chấm data/evaluation/cham_lai_v4_2/
     python -m training.backtracking.relabel_tone merge   # sau khi có answers.csv (người) và answers-fable.csv
     python -m training.backtracking.relabel_tone round2  # trang chấm lại cặp lệch ở vong-2/, hiện lý do Fable
-    python -m training.backtracking.relabel_tone can-nhac  # trang người xem lại ca Cân nhắc ở can-nhac/
+    python -m training.backtracking.relabel_tone can-nhac  # trang người xem lại ca Cân nhắc ở can-nhac/, hiện nhãn và lý do Fable lần trước
 
 Chọn theo luat-v4-2.md mục "Nhãn Hợp từ đơn đã bán có thể trái định nghĩa mới": ca Hợp có mảng gần cùng độ sáng lộ
 ra áo (le15) từ 10% hoặc hơn nửa phần in có |ΔL*| < 15 (l15); ca Cân nhắc có toàn bộ phần in |ΔL*| < 15 (chấm theo
@@ -29,6 +29,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FOLDER = ROOT / "data/evaluation/cham_lai_v4_2"
 ROUND2 = FOLDER / "vong-2"
 CAN_NHAC = FOLDER / "can-nhac"
+EARLIER = ROOT / "data/evaluation/relabel"
 VERDICT_NAMES = {"hop": "Hợp", "can_nhac": "Cân nhắc", "khong_hop": "Không hợp"}
 OVERRIDES = FOLDER / "overrides.json"
 HOP_EXPOSED, HOP_CLOSE, CAN_NHAC_CLOSE = 0.10, 0.5, 0.999
@@ -74,9 +75,25 @@ def final(overrides, disputed, pairs, round_two):
     return overrides | {case_of[pair_id]: round_two[pair_id] for pair_id in disputed if pair_id in round_two}
 
 
-def hint(human, fable, note):
-    return (f"Lần 1: bạn chọn {VERDICT_NAMES.get(human, 'chưa chấm')}, Fable chọn {VERDICT_NAMES[fable]}. "
+def hint(human, fable, note, when="Lần 1"):
+    return (f"{when}: bạn chọn {VERDICT_NAMES.get(human, 'chưa chấm')}, Fable chọn {VERDICT_NAMES[fable]}. "
             f"Lý do Fable: {note}")
+
+
+def earlier_notes(root=EARLIER):
+    """{(design_id 16 ký tự, MÀU): (nhãn người, nhãn Fable, lý do Fable)} từ các trang chấm nhãn trước (relabel/page-*)."""
+    found = {}
+    for folder in sorted(root.glob("page-*")):
+        if not (folder / "answers-fable.csv").exists():
+            continue
+        pairs = {p["pair_id"].removesuffix(".png"): p for p in rating_pairs.load_pairs(folder)}
+        human = _normalize(_read(folder / "answers.csv")) if (folder / "answers.csv").exists() else {}
+        fable = _normalize(_read(folder / "answers-fable.csv"))
+        notes = _notes(folder / "answers-fable.csv")
+        for pair_id, verdict in fable.items():
+            pair = pairs[pair_id]
+            found[pair["design_id"][:16], pair["color_name"].upper()] = (human.get(pair_id), verdict, notes[pair_id])
+    return found
 
 
 def apply(cases, overrides):
@@ -129,12 +146,14 @@ def round2():
     print(f"cặp lệch {len(again)} → {ROUND2 / 'index.html'}")
 
 
-def _build(folder, chosen, prefix, batch):
+def _build(folder, chosen, prefix, batch, hint_of=None):
     """Dựng trang chấm cho các ca đã chọn (thứ tự trộn cố định), trả về danh sách cặp."""
     chosen = sorted(chosen, key=lambda c: hashlib.sha256(f"{batch}|{c['case_id']}".encode()).hexdigest())
     pairs = [{"pair_id": f"{prefix}-{n:03d}", "case_id": c["case_id"], "design_id": c["design"][:16],
               "local_path": f"data/designs/{c['design']}.png", "product_style": c["product_style"],
               "color_name": c["color_name"], "color_hex": c["hex"]} for n, c in enumerate(chosen, start=1)]
+    if hint_of:
+        pairs = [p | {"hint": hint_of(p)} for p in pairs]
     (folder / "images").mkdir(parents=True, exist_ok=True)
     for pair in pairs:
         rating_pairs.render_image(pair, folder)
@@ -149,7 +168,10 @@ def can_nhac():
 
     if (CAN_NHAC / "pairs.jsonl").exists():
         raise SystemExit(f"Đã có {CAN_NHAC}; không tạo lại để câu trả lời không lệch cặp.")
-    pairs = _build(CAN_NHAC, can_nhac_to_review(rule_v4_2.load_cases()), "cn", "cham_lai_v4_2_can_nhac")
+    notes = earlier_notes()
+    pairs = _build(CAN_NHAC, can_nhac_to_review(rule_v4_2.load_cases()), "cn", "cham_lai_v4_2_can_nhac",
+                   lambda pair: hint(*notes[pair["design_id"], pair["color_name"].upper()], when="Lần trước")
+                   if (pair["design_id"], pair["color_name"].upper()) in notes else "")
     print(f"ca Cân nhắc {len(pairs)} → {CAN_NHAC / 'index.html'}")
 
 
