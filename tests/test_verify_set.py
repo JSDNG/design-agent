@@ -71,5 +71,24 @@ class MergeTest(unittest.TestCase):
             verify_set.merge(self.PAIRS, {"kc-001": "hop"}, {"kc-001": "hop", "kc-002": "hop"}, "v0.2")
 
 
+class RoundTwoTest(unittest.TestCase):
+    def test_round_two_page_stores_answers_apart_from_round_one(self):
+        from training.backtracking import rating_pairs
+
+        first = rating_pairs.render_page(MergeTest.PAIRS, "kiem_chung_v0.2")
+        second = rating_pairs.render_page(MergeTest.PAIRS, "kiem_chung_v0.2_vong_2")
+        self.assertIn('"rating-pairs-kiem_chung_v0.2_vong_2"', second)
+        self.assertNotIn('"rating-pairs-kiem_chung_v0.2_vong_2"', first)
+
+    def test_second_round_answers_replace_the_first_for_those_pairs(self):
+        first = {"kc-001": "khong_hop", "kc-002": "hop"}
+        self.assertEqual(verify_set.latest(first, {"kc-001.png": "can_nhac"}), {"kc-001": "can_nhac", "kc-002": "hop"})
+
+    def test_disputed_pairs_keep_both_labels_and_the_note(self):
+        rows = verify_set.disputes(MergeTest.PAIRS, {"kc-001": "khong_hop", "kc-002": "hop"},
+                                   {"kc-001": "khong_hop", "kc-002": "can_nhac"}, {"kc-002": "chữ xanh chìm"})
+        self.assertEqual(rows, [{**MergeTest.PAIRS[1], "human": "hop", "fable": "can_nhac", "note": "chữ xanh chìm"}])
+
+
 if __name__ == "__main__":
     unittest.main()

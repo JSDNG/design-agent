@@ -60,6 +60,21 @@ Xem ảnh ca 024 trước, rồi chọn một trong hai hướng:
 
 Fable quyết ở chặng T3, có tỷ lệ khớp trên ca lịch sử. Bản nào cũng phải có phiên bản luật mới.
 
+### B2b. Ranh giới Không hợp / Cân nhắc (CẦN CHỐT)
+Vòng 1 (36 cặp): người và Fable cùng nhãn 14 cặp (đã thêm vào `trace-v0.3`: 98 ca, 73 Hợp, 19 Không hợp, 6 Cân nhắc), lệch 22. **15/22 cặp lệch là người chấm Không hợp, Fable chấm Cân nhắc**; ghi chú của Fable cùng một lý do: "phần chính vẫn đọc được, chỉ phần phụ chìm" (vd. kc-021 chữ GUINNESS trắng rõ, cây đàn hạc vàng chìm trên cam). Định nghĩa hiện tại ("Cân nhắc: một phần design kém nổi, vẫn bán được") không đủ để hai bên chấm giống nhau. Luật v4.1 không có lỗi nặng trên 36 cặp (không cặp người chấm Không hợp nào vào rõ Hợp); code quyết 9, gửi GPT 27.
+
+Bản đề xuất để người chốt (sửa trực tiếp ở đây; chốt xong mới đưa vào tài liệu yêu cầu và lời dặn GPT):
+
+| Nhãn | Đề xuất |
+|---|---|
+| Hợp | Mọi phần của design nhìn rõ trên màu áo. |
+| Cân nhắc | Phần chính rõ; chỉ **chi tiết phụ** kém nổi: viền, khung, hoa văn nền, chữ nhỏ phụ. |
+| Không hợp | **Một phần chính** chìm hoặc khó đọc từ khoảng cách nhìn áo bình thường (kể cả khi phần chính khác vẫn rõ), hoặc mảng chìm chiếm phần lớn design, hoặc lộ nền đặc thành ô vuông. |
+
+"Phần chính" = chữ chính (tên, khẩu hiệu lớn) và hình chính (logo, nhân vật, hình lớn nhất). Câu cần chốt: design có hai phần chính, một rõ một chìm (vd. kc-021, kc-029) thì là Không hợp (như bản đề xuất, gần với cách người đã chấm) hay Cân nhắc (như Fable đã chấm)?
+
+Sau khi chốt: người và Fable chấm lại độc lập 22 cặp ở `data/evaluation/kiem_chung/v0.2/vong-2/` (không hiện nhãn cũ), lưu `answers.csv` và `answers-fable.csv` vào thư mục đó, rồi `verify_set merge`. Bảng so sánh vòng 1 (ảnh, hai nhãn, ghi chú Fable): `data/evaluation/kiem_chung/v0.2/lech/index.html`.
+
 ## 4. Ảnh hưởng tới việc khác
 - `python -m tools.release --verify` và `--regression` báo lệch so với v0.1: dự kiến, vì code đã chạy hex chuẩn và phạm vi mới. Muốn chạy đúng v0.1 thì lấy theo commit `built_from_commit` trong `releases/agent-v0.1.json`.
 - Người gọi API phải đổi `product_style` từ tên loại áo ("Hoodie") sang mã kiểu áo ("G18500").
@@ -71,3 +86,4 @@ Fable quyết ở chặng T3, có tỷ lệ khớp trên ca lịch sử. Bản n
 3. ASH của G18000 chưa có hex. (Comfort Colors: đã quyết để ngoài v0.2.)
 4. Quy tắc tone (L* 70 / 50, SPORT GREY chọn tay là light).
 5. Số ca Không hợp còn 37 (< 50): có cần chấm thêm trước B5 không.
+6. Ranh giới Không hợp / Cân nhắc (mục B2b ở trên).

@@ -3,12 +3,15 @@
 Chạy từ gốc repo:
     python -m training.backtracking.verify_set page    # chọn cặp, dựng trang chấm data/evaluation/kiem_chung/v0.2/
     python -m training.backtracking.verify_set merge   # sau khi có answers.csv (người) và answers-fable.csv
+    python -m training.backtracking.verify_set disputes   # bảng cặp lệch (lech/) và trang chấm lại vòng 2 (vong-2/)
 
 Luật chỉ nhìn hex, nên thứ cần kiểm là hex chưa từng có nhãn, không phải tên kiểu áo. Hex "mới" là hex cách mọi hex
 đã có nhãn (ca Hợp / Không hợp / Cân nhắc, các trang chấm) từ MIN_DELTA trở lên. Mỗi hex lấy một design có nhiều phần
 in gần màu áo (high) và một design lưng chừng (mid): hai loại cho nhiều thông tin nhất. Design lấy từ kho design trên
 máy, trừ design của bộ trace; mỗi design dùng một lần. Trang không hiện số đo.
 merge: chỉ cặp người và Fable cùng nhãn được thêm vào trace-v0.3 (chưa khoá); cặp lệch liệt kê để xem lại.
+Cặp lệch được chấm lại ở vong-2/ (sau khi chốt định nghĩa nhãn); có đủ answers.csv và answers-fable.csv của vòng 2
+thì merge lấy câu trả lời vòng 2 cho các cặp đó.
 """
 
 import argparse
@@ -26,6 +29,9 @@ from training.datasets import standard_colors
 ROOT = Path(__file__).resolve().parents[2]
 VERSION = "v0.2"
 FOLDER = ROOT / "data/evaluation/kiem_chung" / VERSION
+ROUND2 = FOLDER / "vong-2"
+DISPUTES = FOLDER / "lech"
+LABEL_NAMES = {"hop": "Hợp", "can_nhac": "Cân nhắc", "khong_hop": "Không hợp"}
 TRACE = ROOT / "data/evaluation/trace_v0.3"
 OLD_TRACE = ROOT / "data/evaluation/trace_v0/cases.jsonl"
 CASE_FILES = [ROOT / f"data/processed/{name}.csv" for name in ("ca_hop", "ca_khong_hop", "ca_can_nhac")]
@@ -111,6 +117,78 @@ def merge(pairs, human, fable, version=VERSION):
     return cases, labels, disputed
 
 
+def _normalize(answers):
+    return {pair_id.removesuffix(".png"): verdict for pair_id, verdict in answers.items()}
+
+
+def latest(first, second):
+    """Câu trả lời vòng sau thay vòng trước cho cùng cặp."""
+    return _normalize(first) | _normalize(second)
+
+
+def disputes(pairs, human, fable, notes):
+    """Cặp hai bên chấm khác nhau, kèm hai nhãn và ghi chú của Fable."""
+    human, fable, notes = _normalize(human), _normalize(fable), _normalize(notes)
+    return [{**pair, "human": human[pair["pair_id"]], "fable": fable[pair["pair_id"]],
+             "note": notes.get(pair["pair_id"], "")}
+            for pair in pairs if human.get(pair["pair_id"]) != fable.get(pair["pair_id"])]
+
+
+def _read_answers(folder, name):
+    path = folder / name
+    return analyze_ratings.parse_answers(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def _read_notes(folder, name):
+    with (folder / name).open(encoding="utf-8-sig") as handle:
+        return {row["pair_id"]: row.get("note", "") for row in csv.DictReader(handle)}
+
+
+def _answers(name):
+    """Câu trả lời vòng 1, thay bằng vòng 2 nếu vòng 2 đã đủ cả người và Fable."""
+    first = _read_answers(FOLDER, name)
+    round_two = ROUND2 / "answers.csv", ROUND2 / "answers-fable.csv"
+    return latest(first, _read_answers(ROUND2, name)) if all(p.exists() for p in round_two) else _normalize(first)
+
+
+def render_disputes(rows):
+    """Trang xem cặp lệch: ảnh, nhãn người, nhãn và ghi chú Fable (để chốt định nghĩa, không phải trang chấm)."""
+    from html import escape
+
+    cards = "".join(
+        f'<article><img src="../images/{r["pair_id"]}.png" alt="{r["pair_id"]}">'
+        f'<p><b>{r["pair_id"]}</b> · {escape(r["product_style"])} · {escape(r["color_name"])}</p>'
+        f'<p>Người: <b>{LABEL_NAMES[r["human"]]}</b> · Fable: <b>{LABEL_NAMES[r["fable"]]}</b></p>'
+        f'<p class="note">Fable: {escape(r["note"])}</p></article>' for r in rows)
+    style = ("body{font-family:system-ui;margin:20px;background:#f4f4f4}main{display:grid;gap:14px;"
+             "grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}article{background:#fff;padding:10px;"
+             "border-radius:10px}img{width:100%}p{margin:6px 0}.note{color:#555;font-size:14px}")
+    return (f'<!doctype html><html lang="vi"><head><meta charset="utf-8"><title>Cặp lệch kiểm chứng {VERSION}</title>'
+            f'<style>{style}</style></head><body><h1>{len(rows)} cặp người và Fable chấm khác nhau</h1>'
+            f'<main>{cards}</main></body></html>')
+
+
+def disputes_pages():
+    pairs = rating_pairs.load_pairs(FOLDER)
+    rows = disputes(pairs, _read_answers(FOLDER, "answers.csv"), _read_answers(FOLDER, "answers-fable.csv"),
+                    _read_notes(FOLDER, "answers-fable.csv"))
+    DISPUTES.mkdir(exist_ok=True)
+    (DISPUTES / "index.html").write_text(render_disputes(rows), encoding="utf-8")
+    if (ROUND2 / "pairs.jsonl").exists():
+        print(f"Đã có {ROUND2}; không tạo lại trang chấm vòng 2.")
+    else:
+        again = [{key: value for key, value in pair.items() if key not in ("human", "fable", "note")} for pair in rows]
+        again.sort(key=lambda pair: _order(f"vong-2|{pair['pair_id']}"))
+        (ROUND2 / "images").mkdir(parents=True)
+        for pair in again:
+            rating_pairs.render_image(pair, ROUND2)
+        (ROUND2 / "pairs.jsonl").write_text("".join(json.dumps(p, ensure_ascii=False) + "\n" for p in again),
+                                            encoding="utf-8")
+        (ROUND2 / "index.html").write_text(rating_pairs.render_page(again, f"kiem_chung_{VERSION}_vong_2"),
+                                           encoding="utf-8")
+    print(f"cặp lệch {len(rows)} → {DISPUTES / 'index.html'}; chấm lại → {ROUND2 / 'index.html'}")
+
+
 def _design_pool(exclude):
     with (ROOT / "data/processed/design_sources.csv").open(encoding="utf-8") as handle:
         shas = [row["sha256"] for row in csv.DictReader(handle)]
@@ -141,9 +219,8 @@ def page():
 
 
 def merge_into_trace():
-    read = lambda name: analyze_ratings.parse_answers((FOLDER / name).read_text(encoding="utf-8"))  # noqa: E731
     pairs = rating_pairs.load_pairs(FOLDER)
-    cases, labels, disputed = merge(pairs, read("answers.csv"), read("answers-fable.csv"))
+    cases, labels, disputed = merge(pairs, _answers("answers.csv"), _answers("answers-fable.csv"))
     manifest = json.loads((TRACE / "manifest.json").read_text(encoding="utf-8"))
     if manifest.get("frozen"):
         raise SystemExit(f"{manifest['version']} đã khoá; tạo bản trace mới")
@@ -168,9 +245,9 @@ def merge_into_trace():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("page", "merge"))
+    parser.add_argument("command", choices=("page", "merge", "disputes"))
     args = parser.parse_args()
-    page() if args.command == "page" else merge_into_trace()
+    {"page": page, "merge": merge_into_trace, "disputes": disputes_pages}[args.command]()
 
 
 if __name__ == "__main__":

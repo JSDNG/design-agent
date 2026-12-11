@@ -102,7 +102,9 @@ def load_pairs(folder):
 def render_page(pairs, batch):
     shown = [{"id": p["pair_id"], "style": p["product_style"], "color": p["color_name"]} for p in pairs]
     name = "rating_pairs.csv" if batch == 1 else f"rating_pairs_{batch}.csv"
-    page = TEMPLATE.read_text(encoding="utf-8").replace("__FILE__", name)
+    # Mỗi đợt một chỗ lưu riêng trong trình duyệt, để trang chấm lại cùng mã cặp không hiện sẵn câu trả lời cũ.
+    store = "rating-pairs" if batch == 1 else f"rating-pairs-{batch}"
+    page = TEMPLATE.read_text(encoding="utf-8").replace("__FILE__", name).replace("__STORE__", store)
     return page.replace("__DATA__", json.dumps(shown, ensure_ascii=False))
 
 
