@@ -77,6 +77,12 @@ Vòng 1 (36 cặp): người và Fable cùng nhãn 14 cặp (đã thêm vào `tr
 
 Cách đã làm: người và Fable chấm lại độc lập 22 cặp ở `data/evaluation/kiem_chung/v0.2/vong-2/` (không hiện nhãn cũ), lưu `answers.csv` và `answers-fable.csv` vào thư mục đó, rồi `verify_set merge`. Bảng so sánh vòng 1 (ảnh, hai nhãn, ghi chú Fable): `data/evaluation/kiem_chung/v0.2/lech/index.html`.
 
+### Chấm gắt hơn, độ sáng (11/12/2026)
+Người yêu cầu chấm gắt hơn: FF báo một số mẫu nhận dạng sáng tối sai. Đo trên hai mẫu FF gửi:
+- Mặt trăng be trên áo LIGHT PINK: ΔE ≈ 30 (khác màu) nhưng chênh L* chỉ 8–15 → luật thấy nổi, mắt thấy nhòa.
+- Chữ trắng trên SPORT GREY: áo trong ảnh mockup L* 78, hex chuẩn `#97999b` L* 63 (lệch ΔE 11,8); chữ trắng so với áo thật chênh L* ≈ 15, so với hex chuẩn 31. Hex chuẩn tối hơn áo thật → luật tưởng chữ trắng nổi.
+Gốc chung (cả ca 024): luật chỉ dùng ΔE CIEDE2000, tính cả khác màu, chưa dùng chênh độ sáng. Code đã đo `lightness_close` (phần in chênh L* < 10) nhưng luật chưa dùng. Đưa vào B3: Fable xét thêm điều kiện theo độ sáng. Định nghĩa nhãn đã thêm "gần cùng độ sáng dù khác màu là chìm" và "phân vân thì chọn nhãn chặt hơn". Cần danh sách mẫu FF báo sai (design × màu) để đưa vào dữ liệu tìm luật.
+
 ## 4. Ảnh hưởng tới việc khác
 - `python -m tools.release --verify` và `--regression` báo lệch so với v0.1: dự kiến, vì code đã chạy hex chuẩn và phạm vi mới. Muốn chạy đúng v0.1 thì lấy theo commit `built_from_commit` trong `releases/agent-v0.1.json`.
 - Người gọi API phải đổi `product_style` từ tên loại áo ("Hoodie") sang mã kiểu áo ("G18500").
@@ -89,3 +95,4 @@ Cách đã làm: người và Fable chấm lại độc lập 22 cặp ở `data
 4. Quy tắc tone (L* 70 / 50, SPORT GREY chọn tay là light).
 5. Số ca Không hợp còn 37 (< 50): có cần chấm thêm trước B5 không.
 6. ~~Ranh giới Không hợp / Cân nhắc~~: đã chốt 11/12/2026 (mục B2b).
+7. Hex SPORT GREY `#97999b` tối hơn áo thật trên mockup (L* 63 so với 78): có cần hex khác cho việc đo không (Tan).

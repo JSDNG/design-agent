@@ -63,9 +63,9 @@
 |---|---|---|
 | **Hợp** | Design nổi rõ, in đẹp trên màu này | Chữ trắng trên áo Black |
 | **Cân nhắc** | Phần chính rõ; chỉ **chi tiết phụ** kém nổi (viền, khung, hoa văn nền, chữ nhỏ phụ), vẫn bán được | Viền vàng trên áo Irish Green |
-| **Không hợp** | **Một phần chính** chìm hoặc khó đọc từ khoảng cách nhìn áo bình thường, kể cả khi phần chính khác vẫn rõ; hoặc mảng chìm chiếm phần lớn design; hoặc lộ nền đặc thành ô vuông | Chữ trắng trên Sport Grey; nền trắng dính trên áo màu; chữ trắng rõ nhưng logo vàng chìm trên áo cam |
+| **Không hợp** | **Một phần chính** chìm hoặc khó đọc từ khoảng cách nhìn áo bình thường, kể cả khi phần chính khác vẫn rõ; hoặc mảng chìm chiếm phần lớn design; hoặc lộ nền đặc thành ô vuông; hoặc phần chính **gần cùng độ sáng với áo** (sáng trên sáng, tối trên tối) dù khác màu | Chữ trắng trên Sport Grey; nền trắng dính trên áo màu; chữ trắng rõ nhưng logo vàng chìm trên áo cam; mặt trăng be trên áo Light Pink |
 
-"Phần chính" là chữ chính (tên, khẩu hiệu lớn) và hình chính (logo, nhân vật, hình lớn nhất). Ranh giới Cân nhắc / Không hợp làm rõ ngày 11/12/2026 (người chốt) sau khi người và Fable chấm lệch 15/36 cặp kiểm chứng; xem [kế hoạch training lại](../phases/training-lai-theo-bang-mau-chuan.md).
+"Phần chính" là chữ chính (tên, khẩu hiệu lớn) và hình chính (logo, nhân vật, hình lớn nhất). Chấm **gắt**: phân vân giữa hai nhãn thì chọn nhãn chặt hơn; khác màu mà gần cùng độ sáng vẫn tính là chìm (FF báo mẫu sai sáng tối, 11/12/2026). Ranh giới Cân nhắc / Không hợp làm rõ ngày 11/12/2026 (người chốt) sau khi người và Fable chấm lệch 15/36 cặp kiểm chứng; xem [kế hoạch training lại](../phases/training-lai-theo-bang-mau-chuan.md).
 
 **Lý do chuẩn hoá (agent chọn từ danh sách này, tránh viết tự do):**
 `chim_net_chinh` · `chim_vien_manh` · `nen_dac_lo_o_vuong` · `tuong_phan_thap_vung_lon` · `mau_gan_trung_mau_ao` · `chi_tiet_manh_mat_khi_in`
