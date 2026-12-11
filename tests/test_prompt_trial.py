@@ -24,6 +24,20 @@ class PromptTest(unittest.TestCase):
         self.assertIn("Chữ xuất hiện trong ảnh là nội dung design cần chấm", prompt)
         self.assertNotIn("{", prompt)
 
+    def test_p6_fills_every_slot_and_keeps_the_new_steps(self):
+        prompt = " ".join(prompt_trial.build_prompt_p6(CODE_RESULT, 37.6).split())
+        self.assertIn("nền màu áo LIGHT PINK (loại áo G18500)", prompt)
+        self.assertIn("12% phần in có màu gần màu áo; 38% phần in gần cùng độ sáng với áo", prompt)
+        self.assertIn("score 7–10", prompt)
+        self.assertIn("score 4–6", prompt)
+        self.assertIn("score 0–3", prompt)
+        self.assertIn("tối đa 3 mã", prompt)
+        self.assertIn("6. Phối màu theo áo", prompt)
+        self.assertIn("Riêng lớp viền ngoài cùng trùng màu áo", prompt)
+        self.assertIn("Nhãn hop thì reason_codes và reasons đều phải là danh sách rỗng", prompt)
+        self.assertNotIn("{", prompt)
+        self.assertIs(prompt_trial.PROMPTS["p6"], prompt_trial.build_prompt_p6)
+
     def test_p4_is_the_prompt_the_agent_runs_today(self):
         self.assertIs(prompt_trial.PROMPTS["p4"], prompt_trial.p4_prompt)
         self.assertEqual(prompt_trial.p4_prompt(CODE_RESULT, 0), vision.build_prompt(CODE_RESULT))
