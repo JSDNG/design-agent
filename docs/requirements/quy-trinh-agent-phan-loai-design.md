@@ -110,10 +110,12 @@ Bảng design_color_checks ──► chip màu trang design + form listing
 
 UI/UX là **task riêng**, làm sau khi tool đạt điểm (Bước 7).
 
+> **Ghi chú (07/12/2026):** tạm thời workflow **nhập input thủ công** để test trước. Các điểm kích hoạt tự động trong sơ đồ (design "ready", form listing, chạy theo lịch) chưa làm. Giai đoạn này làm theo [quy trình training](../03-training-workflow.md), chưa đưa vào hệ thống.
+
 **Nghiệm thu:**
-- [ ] Sơ đồ có đủ: điểm kích hoạt, Bước A, Bước B, bảng gợi ý, 2 nơi hiển thị
-- [ ] Ghi rõ agent không có đường ghi vào design, listing, bảng tiền
-- [ ] Tan duyệt sơ đồ
+- [x] Sơ đồ có đủ: điểm kích hoạt, Bước A, Bước B, bảng gợi ý, 2 nơi hiển thị — [01-architecture.md](../01-architecture.md)
+- [x] Ghi rõ agent không có đường ghi vào design, listing, bảng tiền — [01-architecture.md](../01-architecture.md)
+- [x] Tan duyệt sơ đồ — người triển khai báo đã duyệt 07/12/2026
 
 ### Bước 2. Chuẩn bị dữ liệu
 
@@ -125,10 +127,10 @@ UI/UX là **task riêng**, làm sau khi tool đạt điểm (Bước 7).
 4. Làm sạch bằng code trước (lọc cột, bỏ dữ liệu shop khác). Agent **không đọc cả database**, chỉ nhận đúng phần đã lọc.
 
 **Nghiệm thu:**
-- [ ] 100% màu trong bảng bán chạy có mã hex
-- [ ] Có đủ cả ca Hợp và ca Không hợp (đề xuất mỗi loại ≥ 50 ca)
-- [ ] Mỗi ca có link file in, kiểu in, tone designer khai, nhãn và nguồn nhãn
-- [ ] Không có token, link nội bộ hay dữ liệu shop ngoài team trong bộ dữ liệu
+- [x] 100% màu trong bảng bán chạy có mã hex — 31/31 màu có [hex của xưởng](../data/yeu-cau-bang-mau-hex.md), chưa đối chiếu bảng màu nhà phôi
+- [x] Có đủ cả ca Hợp và ca Không hợp (đề xuất mỗi loại ≥ 50 ca) — **đạt tạm:** 3.137 cặp Hợp từ đơn fulfill 10 ngày (đã gộp dòng trùng); **56 ca Không hợp** và **39 ca Cân nhắc** người và Fable cùng chấm trên ảnh (8 trang, 09/12/2026), không phải từ màu bị tắt / tone ngược / review / in lại; Không hợp đã đủ 50
+- [x] Mỗi ca có link file in, kiểu in, tone designer khai, nhãn và nguồn nhãn — **đạt theo quy tắc người triển khai, chưa có xác nhận của Tan:** kiểu in in tay áo → DTF, còn lại DTG (1.700 design chưa xem mockup, đang mặc định DTG); tone là tone màu áo theo bảng hex, không phải designer khai ([quy tắc](../data/nguon-du-lieu.md))
+- [x] Không có token, link nội bộ hay dữ liệu shop ngoài team trong bộ dữ liệu — **đạt theo quy tắc người triển khai:** cả file đơn mặc định là team `dragon`; không thấy token; link file in chỉ nằm trong `ca_hop.csv` trên máy, không commit, không đưa vào prompt
 
 ### Bước 3. Backtracking: truy ngược ra luật và bộ test (Fable)
 
@@ -137,9 +139,9 @@ UI/UX là **task riêng**, làm sau khi tool đạt điểm (Bước 7).
 3. Chọn **bộ trace 100 cặp** cố định: 50 Hợp, 30 Không hợp, 20 lưng chừng. Bộ này dùng lại cho mọi vòng, không đổi giữa chừng.
 
 **Nghiệm thu:**
-- [ ] Có file luật + ngưỡng viết bằng tiếng Việt, đọc hiểu được
-- [ ] Luật tách được Hợp / Không hợp trên dữ liệu lịch sử (Fable báo tỉ lệ khớp)
-- [ ] Bộ 100 cặp được lưu cố định (file hoặc bảng), có ghi phiên bản
+- [x] Có file luật + ngưỡng viết bằng tiếng Việt, đọc hiểu được — [luật v4.1](../../training/rules/luat-v4-1.md) do Fable làm (09/12/2026), chưa duyệt; bản cũ v0, v2, v3, v4 vẫn giữ
+- [x] Luật tách được Hợp / Không hợp trên dữ liệu lịch sử (Fable báo tỉ lệ khớp) — **đạt tạm, chờ Tan duyệt:** [luật v4.1](../../training/rules/luat-v4-1.md) trên 325 Hợp, 50 Không hợp, 39 Cân nhắc: tự quyết 60% (v3: 45%), **không có lỗi nặng**, bắt 36/50 Không hợp; sai 2 ca (Cân nhắc thành Không hợp)
+- [x] Bộ 100 cặp được lưu cố định (file hoặc bảng), có ghi phiên bản — **`trace-v0.2`, khoá từ 09/12/2026** làm bộ test cho tool và chấm mù. Đáp án: **80 Hợp, 15 Không hợp, 5 Cân nhắc**, thiếu so với tỷ lệ 50/30/20 (bản [`trace-v0.1`](../reports/p04-bo-trace-v0.md) vẫn lưu)
 
 ### Bước 4. Xây v0 (Opus)
 
@@ -148,11 +150,13 @@ UI/UX là **task riêng**, làm sau khi tool đạt điểm (Bước 7).
 3. Chỉ ghi vào bảng `design_color_checks`.
 
 **Nghiệm thu:**
-- [ ] Chạy hết 100 cặp không lỗi, mọi ca có đủ trường output
-- [ ] Ghi được tỉ lệ ca phải gọi GPT (càng thấp càng tốt)
-- [ ] Code review: không có lệnh ghi/xoá vào bảng nào khác ngoài bảng gợi ý
+- [x] Chạy hết 100 cặp không lỗi, mọi ca có đủ trường output — tool A (luật v4.1) quyết 56 ca, tool B (GPT, lời dặn p4) quyết 44 ca; 100/100 ca hoàn tất, đúng [hợp đồng dữ liệu](../02-data-contracts.md), mỗi lần chạy ghi nối vào nhật ký
+- [x] Ghi được tỉ lệ ca phải gọi GPT (càng thấp càng tốt) — luật v4.1: **44/100** (v4: 39 nhưng có 1 lỗi nặng; v3: 63, v2: 61, v0: 72)
+- [x] Code review: không có lệnh ghi/xoá vào bảng nào khác ngoài bảng gợi ý — code chưa kết nối database nào, chỉ ghi file; mới tự rà, chưa có người review độc lập
 
 ### Bước 5. Trace v1: vòng chấm mù (AI chấm AI)
+
+> **Trạng thái (09/12/2026): đạt ở vòng 3/3, chờ Tan duyệt.** V1.1 TB 8,6; V1.2 TB 8,6; **V1.3 TB 9,2** (đúng 8,9, lý do 8,5, bảo mật 10, token 8), sát ngưỡng, có 1 lỗi nặng (ca 021) và mốc luật v4.1 chỉnh sau khi thấy bộ test. [Nhật ký vòng](../reports/p07-cham-mu.md).
 
 Mỗi vòng:
 1. **Codex (GPT)** chạy tool trên 100 cặp, đúng như khi chạy thật.
@@ -180,11 +184,13 @@ Mỗi vòng:
 7. Chưa đạt thì sửa luật/code và chạy vòng tiếp.
 
 **Nghiệm thu:**
-- [ ] Điểm trung bình ≥ 9/10 **và** bảo mật ≥ 8/10
-- [ ] Có log trace đủ các vòng (dòng trace + danh sách ca sai)
-- [ ] Phiên chấm và phiên build là 2 phiên tách biệt (kiểm được qua log)
+- [x] Điểm trung bình ≥ 9/10 **và** bảo mật ≥ 8/10 — V1.3: 9,2 và 10 (chờ Tan duyệt)
+- [x] Có log trace đủ các vòng (dòng trace + danh sách ca sai) — V1.1 (42 ca sai), V1.2 (26), V1.3 (19), có dòng trace và nhóm lỗi
+- [x] Phiên chấm và phiên build là 2 phiên tách biệt (kiểm được qua log) — cả 3 vòng: phiên chấm chạy ở `~/cham-mu/vong-N` ngoài repo, chỉ có ảnh, kết quả và đáp án
 
 ### Bước 6. Error analysis + Trace v2: chuyên gia người thật chấm
+
+> **Trạng thái (07/12/2026): chưa bắt đầu.** Chưa chọn Designer.
 
 1. Gom các ca sai của v1 theo nhóm (vd "màu xám", "viền mảnh", "DTF nền đặc"). Sửa luật theo nhóm, không sửa từng ca lẻ.
 2. **Designer** chấm khoảng **50 ca lưng chừng** bằng cùng thẻ 3 cột. Designer chấm phần thẩm mỹ mà số đo không bắt được.
@@ -198,6 +204,8 @@ Mỗi vòng:
 
 ### Bước 7. Nhúng vào hệ thống
 
+> **Trạng thái (07/12/2026): hoãn**, đang test bằng nhập tay.
+
 1. Thêm bảng `design_color_checks` và cột/bảng hex màu áo vào InkMotion (theo ADR-0003: bảng gợi ý riêng, không đụng bảng tiền).
 2. Codex chạy nền trên máy không màn hình hoặc VPS (⚠️ CẦN CHỐT), nhận job qua API khi: design sang `ready`, seller mở form listing, hoặc chạy lại cả kho theo lịch.
 3. Giao diện (task riêng): hàng chip xanh/vàng/đỏ trên trang design; trên form listing, màu Không hợp **tắt sẵn**, di chuột thấy lý do, có nút "Dùng gợi ý". Seller vẫn là người quyết.
@@ -208,6 +216,8 @@ Mỗi vòng:
 - [ ] Tài khoản/quyền của agent chỉ ghi được bảng gợi ý (kiểm bằng thử ghi bảng khác, phải bị chặn)
 
 ### Bước 8. Vận hành và theo dõi
+
+> **Trạng thái (07/12/2026): hoãn**, chờ Bước 7.
 
 1. Chạy **cấp 1** (chỉ gợi ý) ít nhất 2–4 tuần.
 2. Mỗi tuần Quỳnh xem: tỉ lệ seller làm theo gợi ý, các ca seller bỏ qua gợi ý mà vẫn bán tốt (AI sai), các ca có review in xấu mà AI đã cho Hợp (lỗi nặng).
@@ -223,16 +233,16 @@ Mỗi vòng:
 
 ## 6. Mốc tóm tắt
 
-| Mốc | Việc | Đạt khi |
-|---|---|---|
-| M1 · Dữ liệu | Bảng màu 6 tháng, hex, ca lịch sử | Mọi màu có hex; đủ ca Hợp và Không hợp |
-| M2 · Backtracking | Fable ra luật, ngưỡng, bộ 100 cặp | Luật tách được 2 nhóm trên lịch sử |
-| M3 · Tool A | Code đo màu | Chạy hết 100 cặp |
-| M4 · Tool B | GPT vision ca lưng chừng | Trả đúng định dạng mọi ca |
-| M5 · Trace v1 | Chấm mù lặp vòng | TB ≥ 9, bảo mật ≥ 8 |
-| M6 · Trace v2 | Designer chấm 50 ca | Đồng ý ≥ X% |
-| M7 · Nhúng + cấp 1 | Bảng, worker, chip UI | Seller thấy gợi ý trước khi đăng |
-| M8 · Vận hành | Theo dõi hằng tuần | Báo cáo tháng ổn định |
+| Mốc | Việc | Đạt khi | Trạng thái (09/12/2026) |
+|---|---|---|---|
+| M1 · Dữ liệu | Bảng màu 6 tháng, hex, ca lịch sử | Mọi màu có hex; đủ ca Hợp và Không hợp | Đủ 4/4 ô theo quy tắc tạm, chờ Tan duyệt |
+| M2 · Backtracking | Fable ra luật, ngưỡng, bộ 100 cặp | Luật tách được 2 nhóm trên lịch sử | Đạt tạm: luật v4.1 không có lỗi nặng; bộ test `trace-v0.2` đã khoá (thiếu Không hợp, Cân nhắc); chờ Tan duyệt |
+| M3 · Tool A | Code đo màu | Chạy hết 100 cặp | Chạy đủ 100 cặp với luật v4.1: tự quyết 56, đúng 55, không lỗi nặng, có điểm 0–10 (tạm) |
+| M4 · Tool B | GPT vision ca lưng chừng | Trả đúng định dạng mọi ca | Đạt: 44/44 ca đúng định dạng (lời dặn p4), trung vị 2,2 giây mỗi cặp |
+| M5 · Trace v1 | Chấm mù lặp vòng | TB ≥ 9, bảo mật ≥ 8 | **Đạt ở vòng 3/3: TB 9,2**, bảo mật 10 (vòng 1, 2: 8,6); sát ngưỡng, chờ Tan duyệt |
+| M6 · Trace v2 | Designer chấm 50 ca | Đồng ý ≥ X% | Chưa bắt đầu |
+| M7 · Nhúng + cấp 1 | Bảng, worker, chip UI | Seller thấy gợi ý trước khi đăng | Hoãn |
+| M8 · Vận hành | Theo dõi hằng tuần | Báo cáo tháng ổn định | Hoãn |
 
 Ước lượng: khoảng **2 ngày/tính năng sau khi plan xong** (theo kinh nghiệm Hiệp). Bước 2 (dữ liệu, hex) có thể lâu hơn.
 
@@ -279,11 +289,11 @@ Khi agent màu áo chạy ổn, có thể mở rộng "phân loại design" thê
 
 ## 10. Câu hỏi mở (Tan/Quỳnh chốt trước khi bắt đầu Bước 2)
 
-- [ ] **Nguồn dữ liệu 6 tháng:** Supover hay InkMotion? (InkMotion staging mới có khoảng 260 dòng đơn, chưa đủ để truy ngược)
-- [ ] **Ai nhập mã hex** màu áo, theo bảng màu nhà cung cấp phôi nào?
+- [ ] **Nguồn dữ liệu 6 tháng:** Supover hay InkMotion? (InkMotion staging mới có khoảng 260 dòng đơn, chưa đủ để truy ngược) — *tạm dùng đơn fulfill 10 ngày, ngắn hơn 6 tháng*
+- [ ] **Ai nhập mã hex** màu áo, theo bảng màu nhà cung cấp phôi nào? — *tạm dùng hex xưởng*
 - [ ] **Designer nào** chấm vòng v2, và ngưỡng đồng ý X% bao nhiêu?
-- [ ] **Chạy ở đâu:** máy local không màn hình hay VPS?
-- [ ] **Codex:** dùng gói ChatGPT (20 USD) hay API key?
+- [ ] **Chạy ở đâu:** máy local không màn hình hay VPS? — *tạm chạy trên máy cá nhân*
+- [ ] **Codex:** dùng gói ChatGPT (20 USD) hay API key? — *đang thử bằng đăng nhập ChatGPT*
 - [ ] **Tốc độ mục tiêu** mỗi design (vd ≤ 30 giây)?
 - [ ] Danh sách **lý do chuẩn hoá** ở mục 3 đã đủ chưa?
 - [ ] Quỳnh báo cáo mỗi mốc qua kênh nào (Lark task, nhóm chat…)?

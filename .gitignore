@@ -1,4 +1,7 @@
 # Dữ liệu thật và ảnh design: không commit
-data/
+/data/
 __pycache__/
 .DS_Store
+.playwright-mcp/
+training/datasets/sql/
+/dist/

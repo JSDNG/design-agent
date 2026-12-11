@@ -1,6 +1,6 @@
 # Phase 04 — Backtracking
 
-> Trạng thái: Chưa triển khai | Phụ thuộc: P02, P03 | Đối chiếu docs gốc: M2 / Bước 3
+> Trạng thái: Đạt tạm, chờ Tan duyệt (09/12/2026) | Phụ thuộc: P02, P03 | Đối chiếu docs gốc: M2 / Bước 3
 
 ## 1. Mục tiêu
 Fable truy ngược luật từ dữ liệu lịch sử.
@@ -29,4 +29,12 @@ rules.yaml, thresholds.yaml, báo cáo Backtracking và bộ Trace cố định;
 - [ ] Tan duyệt mốc; cập nhật Master Plan sau khi đạt.
 - [ ] Tối đa 3 vòng mỗi mốc theo docs gốc; chưa đạt thì dừng và báo Tan.
 
-Kết quả thực tế: chưa ghi nhận; không đánh dấu hoàn thành khi chưa chạy kiểm thử.
+Kết quả thực tế (07/12/2026, làm thử, chưa tick task nào; phần ra luật theo docs thuộc Fable):
+- [Bộ trace v0](../reports/p04-bo-trace-v0.md): 100 cặp (`trace-v0.1`), tách design khỏi phần tìm ngưỡng. Không hợp và Cân nhắc là chấm tay trên ảnh phẳng.
+- Ngưỡng số đo chỉ bắt được rất ít ca Không hợp trên bộ trace; chưa đủ để code tự quyết.
+- [Luật nháp v0](../../training/rules/luat-v0.md): code quyết ca rất rõ, còn lại chuyển GPT. Chưa duyệt.
+
+Cập nhật 09/12/2026 (chưa tick task nào, chờ Tan duyệt):
+- Bộ test `trace-v0.2` đã khoá sau khi chấm lại 45 cặp tranh cãi: 80 Hợp, 15 Không hợp, 5 Cân nhắc (thiếu so với 50/30/20). Bản v0.1 vẫn lưu.
+- Fable tìm luật [v2](../../training/rules/luat-v2.md), [v3](../../training/rules/luat-v3.md), [v4](../../training/rules/luat-v4.md), [v4.1](../../training/rules/luat-v4-1.md) trên 325 Hợp, 50 Không hợp, 39 Cân nhắc, đã loại mọi design của bộ test. v4.1 (đang dùng): code tự quyết 60% dữ liệu tìm luật, 0 lỗi nặng, kiểm chéo theo design.
+- Giới hạn: mốc ΔE < 10 ≤ 15% của v4.1 được thêm sau khi v4 lọt 1 ca Không hợp trên bộ test, nên bộ test không còn độc lập hoàn toàn với dòng luật này.

@@ -1,6 +1,6 @@
 # Phase 06 — Codex SDK
 
-> Trạng thái: Chưa triển khai | Phụ thuộc: P05 | Đối chiếu docs gốc: M4 / Bước 4
+> Trạng thái: Chạy đủ ca khó trên bộ test; chờ Tan duyệt (09/12/2026) | Phụ thuộc: P05 | Đối chiếu docs gốc: M4 / Bước 4
 
 ## 1. Mục tiêu
 Tích hợp Tool B cho ca lưng chừng.
@@ -30,4 +30,17 @@ Mock provider, malformed output, timeout, hết hạn mức, prompt injection tr
 - [ ] Tan duyệt mốc; cập nhật Master Plan sau khi đạt.
 - [ ] Tối đa 3 vòng mỗi mốc theo docs gốc; chưa đạt thì dừng và báo Tan.
 
-Kết quả thực tế: chưa ghi nhận; không đánh dấu hoàn thành khi chưa chạy kiểm thử.
+Kết quả thực tế (07/12/2026, chưa tick task nào):
+- Có: `providers/codex.py` (gọi `codex exec`, tắt shell tool, sandbox chỉ đọc), `agents/color_classifier/vision.py` (prompt, kiểm output), `evaluation/evaluators/run_tool_b.py`. Test bằng provider giả.
+- Thử thật 07/12/2026: codex-cli 0.174.0, đăng nhập ChatGPT, [15 ca](../reports/p06-tool-b-trace.md) đều trả đúng định dạng. Người triển khai đồng ý gửi 5 ảnh, rồi thêm 10.
+- Đối chiếu 15 ca: GPT trùng người chấm 5; 10 ca còn lại GPT đều dễ hơn. GPT chấm Hợp 8 ca, trong đó người chấm Không hợp 3 (`trace-v0-004`, `012`, `020`). Chưa biết lỗi nằm ở prompt hay ở nhãn ([Q10](../decisions/README.md)).
+- Lệch [hợp đồng dữ liệu](../02-data-contracts.md), cần sửa: kết quả dùng chung các trường của tool A; chưa bắt mỗi câu lý do ứng với một mã, chưa giới hạn số mã là 3.
+- Chưa: chạy đủ ca khó, mockup (đang dùng ảnh phẳng), chốt ChatGPT Plus hay API.
+- Dùng `codex exec` từ Python thay cho adapter Node/TypeScript (P06-T02): ít thành phần hơn, cần Tan đồng ý.
+
+Cập nhật 09/12/2026 (chưa tick task nào, chờ Tan duyệt):
+- Lời dặn GPT có số phiên bản (`PROMPT_VERSION`): p1, p2, p3, **p4 (đang dùng)**. Kết quả mỗi bản lưu riêng `tool_b/results-<bản>.jsonl`. Mỗi lần gửi ảnh đều được người triển khai đồng ý.
+- Chốt chặn bằng code: GPT cho Hợp mà số đo ở mức Không hợp thì hạ xuống Cân nhắc. Vòng 3 không phải dùng lần nào.
+- [Vòng 3](../reports/p06-tool-b-trace.md): 44/44 ca khó trả đúng định dạng, không lỗi, trung vị 2,2 giây mỗi cặp.
+- Ghi rõ seller chỉ thấy nhãn, điểm, câu lý do; mã lý do và số đo là nội bộ ([hợp đồng dữ liệu](../02-data-contracts.md)).
+- Vẫn chưa: mockup (đang dùng ảnh phẳng), chốt ChatGPT hay API, adapter Node/TypeScript (đang dùng `codex exec` từ Python).

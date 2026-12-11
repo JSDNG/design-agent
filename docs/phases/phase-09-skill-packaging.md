@@ -30,3 +30,10 @@ Skill được Tan duyệt, chạy được trên runtime đã chọn; regressio
 - [ ] Tối đa 3 vòng mỗi mốc theo docs gốc; chưa đạt thì dừng và báo Tan.
 
 Kết quả thực tế: chưa ghi nhận; không đánh dấu hoàn thành khi chưa chạy kiểm thử.
+
+**Bản v0.1.0 chạy thử (09/12/2026, theo yêu cầu, làm trước P08; chưa duyệt).** Đóng băng bộ đang dùng sau chấm mù vòng 3 để test, chưa tính là đạt P09:
+- P09-T01: [`agents/color_classifier/SKILL.md`](../../agents/color_classifier/SKILL.md) ghi khi nào dùng, nhận, trả, cách quyết định, cách gọi, phạm vi, bằng chứng và giới hạn.
+- P09-T02: tài liệu của agent nằm trong `agents/color_classifier/references/` (luật và ngưỡng, đầu vào / đầu ra, màu áo theo loại áo, mã hex, kết quả kiểm chứng), sinh bằng `tools/agent_references.py` từ đúng dữ liệu code đang dùng (file luật, bảng hex, bảng màu bán chạy, hợp đồng trong code, phần kiểm chứng của file phiên bản); chỉ ghi phần agent dùng. `--verify` báo lỗi khi tài liệu lệch dữ liệu.
+- P09-T03: [`releases/agent-v0.1.json`](../../releases/agent-v0.1.json) ghi luật v4.1, lời dặn p4, số đo m2, 6 mã lý do, commit gốc, mã băm 37 file (vai trò `quyet_dinh` / `chay` / `huong_dan` / `moi_truong`) và lượt chấm làm bằng chứng. Lệnh `python -m tools.release --verify | --regression | --export`.
+- Kiểm thử: 218 test đạt (17 test mới cho đóng gói, gồm test danh sách file phủ mọi module API và lệnh nhập tay nạp, test tài liệu sinh đúng ngưỡng và không có chữ "tạm" / "chưa duyệt"); `--verify` khớp 37 file; `--regression` 100/100 ca giữ nguyên quyết định code so với lượt `20261209T101024Z-tool_a-v4.1`; zip 109 KB (một thư mục gốc `design-color-agent-v0.1.0/`) giải nén ra thư mục trống, `uv sync --frozen` rồi chạy lệnh nhập tay và gửi request vào API đều ra đúng kết quả cũ.
+- Chưa làm: P09-T04 Tan review và duyệt; kiểm "runtime nạp skill" mới thử bằng lệnh và API, chưa thử nạp SKILL.md vào Codex.
