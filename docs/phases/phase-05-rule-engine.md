@@ -40,3 +40,7 @@ Cập nhật 09/12/2026 (chưa tick task nào, chờ Tan duyệt):
 - Kết quả đúng [hợp đồng dữ liệu](../02-data-contracts.md): trạng thái, điểm 0–10 (cách tính tạm), mã lý do ứng 1–1 với câu lý do, nguồn `code`. Mỗi lần chạy ghi nối vào `data/evaluation/trace_v0/runs.jsonl`.
 - [Trên bộ test](../reports/p05-tool-a-trace.md): code quyết 56, đúng 55, **không lỗi nặng**, 44 cặp cần GPT (v3: 37 / 37 / 63).
 - Đã kiểm: v0, v2, v3 chạy lại cho kết quả y như trước sau khi đổi cấu trúc. Test: `python -m unittest discover -s tests` (165 test, OK).
+
+Cập nhật 11/12/2026 (chưa tick task nào, chờ Tan duyệt):
+- `run_tool_a.py` nhận `--trace`, mặc định bộ test `trace-v0.4` (chấm lại theo định nghĩa nhãn mới, đã khoá); mỗi bộ từ v0.4 một báo cáo riêng.
+- [Luật v4.2 trên `trace-v0.4`](../reports/p05-tool-a-trace-v0.4.md): code quyết 50/107, đúng 42, 4 ca Không hợp vào rõ Hợp, 57 ca cần GPT. Người quyết 4 ca đó là Hợp điểm thấp, không phải lỗi thật. Chi tiết và việc tiếp: [kế hoạch training lại](training-lai-theo-bang-mau-chuan.md). Test: 343 test, OK.

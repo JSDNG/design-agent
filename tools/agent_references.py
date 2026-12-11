@@ -7,7 +7,6 @@ Sinh lại bằng `python -m tools.release --write`; `--verify` báo lỗi khi f
 import json
 
 LABEL_NAMES = {"hop": "Hợp", "can_nhac": "Cân nhắc", "khong_hop": "Không hợp"}
-TONE_NAMES = {"light": "sáng", "dark": "tối", "all": "sáng và tối"}
 REASON_MEANINGS = {
     "chim_net_chinh": "Nét hoặc mảng chính của chữ / hình chìm vào màu áo, không có viền tách.",
     "chim_vien_manh": "Viền hoặc nét mảnh của phần chính chìm vào màu áo, phải nhìn kỹ mới thấy dáng.",
@@ -45,8 +44,7 @@ def luat(rules):
     table = "\n".join(f"| {a} | {b} | {c} | {d} |" for a, b, c, d in rows)
     return HEADER + f"""# Luật quyết định {rules["version"]}
 
-Code đo design trên từng mã hex của màu áo rồi xét các dòng dưới đây **từ trên xuống, dừng ở dòng đầu tiên đúng**. \
-Một dòng chỉ được tính khi đúng với **mọi** mã hex của màu (ví dụ BLACK có 3 mã hex).
+Code đo design trên mã hex của màu áo rồi xét các dòng dưới đây **từ trên xuống, dừng ở dòng đầu tiên đúng**.
 
 | Dòng | Điều kiện | Kết quả | Mã lý do |
 |---|---|---|---|
@@ -75,9 +73,9 @@ def dau_vao_dau_ra(contract, max_colors, prompt_version):
     bands = "\n".join(f"| `{k}` | {LABEL_NAMES[k]} | {lo}–{hi} |" for k, (lo, hi) in reversed(contract.SCORE_BANDS.items()))
     reasons = "\n".join(f"| `{code}` | {REASON_MEANINGS[code]} |" for code in contract.REASON_CODES)
     statuses = "\n".join(f"| `{k}` | {v} |" for k, v in STATUS_MEANINGS.items())
-    example = {"color": "IVORY", "status": "completed", "label": "khong_hop", "score": 0.0,
+    example = {"color": "SAND", "status": "completed", "label": "khong_hop", "score": 0.0,
                "reason_codes": ["chim_net_chinh"],
-               "reasons": ["100% phần in là mảng gần trùng màu áo IVORY mà không có viền tách, dễ mất hình"],
+               "reasons": ["100% phần in là mảng gần trùng màu áo SAND mà không có viền tách, dễ mất hình"],
                "decision_source": "code", "note": None,
                "metrics": {"delta_e": 10.09, "submerged_area_percent": 100.0, "exposed_percent": 100.0,
                            "has_opaque_background": False}, "gpt": None}
@@ -87,8 +85,8 @@ def dau_vao_dau_ra(contract, max_colors, prompt_version):
 | Trường | Bắt buộc | Giá trị |
 |---|---|---|
 | File design | Có | PNG nền trong suốt, đúng file đem in. File trên máy, hoặc link https từ máy chủ ảnh design của team |
-| Loại áo | Có | Một loại trong [mau-ban-chay-theo-loai-ao.md](mau-ban-chay-theo-loai-ao.md) |
-| Màu áo | Có | 1–{max_colors} tên màu thuộc loại áo đó; mã hex tra ở [bang-mau-hex.md](bang-mau-hex.md) |
+| Loại áo | Có | Mã kiểu áo trong [bang-mau-hex.md](bang-mau-hex.md), vd. `G18500` |
+| Màu áo | Có | 1–{max_colors} tên màu có trong bảng của kiểu áo đó |
 | Gọi GPT | Không | Mặc định tắt. Bật thì chỉ ca khó được gửi ảnh ghép (design trên màu áo) tới GPT |
 
 ## Đầu ra (mỗi màu)
@@ -128,31 +126,21 @@ Seller chỉ cần nhãn, điểm và câu lý do; số đo dùng để truy v�
 """
 
 
-def mau_ban_chay(scope, tones):
-    """Loại áo và màu kiểm tra được."""
-    parts = [HEADER + "# Loại áo và màu áo kiểm tra được\n\nAgent chỉ nhận màu có trong danh sách của đúng loại áo. "
-             "Tone là tone của màu áo: sáng, tối, hoặc dùng được cho cả design sáng và tối.\n"]
-    for style in sorted({style for style, _ in scope}):
-        colors = sorted(color for known, color in scope if known == style)
-        rows = "\n".join(f"| {color} | {TONE_NAMES.get(tones.get(color), '—')} |" for color in colors)
-        parts.append(f"\n## {style} ({len(colors)} màu)\n| Màu | Tone |\n|---|---|\n{rows}\n")
+def bang_mau_hex(rows):
+    """Kiểu áo, màu và mã hex agent nhận: chép đủ bảng màu chuẩn của từng hãng, theo thứ tự trong file."""
+    brands = {}
+    for row in rows:
+        brands.setdefault(row["brand"], {}).setdefault((row["style_code"], row["product_type"]), []).append(row)
+    parts = [HEADER + "# Kiểu áo, màu và mã hex\n\nChép đủ bảng màu chuẩn của từng hãng (file FlashPOD của hãng). "
+             "Agent nhận **mọi kiểu áo × màu trong file này**: loại áo là mã kiểu áo (vd. `G18500`), màu là tên màu "
+             "trong bảng của kiểu áo đó. Mỗi kiểu áo × màu một mã hex. "
+             f"Hãng: {', '.join(brands)}.\n"]
+    for brand, groups in brands.items():
+        parts.append(f"\n# {brand}\n")
+        for (code, product), found in groups.items():
+            table = "\n".join(f"| {row['color_name']} | `{row['hex']}` |" for row in found)
+            parts.append(f"\n## {code} — {product} ({len(found)} màu)\n| Màu | Mã hex |\n|---|---|\n{table}\n")
     return "".join(parts)
-
-
-def bang_mau_hex(scope, references, tones):
-    """Mã hex của các màu agent nhận."""
-    used = sorted({color for _, color in scope})
-    rows = "\n".join(f"| {color} | {TONE_NAMES.get(tones.get(color), '—')} | {', '.join(f'`{h}`' for h in references[color])} |"
-                     for color in used)
-    return HEADER + f"""# Mã hex màu áo
-
-Mỗi màu có thể có nhiều mã hex (nhiều nhà cung cấp). Code đo design trên từng mã hex; \
-một dòng luật chỉ được tính khi đúng với mọi mã hex của màu.
-
-| Màu | Tone | Mã hex |
-|---|---|---|
-{rows}
-"""
 
 
 def kiem_chung(evaluation, versions):
@@ -176,12 +164,11 @@ chấm kết quả của agent theo 6 trục (đúng, lý do, an toàn, bảo m�
 """
 
 
-def render_all(rules, contract, max_colors, prompt_version, scope, references, tones, evaluation, versions):
+def render_all(rules, contract, max_colors, prompt_version, standard_rows, evaluation, versions):
     """{tên file: nội dung} của thư mục references/."""
     return {
         "luat.md": luat(rules),
         "dau-vao-dau-ra.md": dau_vao_dau_ra(contract, max_colors, prompt_version),
-        "mau-ban-chay-theo-loai-ao.md": mau_ban_chay(scope, tones),
-        "bang-mau-hex.md": bang_mau_hex(scope, references, tones),
+        "bang-mau-hex.md": bang_mau_hex(standard_rows),
         "kiem-chung.md": kiem_chung(evaluation, versions),
     }

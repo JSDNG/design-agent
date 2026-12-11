@@ -1,0 +1,45 @@
+{
+  "version": "v4.2",
+  "description": "Ngưỡng của training/rules/luat-v4-2.md (Fable, đã duyệt 11/12/2026): thêm dòng 1c theo độ sáng; 2a thêm mảng gần cùng độ sáng lộ; 2b dùng mảng chìm chạm áo (từ 15% đường biên), thêm ΔE < 30 và phần in gần cùng độ sáng.",
+  "kind": "exposed",
+  "reject_exposed": 0.5,
+  "reject_delta": 12,
+  "reject_small": {
+    "printed_max": 0.03,
+    "exposed_delta": "30",
+    "exposed_min": 0.9
+  },
+  "reject_lightness": {
+    "exposed_delta_l": "15",
+    "exposed_min": 0.5
+  },
+  "accept_submerged": {
+    "submerged_max": {
+      "10": 0.05,
+      "20": 0.2,
+      "30": 0.25
+    },
+    "lightness_exposed_max": {
+      "15": 0.02
+    }
+  },
+  "accept_enclosed": {
+    "touching_border": 0.15,
+    "touching_max": {
+      "20": 0.02,
+      "30": 0.1
+    },
+    "submerged_max": {
+      "10": 0.15,
+      "20": 0.5,
+      "30": 0.6
+    },
+    "lightness_submerged_max": {
+      "10": 0.2
+    },
+    "lightness_exposed_max": {
+      "15": 0.1
+    }
+  },
+  "solid_background_bbox": 0.95
+}

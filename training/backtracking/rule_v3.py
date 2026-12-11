@@ -120,7 +120,6 @@ def cross_validate(cases, seeds=SEEDS, folds=FOLDS):
 
 def collect():
     """Chọn ca và tải file design còn thiếu. Không in link."""
-    references = hex_table.load()
     held = {json.loads(line)["design_id"] for line in (TRACE / "cases.jsonl").read_text(encoding="utf-8").splitlines()}
     sources = design_store.load_sources()
     known = {url: sha for sha, url in sources.items()}
@@ -133,7 +132,7 @@ def collect():
         return build_case_list.hop.download(rule_v2.Link(row["design_front"]))[1]
 
     skip = {url for url, sha in known.items() if sha[:16] in held}
-    rows = rule_v2.sample_sold(build_case_list.read_cases(), references, skip)
+    rows = rule_v2.sample_sold(build_case_list.read_cases(), hex_table.hexes, skip)
     with ThreadPoolExecutor(8) as pool:
         digests = list(pool.map(download, rows))
     cases, seen = [], set()
@@ -145,7 +144,7 @@ def collect():
             seen.add(sha)
             cases.append({"label": "hop", "case_id": row["case_id"], "design": sha,
                           "product_style": row["product_style"], "color_name": row["color_name"],
-                          "hexes": references[row["color_name"]]})
+                          "hexes": hex_table.hexes(row["product_style"], row["color_name"])})
 
     for label, path in RATED.items():
         with path.open(encoding="utf-8-sig", newline="") as handle:
@@ -161,7 +160,7 @@ def collect():
                     continue
                 cases.append({"label": label, "case_id": row["case_id"], "design": sha,
                               "product_style": row["product_style"], "color_name": row["color_name"],
-                              "hexes": references[row["color_name"]]})
+                              "hexes": hex_table.hexes(row["product_style"], row["color_name"])})
     return cases
 
 
@@ -202,12 +201,11 @@ def load_cases():
 
 
 def trace_cases():
-    """Cặp của bộ trace kèm đáp án, đo với mọi mã hex của màu áo."""
-    references = hex_table.load()
+    """Cặp của bộ trace kèm đáp án, đo với mã hex chuẩn của loại áo × màu."""
     labels = {row["case_id"]: row["label"]
               for row in map(json.loads, (TRACE / "labels.jsonl").read_text(encoding="utf-8").splitlines())}
     return [{"label": labels[c["case_id"]], "design": Path(c["local_path"]).stem, "product_style": c["product_style"],
-             "color_name": c["color_name"], "hexes": references[c["color_name"]]}
+             "color_name": c["color_name"], "hexes": hex_table.hexes(c["product_style"], c["color_name"])}
             for c in map(json.loads, (TRACE / "cases.jsonl").read_text(encoding="utf-8").splitlines())]
 
 

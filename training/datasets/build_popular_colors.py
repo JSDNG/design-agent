@@ -9,6 +9,8 @@ from typing import NamedTuple
 
 import base_source as base
 import hex_table
+import standard_colors
+from color_names import NAMES
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT_PATH = ROOT / "docs/data/mau-ban-chay-theo-loai-ao.md"
@@ -27,8 +29,9 @@ NON_APPAREL = re.compile(
     r"bodysuit|keychain|ceramic", re.I)
 
 
-def make_color_normalizer(table):
-    squashed = {re.sub("[^A-Z]", "", name): name for name in table}
+def make_color_normalizer(names=NAMES):
+    """Hàm gom các cách viết tên màu thô về một tên trong danh sách; không khớp → None."""
+    squashed = {re.sub("[^A-Z]", "", name): name for name in names}
 
     def normalize(raw):
         text = re.sub(r"_[A-Z0-9]+(?=\(|$)", "", raw.upper().strip())
@@ -96,16 +99,25 @@ def summarize(totals):
     )
 
 
+def hex_cells(references, color, style_codes):
+    """(ô Hex, ô Kiểu áo Gildan) của một màu trong bảng."""
+    return ", ".join(references.get(color, [])) or "chưa có", ", ".join(style_codes) or "—"
+
+
 def main():
-    table = hex_table.load()
-    normalize = make_color_normalizer(table)
+    normalize = make_color_normalizer()
     totals = base.color_totals(base.load_rows(), normalize, UNMATCHED)
+    standard = standard_colors.load()
 
     summary = summarize(totals)
-    body, scope = [], set()
+    body, scope, missing = [], set(), []
     for group, colors in summary.listed.items():
+        references = hex_table.load(group)
+        codes = standard_colors.PRODUCT_STYLES.get(group)
         total = sum(colors.values())
-        body.append(f"\n## {group} — {total:,} đơn\n\n| # | Màu | Số đơn | % | Cộng dồn % | Hex |\n|---|---|---|---|---|---|")
+        body.append(f"\n## {group} — {total:,} đơn\n")
+        body.append(f"Bảng chuẩn: Gildan {', '.join(codes)}.\n" if codes else "Chưa có trong bảng chuẩn.\n")
+        body.append("| # | Màu | Số đơn | % | Cộng dồn % | Hex | Kiểu áo Gildan |\n|---|---|---|---|---|---|---|")
         cumulative = rank = 0
         for color, qty in colors.most_common():
             if color == UNMATCHED:
@@ -115,32 +127,34 @@ def main():
             rank += 1
             cumulative += qty
             scope.add(color)
-            count = len(table.get(color, []))
+            if not references.get(color):
+                missing.append(f"{color} ({group})")
+            hexes, styles = hex_cells(references, color, standard_colors.styles_with(standard, group, color))
             body.append(f"| {rank} | {color} | {qty:,} | {100 * qty / total:.1f} | "
-                        f"{100 * cumulative / total:.1f} | {count or 'null'} |")
+                        f"{100 * cumulative / total:.1f} | {hexes} | {styles} |")
         if colors[UNMATCHED]:
             body.append(f"\nChưa khớp tên chuẩn: {colors[UNMATCHED]:,} đơn ({100 * colors[UNMATCHED] / total:.1f}%).")
 
-    no_hex = sorted(c for c in scope if not table.get(c))
     header = [
         "# Màu áo bán chạy theo loại áo\n",
         "> **Chưa nghiệm thu.** Tạo bằng `training/datasets/build_popular_colors.py`. "
         "Nguồn và giới hạn: [Nguồn dữ liệu](nguon-du-lieu.md).\n",
-        "Số đơn đã fulfill. Mỗi loại giữ các màu cộng dồn tới 90% số đơn.\n",
-        "Cột Hex: số hex của xưởng trong [yeu-cau-bang-mau-hex.md](yeu-cau-bang-mau-hex.md), "
-        "tính theo tên màu (mọi kiểu áo). Đang dùng tạm.",
+        "Số đơn đã fulfill. Mỗi loại giữ các màu cộng dồn tới 90% số đơn. Bảng này chỉ để tham khảo khi học "
+        "(chọn ca, xếp ưu tiên); agent nhận mọi kiểu áo × màu trong "
+        "[bảng màu chuẩn](nguon-du-lieu.md#bảng-màu-chuẩn).\n",
+        "Cột Hex dò theo [bảng màu chuẩn](nguon-du-lieu.md#bảng-màu-chuẩn) của loại áo.",
     ]
     footer = [
         "\n## Tổng hợp\n",
         f"- Tổng đơn: {summary.apparel:,}.",
-        f"- Số màu vào phạm vi: {len(scope)}. Màu không có hex nào: {', '.join(no_hex) or 'không'}.",
+        f"- Số màu vào phạm vi: {len(scope)}.",
+        f"- Chưa có hex chuẩn: {len(missing)} cặp loại áo × màu ({', '.join(missing) or 'không'}).",
         f"- Nhóm dưới {MIN_GROUP_QTY} đơn, không đưa vào phạm vi: "
         f"{', '.join(f'{g} ({q:,} đơn)' for g, q in summary.small_groups.items()) or 'không'}.",
         f"- Không nhận diện được kiểu, không tính vào tổng áo: {summary.unrecognised:,}.",
     ]
     OUT_PATH.write_text("\n".join(header + body + footer) + "\n", encoding="utf-8")
-    print(f"apparel={summary.apparel} colors={len(scope)} no_hex={no_hex}")
-
+    print(f"apparel={summary.apparel} colors={len(scope)} missing={missing}")
 
 if __name__ == "__main__":
     main()

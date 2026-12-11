@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Chấm design trên màu áo</title>
 <style>
+.hint { color: #555; font-size: 14px; margin: 6px 0; }
   body { margin: 0; font-family: system-ui, sans-serif; background: #f4f4f4; color: #111; }
   header { position: sticky; top: 0; background: #fff; border-bottom: 1px solid #ddd; padding: 12px 20px; z-index: 1; }
   header div { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
@@ -34,7 +35,7 @@
 <main></main>
 <script>
 const data = __DATA__;
-const STORE = "rating-pairs";
+const STORE = "__STORE__";
 const VERDICTS = [["hop", "Hợp"], ["can_nhac", "Cân nhắc"], ["khong_hop", "Không hợp"]];
 const answers = JSON.parse(localStorage.getItem(STORE) || "{}");
 const cards = new Map();
@@ -72,7 +73,8 @@ data.forEach((pair, index) => {
   note.oninput = () => set(pair.id, "note", note.value);
   const card = element("article", {},
     element("small", { textContent: `${index + 1}. ${pair.style} · ${pair.color}` }),
-    element("img", { src: `images/${pair.id}.png`, loading: "lazy", alt: "" }), row, note);
+    element("img", { src: `images/${pair.id}.png`, loading: "lazy", alt: "" }),
+    ...(pair.hint ? [element("p", { className: "hint", textContent: pair.hint })] : []), row, note);
   cards.set(pair.id, card);
   document.querySelector("main").append(card);
   paint(pair.id);

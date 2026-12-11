@@ -62,8 +62,16 @@
 | Nhãn | Nghĩa | Ví dụ |
 |---|---|---|
 | **Hợp** | Design nổi rõ, in đẹp trên màu này | Chữ trắng trên áo Black |
-| **Cân nhắc** | Một phần design kém nổi, vẫn bán được | Viền vàng trên áo Irish Green |
-| **Không hợp** | Phần chính bị chìm, hoặc lộ nền đặc thành ô vuông | Chữ trắng trên Sport Grey; nền trắng dính trên áo màu |
+| **Cân nhắc** | Phần chính rõ; chỉ **chi tiết phụ** kém nổi (viền, khung, hoa văn nền, chữ nhỏ phụ), tổng thể design vẫn trọn vẹn, vẫn bán được | Viền vàng trên áo Irish Green |
+| **Không hợp** | **Một phần chính** chìm hoặc khó đọc từ khoảng cách nhìn áo bình thường, kể cả khi phần chính khác vẫn rõ; hoặc mảng chìm chiếm phần lớn design; hoặc lộ nền đặc thành ô vuông; hoặc phần chính **gần cùng độ sáng với áo** (sáng trên sáng, tối trên tối) dù khác màu; hoặc **chi tiết phụ chìm làm hỏng tổng thể design** (design trông thủng, rời rạc, mất bố cục) | Chữ trắng trên Sport Grey; nền trắng dính trên áo màu; chữ trắng rõ nhưng logo vàng chìm trên áo cam; mặt trăng be trên áo Light Pink; khẩu hiệu trắng rõ nhưng tuần lộc, quả châu, bông tuyết đỏ sẫm chìm hết trên áo Red |
+
+"Phần chính" là chữ chính (tên, khẩu hiệu lớn) và hình chính (logo, nhân vật, hình lớn nhất). Chấm **gắt**: phân vân giữa hai nhãn thì chọn nhãn chặt hơn; khác màu mà gần cùng độ sáng vẫn tính là chìm (FF báo mẫu sai sáng tối, 11/12/2026). **Kiểm cả chi tiết phụ**, không chỉ phần chính: chi tiết phụ nào chìm thì hỏi thêm "thiếu phần chìm đó, design còn trọn vẹn không?"; không còn trọn vẹn thì là Không hợp, còn trọn vẹn thì là Cân nhắc (người chốt 11/12/2026). Ranh giới Cân nhắc / Không hợp làm rõ ngày 11/12/2026 (người chốt) sau khi người và Fable chấm lệch 15/36 cặp kiểm chứng; xem [kế hoạch training lại](../phases/training-lai-theo-bang-mau-chuan.md).
+
+**Ngoại lệ phối màu theo áo (người chốt 11/12/2026).** Một phần của design cố ý tô cùng tông với màu áo (ví dụ mũ hồng trên áo hồng trong bộ cung hoàng đạo) mà vẫn nhận ra hình nhờ viền, ánh nhũ hoặc mảng tương phản bao quanh thì không tính là chìm; chấm theo các phần còn lại. Không áp dụng cho chữ chính: chữ chính khó đọc thì vẫn là Không hợp. Nguồn: 3 ca bộ cô gái đội mũ trên `trace-v0.4` (mockup listing cho thấy mũ cùng tông áo là chủ ý, đã bán 7–17 đơn).
+
+**Hợp điểm thấp (người chốt 11/12/2026).** Nhãn vẫn là Hợp, nhưng điểm 7–8 nghĩa là in được, không nổi bật, không nên ưu tiên khi chọn màu. Điểm từ 8 trở lên là Hợp rõ.
+
+⚠️ **CẦN CHỐT:** seller có thấy Hợp điểm thấp khác Hợp rõ không (ví dụ chip màu nhạt hơn). Hiện agent chỉ trả nhãn Hợp kèm điểm; điểm do code tính vẫn là cách tính tạm.
 
 **Lý do chuẩn hoá (agent chọn từ danh sách này, tránh viết tự do):**
 `chim_net_chinh` · `chim_vien_manh` · `nen_dac_lo_o_vuong` · `tuong_phan_thap_vung_lon` · `mau_gan_trung_mau_ao` · `chi_tiet_manh_mat_khi_in`
@@ -127,7 +135,7 @@ UI/UX là **task riêng**, làm sau khi tool đạt điểm (Bước 7).
 4. Làm sạch bằng code trước (lọc cột, bỏ dữ liệu shop khác). Agent **không đọc cả database**, chỉ nhận đúng phần đã lọc.
 
 **Nghiệm thu:**
-- [x] 100% màu trong bảng bán chạy có mã hex — 31/31 màu có [hex của xưởng](../data/yeu-cau-bang-mau-hex.md), chưa đối chiếu bảng màu nhà phôi
+- [ ] 100% màu trong bảng bán chạy có mã hex — **48/63** cặp loại áo × màu có hex theo [bảng màu chuẩn](../data/nguon-du-lieu.md#bảng-màu-chuẩn) (file `FlashPOD_Variant ID - Variant ID - Gildan`, chờ Tan duyệt); thiếu 14 màu Comfort Colors Tee và ASH của Sweatshirt
 - [x] Có đủ cả ca Hợp và ca Không hợp (đề xuất mỗi loại ≥ 50 ca) — **đạt tạm:** 3.137 cặp Hợp từ đơn fulfill 10 ngày (đã gộp dòng trùng); **56 ca Không hợp** và **39 ca Cân nhắc** người và Fable cùng chấm trên ảnh (8 trang, 09/12/2026), không phải từ màu bị tắt / tone ngược / review / in lại; Không hợp đã đủ 50
 - [x] Mỗi ca có link file in, kiểu in, tone designer khai, nhãn và nguồn nhãn — **đạt theo quy tắc người triển khai, chưa có xác nhận của Tan:** kiểu in in tay áo → DTF, còn lại DTG (1.700 design chưa xem mockup, đang mặc định DTG); tone là tone màu áo theo bảng hex, không phải designer khai ([quy tắc](../data/nguon-du-lieu.md))
 - [x] Không có token, link nội bộ hay dữ liệu shop ngoài team trong bộ dữ liệu — **đạt theo quy tắc người triển khai:** cả file đơn mặc định là team `dragon`; không thấy token; link file in chỉ nằm trong `ca_hop.csv` trên máy, không commit, không đưa vào prompt
@@ -290,7 +298,7 @@ Khi agent màu áo chạy ổn, có thể mở rộng "phân loại design" thê
 ## 10. Câu hỏi mở (Tan/Quỳnh chốt trước khi bắt đầu Bước 2)
 
 - [ ] **Nguồn dữ liệu 6 tháng:** Supover hay InkMotion? (InkMotion staging mới có khoảng 260 dòng đơn, chưa đủ để truy ngược) — *tạm dùng đơn fulfill 10 ngày, ngắn hơn 6 tháng*
-- [ ] **Ai nhập mã hex** màu áo, theo bảng màu nhà cung cấp phôi nào? — *tạm dùng hex xưởng*
+- [ ] **Ai nhập mã hex** màu áo, theo bảng màu nhà cung cấp phôi nào? — *từ 11/12/2026 dùng bảng Gildan của FlashPOD làm chuẩn, chờ Tan duyệt; Comfort Colors chưa có bảng chuẩn*
 - [ ] **Designer nào** chấm vòng v2, và ngưỡng đồng ý X% bao nhiêu?
 - [ ] **Chạy ở đâu:** máy local không màn hình hay VPS? — *tạm chạy trên máy cá nhân*
 - [ ] **Codex:** dùng gói ChatGPT (20 USD) hay API key? — *đang thử bằng đăng nhập ChatGPT*

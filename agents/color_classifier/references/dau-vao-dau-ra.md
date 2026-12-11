@@ -6,8 +6,8 @@
 | Trường | Bắt buộc | Giá trị |
 |---|---|---|
 | File design | Có | PNG nền trong suốt, đúng file đem in. File trên máy, hoặc link https từ máy chủ ảnh design của team |
-| Loại áo | Có | Một loại trong [mau-ban-chay-theo-loai-ao.md](mau-ban-chay-theo-loai-ao.md) |
-| Màu áo | Có | 1–20 tên màu thuộc loại áo đó; mã hex tra ở [bang-mau-hex.md](bang-mau-hex.md) |
+| Loại áo | Có | Mã kiểu áo trong [bang-mau-hex.md](bang-mau-hex.md), vd. `G18500` |
+| Màu áo | Có | 1–20 tên màu có trong bảng của kiểu áo đó |
 | Gọi GPT | Không | Mặc định tắt. Bật thì chỉ ca khó được gửi ảnh ghép (design trên màu áo) tới GPT |
 
 ## Đầu ra (mỗi màu)
@@ -51,7 +51,7 @@ Seller chỉ cần nhãn, điểm và câu lý do; số đo dùng để truy v�
 ## Ví dụ một màu
 ```json
 {
-  "color": "IVORY",
+  "color": "SAND",
   "status": "completed",
   "label": "khong_hop",
   "score": 0.0,
@@ -59,7 +59,7 @@ Seller chỉ cần nhãn, điểm và câu lý do; số đo dùng để truy v�
     "chim_net_chinh"
   ],
   "reasons": [
-    "100% phần in là mảng gần trùng màu áo IVORY mà không có viền tách, dễ mất hình"
+    "100% phần in là mảng gần trùng màu áo SAND mà không có viền tách, dễ mất hình"
   ],
   "decision_source": "code",
   "note": null,

@@ -90,8 +90,11 @@ def cross_validate(cases, seeds=SEEDS, folds=FOLDS):
     return totals, cuts
 
 
-def sample_sold(rows, references, skip_urls, target=SOLD_TARGET):
-    """Dòng ca Hợp: màu bán chạy, chỉ in mặt trước, mỗi design một dòng, chia đều loại áo rồi đến màu."""
+def sample_sold(rows, hexes, skip_urls, target=SOLD_TARGET):
+    """Dòng ca Hợp: màu bán chạy, chỉ in mặt trước, mỗi design một dòng, chia đều loại áo rồi đến màu.
+
+    hexes(loại áo, màu) → [hex]; màu chưa có hex bị bỏ.
+    """
     def order(row):
         return hashlib.sha256(f"v2|{row['case_id']}".encode()).hexdigest()
 
@@ -99,7 +102,7 @@ def sample_sold(rows, references, skip_urls, target=SOLD_TARGET):
     for row in sorted(rows, key=order):
         url = row["design_front"]
         usable = (row["in_best_seller"] == "yes" and url and not row["design_back"]
-                  and references.get(row["color_name"]) and build_case_list.hop.allowed_url(url))
+                  and hexes(row["product_style"], row["color_name"]) and build_case_list.hop.allowed_url(url))
         if usable and url not in skip_urls:
             pools[row["product_style"]].append(row)
 
@@ -124,14 +127,13 @@ def read_votes(path):
         return {row["pair_id"].strip().removesuffix(".png"): row["verdict"] for row in csv.DictReader(handle)}
 
 
-def _case(group, case_id, sha, style, color, references, **extra):
+def _case(group, case_id, sha, style, color, **extra):
     return {"group": group, "case_id": case_id, "design": sha, "product_style": style, "color_name": color,
-            "hexes": references[color], **extra}
+            "hexes": hex_table.hexes(style, color), **extra}
 
 
 def collect():
     """Chọn ca và tải file design còn thiếu. Không in link."""
-    references = hex_table.load()
     held = {json.loads(line)["design_id"] for line in TRACE.read_text(encoding="utf-8").splitlines()}
     sources = design_store.load_sources()
     known = {url: sha for sha, url in sources.items()}
@@ -144,7 +146,7 @@ def collect():
         return build_case_list.hop.download(Link(row["design_front"]))[1]
 
     skip = {url for url, sha in known.items() if sha[:16] in held}
-    rows = sample_sold(build_case_list.read_cases(), references, skip)
+    rows = sample_sold(build_case_list.read_cases(), hex_table.hexes, skip)
     with ThreadPoolExecutor(8) as pool:
         digests = list(pool.map(download, rows))
     cases, seen = [], set()
@@ -154,7 +156,7 @@ def collect():
         design_store.record(sha, row["design_front"])
         if sha[:16] not in held and sha not in seen:  # hai link có thể là cùng một file
             seen.add(sha)
-            cases.append(_case("da_ban", row["case_id"], sha, row["product_style"], row["color_name"], references,
+            cases.append(_case("da_ban", row["case_id"], sha, row["product_style"], row["color_name"],
                                label="hop"))
     print(f"ca Hợp: chọn {len(rows)}, dùng được {len(cases)}")
 
@@ -164,7 +166,7 @@ def collect():
             if prefix in held:
                 continue
             sha = next(s for s in sources if s.startswith(prefix))
-            cases.append(_case("khong_hop", row["case_id"], sha, row["product_style"], row["color_name"], references,
+            cases.append(_case("khong_hop", row["case_id"], sha, row["product_style"], row["color_name"],
                                label="khong_hop"))
 
     for folder in PAGES:
@@ -175,7 +177,7 @@ def collect():
             if pair["design_id"] in held or pair_id not in mine or pair_id not in fable:
                 continue
             cases.append(_case("tham_khao", pair_id, Path(pair["local_path"]).stem, pair["product_style"],
-                               pair["color_name"], references, human=mine[pair_id], fable=fable[pair_id]))
+                               pair["color_name"], human=mine[pair_id], fable=fable[pair_id]))
     return cases
 
 

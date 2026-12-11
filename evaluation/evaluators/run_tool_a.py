@@ -1,8 +1,9 @@
 """Chạy tool A trên bộ trace rồi mới đối chiếu nhãn.
 
-Chạy từ gốc repo: python -m evaluation.evaluators.run_tool_a [--rules configs/rules-v0.json]   (mặc định luật v2)
-Tool chỉ đọc cases.jsonl (không có nhãn). Kết quả: data/evaluation/trace_v0/tool_a/ và docs/reports/p05-tool-a-trace.md.
-tool_a/results.jsonl là lần chạy mới nhất; mọi lần chạy được nối thêm vào trace_v0/runs.jsonl.
+Chạy từ gốc repo: python -m evaluation.evaluators.run_tool_a [--rules configs/rules-v4.2.json] [--trace trace-v0.4]
+(mặc định: luật của decision.RULES_PATH, bộ trace CURRENT). Tool chỉ đọc cases.jsonl (không có nhãn) của bộ trace.
+Kết quả: <bộ trace>/tool_a/ và báo cáo trong docs/reports/ (mỗi bộ trace từ v0.4 một file riêng).
+tool_a/results.jsonl là lần chạy mới nhất; mọi lần chạy nối vào <bộ trace>/runs.jsonl.
 """
 
 import argparse
@@ -11,6 +12,7 @@ import html
 import json
 import time
 from pathlib import Path
+from typing import NamedTuple
 
 from agents.color_classifier import contract, decision
 from evaluation.evaluators import trace_log
@@ -19,10 +21,29 @@ from training.backtracking import rating_pairs
 from training.datasets import design_store, hex_table
 
 ROOT = Path(__file__).resolve().parents[2]
-TRACE = ROOT / "data/evaluation/trace_v0"
-OUT = TRACE / "tool_a"
-RUNS = TRACE / "runs.jsonl"
-REPORT = ROOT / "docs/reports/p05-tool-a-trace.md"
+# Thư mục của từng bộ trace. Bản đã khoá không sửa; bản mới tạo thư mục mới (training/backtracking/trace_rehex.py).
+TRACES = {"trace-v0.2": ROOT / "data/evaluation/trace_v0", "trace-v0.3": ROOT / "data/evaluation/trace_v0.3",
+          "trace-v0.4": ROOT / "data/evaluation/trace_v0.4"}
+CURRENT = "trace-v0.4"
+LEGACY_REPORT = ROOT / "docs/reports/p05-tool-a-trace.md"
+
+
+class TracePaths(NamedTuple):
+    trace: Path
+    out: Path
+    runs: Path
+    report: Path
+
+
+def paths(version):
+    """Đường dẫn của một bộ trace. Bộ trước v0.4 dùng chung báo cáo cũ; từ v0.4 mỗi bộ một báo cáo để không ghi đè."""
+    trace = TRACES[version]
+    report = LEGACY_REPORT if version in ("trace-v0.2", "trace-v0.3") else ROOT / f"docs/reports/p05-tool-a-{version}.md"
+    return TracePaths(trace, trace / "tool_a", trace / "runs.jsonl", report)
+
+
+# Bộ trace hiện tại; run_tool_b và judge_pack đọc các tên này.
+TRACE, OUT, RUNS, REPORT = paths(CURRENT)
 
 NAMES = {"hop": "Hợp", "can_nhac": "Cân nhắc", "khong_hop": "Không hợp", None: "Ca khó"}
 
@@ -31,12 +52,12 @@ def read_jsonl(path):
     return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
 
 
-def dataset_version():
-    return json.loads((TRACE / "manifest.json").read_text(encoding="utf-8"))["version"]
+def dataset_version(trace=TRACE):
+    return json.loads((trace / "manifest.json").read_text(encoding="utf-8"))["version"]
 
 
-def run(cases, references, rules):
-    """[(kết quả, mili giây)] theo thứ tự ca."""
+def run(cases, hexes, rules):
+    """[(kết quả, mili giây)] theo thứ tự ca. hexes(loại áo, màu) → [hex]."""
     results = []
     for case in cases:
         start = time.perf_counter()
@@ -44,7 +65,7 @@ def run(cases, references, rules):
         name = case["color_name"]
         identity = decision.identity(case["case_id"], case["design_id"], Path(case["local_path"]).stem,
                                      case["product_style"], name)
-        result = decision.classify(rgba, identity, references[name], rules)
+        result = decision.classify(rgba, identity, hexes(case["product_style"], name), rules)
         results.append((result, 1000 * (time.perf_counter() - start)))
     return results
 
@@ -57,7 +78,7 @@ def summarize(results, labels):
     return table
 
 
-def render_report(results, labels, seconds):
+def render_report(results, labels, seconds, version=None):
     table = summarize(results, labels)
     total = len(results)
     complete = 0
@@ -67,8 +88,9 @@ def render_report(results, labels, seconds):
     scores = [r["score"] for r in results if r["score"] is not None]
     lines = [
         "# P05 — Tool A trên bộ trace (chưa nghiệm thu)\n",
-        f"Luật `{results[0]['rule_version']}`, đo `{results[0]['metrics']['algorithm_version']}`. "
-        "Lệnh: `python -m evaluation.evaluators.run_tool_a`. Mỗi màu chạy với mọi hex trong bảng hex tạm.\n",
+        f"Luật `{results[0]['rule_version']}`, đo `{results[0]['metrics']['algorithm_version']}`"
+        + (f", bộ trace `{version}`" if version else "") + ". "
+        "Lệnh: `python -m evaluation.evaluators.run_tool_a`. Mỗi màu chạy với hex của bảng màu chuẩn.\n",
         f"- Chạy {total}/{total} cặp không lỗi, {seconds / total:.2f} giây mỗi cặp. Mọi kết quả đúng hợp đồng dữ liệu; "
         f"{complete} cặp hoàn tất có nhãn và điểm (điểm từ {min(scores, default=0)} đến {max(scores, default=0)}, "
         "cách tính tạm).",
@@ -113,25 +135,30 @@ def render_page(results, labels):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--rules", type=Path, default=decision.RULES_PATH, help="file luật trong configs/")
+    parser.add_argument("--trace", choices=sorted(TRACES), default=CURRENT, help="bộ trace")
     args = parser.parse_args()
-    cases = read_jsonl(TRACE / "cases.jsonl")
+    where = paths(args.trace)
+    version = dataset_version(where.trace)
+    if version != args.trace:
+        raise SystemExit(f"{where.trace}/manifest.json ghi {version}, không phải {args.trace}")
+    cases = read_jsonl(where.trace / "cases.jsonl")
     rules = decision.load_rules(args.rules)
-    timed = run(cases, hex_table.load(), rules)
+    timed = run(cases, hex_table.hexes, rules)
     results = [result for result, _ in timed]
     seconds = sum(ms for _, ms in timed) / 1000
     run_id = trace_log.new_run_id("tool_a", rules["version"])
-    trace_log.append(RUNS, [trace_log.record(run_id, dataset_version(), r, ms) for r, ms in timed])
+    trace_log.append(where.runs, [trace_log.record(run_id, version, r, ms) for r, ms in timed])
 
-    (OUT / "images").mkdir(parents=True, exist_ok=True)
-    (OUT / "results.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in results), encoding="utf-8")
+    (where.out / "images").mkdir(parents=True, exist_ok=True)
+    (where.out / "results.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in results), encoding="utf-8")
     for case in cases:
-        rating_pairs.render_image({**case, "pair_id": case["case_id"]}, OUT)
+        rating_pairs.render_image({**case, "pair_id": case["case_id"]}, where.out)
 
     # Chỉ đọc nhãn sau khi tool đã chạy xong.
-    labels = {row["case_id"]: row["label"] for row in read_jsonl(TRACE / "labels.jsonl")}
-    REPORT.write_text(render_report(results, labels, seconds), encoding="utf-8")
-    (OUT / "index.html").write_text(render_page(results, labels), encoding="utf-8")
-    print(f"run_id={run_id} cases={len(results)} seconds={seconds:.1f} page={OUT / 'index.html'}")
+    labels = {row["case_id"]: row["label"] for row in read_jsonl(where.trace / "labels.jsonl")}
+    where.report.write_text(render_report(results, labels, seconds, version), encoding="utf-8")
+    (where.out / "index.html").write_text(render_page(results, labels), encoding="utf-8")
+    print(f"run_id={run_id} trace={version} cases={len(results)} seconds={seconds:.1f} page={where.out / 'index.html'}")
 
 
 if __name__ == "__main__":

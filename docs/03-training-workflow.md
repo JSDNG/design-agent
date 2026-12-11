@@ -48,7 +48,7 @@ flowchart TD
 
 | Chặng | Đầu vào | Việc | Đầu ra | Ai |
 |---|---|---|---|---|
-| T0 | CSV đơn, bảng hex tạm | Gom ca Hợp và Không hợp | `data/processed/historical_samples.jsonl` | Quỳnh |
+| T0 | CSV đơn, [bảng màu chuẩn](data/nguon-du-lieu.md#bảng-màu-chuẩn) theo kiểu áo | Gom ca Hợp và Không hợp | `data/processed/historical_samples.jsonl` | Quỳnh |
 | T1 | Ca lịch sử | Chia theo design, một design chỉ nằm ở một tập | Tập tìm luật; bộ trace 100 cặp (50 Hợp, 30 Không hợp, 20 lưng chừng) ở `data/evaluation/` | Quỳnh |
 | T2 | Tập tìm luật | Đo ΔE, % diện tích chìm, nền đặc | Bảng số đo ở `training/backtracking/` | Opus viết tool |
 | T3 | Số đo và nhãn | Tìm ngưỡng tách hai nhóm | Luật tiếng Việt có phiên bản ở `training/rules/`, kèm tỷ lệ khớp | Fable |
@@ -63,12 +63,12 @@ flowchart TD
 - T6: Designer đồng ý ≥ X% (đề xuất 85%, chưa chốt); chạy lại bộ trace v1 vẫn đạt.
 
 ## Nhập tay để thử
-Một lượt thử là một design với một loại áo và một hoặc nhiều màu. Chạy từ gốc repo:
+Một lượt thử là một design với một kiểu áo và một hoặc nhiều màu. Agent nhận mọi kiểu áo × màu trong [bảng màu chuẩn](data/nguon-du-lieu.md#bảng-màu-chuẩn); kiểu áo ghi bằng mã (vd. `G18500`). Chạy từ gốc repo:
 
 ```bash
 .venv/bin/python -m tools.measure_design --case r00012   # một dòng của ca_hop.csv, tải ảnh lúc này
-.venv/bin/python -m tools.measure_design --design ao.png --style Hoodie --color BLACK --color SAND
-.venv/bin/python -m tools.measure_design --url "https://..." --style Hoodie --color BLACK --color SAND
+.venv/bin/python -m tools.measure_design --design ao.png --style G18500 --color BLACK --color SAND
+.venv/bin/python -m tools.measure_design --url "https://..." --style G18500 --color BLACK --color SAND
 ```
 
 `--url`: chỉ nhận link `https` từ máy chủ ảnh design của team; file tải về `data/designs/<sha256>.png`, nguồn ghi vào `data/processed/design_sources.csv` (chỉ trên máy). Link không in ra màn hình và không ghi vào kết quả.
@@ -81,24 +81,24 @@ Nhập: --url hoặc --design, --style, --color (1 hoặc nhiều)
         ▼
 [1] Kiểm tra đầu vào
     · link: chỉ https, máy chủ ảnh của team → tải về data/designs/<sha256>.png
-    · loại áo có thật, màu nằm trong bảng bán chạy của loại áo đó
-    · tra mã hex của màu (một màu có thể có nhiều hex)
+    · mã kiểu áo và màu có trong bảng màu chuẩn
+    · tra mã hex chuẩn của loại áo × màu; màu chưa có hex → báo lỗi
         │  sai → báo lỗi, dừng
         ▼
-[2] CODE đo màu (mỗi màu, mỗi hex)
+[2] CODE đo màu (mỗi màu)
     · % phần in gần màu áo theo mốc ΔE 10 / 20 / 30
     · % mảng gần màu áo "lộ ra" nền áo (không có viền bao)
     · design to hay nhỏ (% phần in trên khung file)
         │
         ▼
-[3] Áp luật v4.1, xét từ trên xuống, mọi hex phải cùng một dòng
+[3] Áp luật v4.1, xét từ trên xuống
     1a mảng chìm lộ ra áo ≥ 50%               → Không hợp (code)
     1b design nhỏ và gần như toàn bộ chìm     → Không hợp (code)
     2a gần như không có phần nào gần màu áo   → Hợp (code)
     2b phần gần màu áo đều có viền bao quanh  → Hợp (code)
     còn lại                                   → Ca khó
         │
-        ├── có --send ──► [4] GPT xem ảnh ghép (lời dặn p4)
+        ├── có --send ──► [4] GPT xem ảnh ghép (lời dặn p6)
         │                    · trả Hợp / Cân nhắc / Không hợp + lý do
         │                    · chốt chặn: GPT nói Hợp mà số đo ở mức Không hợp → hạ xuống Cân nhắc
         │                    · lỗi hoặc quá thời gian chờ → "Lỗi", không gán Không hợp
@@ -119,8 +119,8 @@ Màn hình in nhãn, lý do, số đo và đường dẫn ảnh xem trước. Ca
 | Trường | Bắt buộc | Giá trị |
 |---|---|---|
 | File design | Có | PNG nền trong suốt, đúng file đem in: file trên máy (`--design`) hoặc link (`--url`) |
-| Loại áo | Có | Sweatshirt / Comfort Colors Tee / Hoodie / T-Shirt / Youth |
-| Màu áo | Có | Một hoặc nhiều tên màu trong [bảng bán chạy](data/mau-ban-chay-theo-loai-ao.md) của loại áo đó |
+| Kiểu áo | Có | Mã kiểu áo trong bảng màu chuẩn: G5000, G5000B, G5000L, G18000, G18000B, G18500, G18500B, G2200, G2400 |
+| Màu áo | Có | Một hoặc nhiều tên màu có trong bảng của kiểu áo đó |
 | Mặt in | Không | front (mặc định) / back |
 | Kiểu in | Không | DTG / DTF |
 | Tone designer khai | Không | light / dark / all |
@@ -128,7 +128,7 @@ Màn hình in nhãn, lý do, số đo và đường dẫn ảnh xem trước. Ca
 | Đánh giá của người thử | Không | Hợp / Cân nhắc / Không hợp và lý do ngắn; chỉ để đối chiếu, không đưa vào agent |
 
 ### Tool tự điền
-Mã hex (từ [bảng hex](data/yeu-cau-bang-mau-hex.md)), mã design và mã lượt thử, checksum file.
+Mã hex (từ [bảng màu chuẩn](data/nguon-du-lieu.md#bảng-màu-chuẩn)), mã design và mã lượt thử, checksum file.
 
 ## API chạy thử trên máy (09/12/2026)
 Cùng luồng với lệnh nhập tay (`agents/color_classifier/workflow.py`), nhận request qua HTTP. Chỉ nghe `127.0.0.1`, xử lý đồng bộ, không đăng nhập, không ghi database: để test, chưa phải tích hợp hệ thống (P10).
@@ -136,17 +136,17 @@ Cùng luồng với lệnh nhập tay (`agents/color_classifier/workflow.py`), n
 ```bash
 .venv/bin/python -m app.api.main            # mở http://127.0.0.1:8000/docs để thử trên trình duyệt
 curl -X POST http://127.0.0.1:8000/v1/checks/upload -F "file=@design.png;type=image/png" \
-     -F "product_style=Comfort Colors Tee" -F colors=BLACK -F colors=WHITE      # thêm -F use_gpt=true để gửi ca khó tới GPT
+     -F "product_style=G18500" -F colors=BLACK -F colors=WHITE      # thêm -F use_gpt=true để gửi ca khó tới GPT
 ```
 
 | Đường dẫn | Nhận | Trả |
 |---|---|---|
 | `GET /health` | — | bản luật, bản lời dặn GPT, bản số đo |
-| `GET /v1/styles` | — | loại áo và các màu kiểm tra được |
-| `POST /v1/checks` | JSON `design_url` (https, máy chủ ảnh của team), `product_style`, `colors` (1–20), `use_gpt` (mặc định false) | mỗi màu: `status`, `label`, `score`, `reason_codes`, `reasons`, `decision_source`, `metrics` (ΔE, % chìm, % lộ ra áo, nền đặc), `gpt` (bản lời dặn, thời gian chờ) |
+| `GET /v1/styles` | — | mã kiểu áo và các màu kiểm tra được (toàn bộ bảng màu chuẩn) |
+| `POST /v1/checks` | JSON `design_url` (https, máy chủ ảnh của team), `product_style` (mã kiểu áo), `colors` (1–20), `use_gpt` (mặc định false) | mỗi màu: `status`, `label`, `score`, `reason_codes`, `reasons`, `decision_source`, `metrics` (ΔE, % chìm, % lộ ra áo, nền đặc), `gpt` (bản lời dặn, thời gian chờ) |
 | `POST /v1/checks/upload` | form: `file` (PNG ≤ 40 MB), `product_style`, `colors` (lặp lại), `use_gpt` | như trên |
 
-Lỗi: 400 request sai (link lạ, loại áo / màu không có, file không phải PNG), 422 thiếu trường, 502 tải design lỗi, 503 muốn gọi GPT mà máy chưa có Codex. Kết quả và câu lỗi không chứa link design. Mỗi request ghi nối vào `data/evaluation/manual/runs.jsonl` với mã lượt `<thời điểm>-api-<design>`.
+Lỗi: 400 request sai (link lạ, kiểu áo / màu không có trong bảng chuẩn, file không phải PNG), 422 thiếu trường, 502 tải design lỗi, 503 muốn gọi GPT mà máy chưa có Codex. Kết quả và câu lỗi không chứa link design. Mỗi request ghi nối vào `data/evaluation/manual/runs.jsonl` với mã lượt `<thời điểm>-api-<design>`.
 
 **Nguồn của thiết kế API.** Trường kết quả theo `ClassificationResult` ([hợp đồng dữ liệu](02-data-contracts.md)) và mục 2 [yêu cầu gốc](requirements/quy-trinh-agent-phan-loai-design.md); dùng FastAPI theo [kiến trúc](01-architecture.md). Phần còn lại người triển khai tự đặt để test, **chưa ai duyệt**:
 - Tên đường dẫn (`/health`, `/v1/styles`, `/v1/checks`, `/v1/checks/upload`), trường request (`design_url`, `product_style`, `colors`, `use_gpt`), cách tải file lên và mã lỗi.

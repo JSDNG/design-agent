@@ -47,8 +47,9 @@ class NotesTest(unittest.TestCase):
 class BuildTest(unittest.TestCase):
     def build(self, rows, sleeves=(), label="khong_hop"):
         rated = [{**pair("a"), "reason": "Chữ chìm"}]
-        return rejects.build(rated, {"s1": "u1"}, rows, str.upper, {("Hoodie", "BLACK")}, {"BLACK": ["#000000"]},
-                             {"BLACK": "dark"}, set(sleeves), label)
+        return rejects.build(rated, {"s1": "u1"}, rows, str.upper, {("Hoodie", "BLACK")},
+                             lambda style, color: {"BLACK": ["#000000"]}.get(color, []),
+                             lambda style, color: {"BLACK": "dark"}.get(color, ""), set(sleeves), label)
 
     def test_consider_list_has_its_own_id_and_reason_column(self):
         (row,) = self.build([], label="can_nhac")

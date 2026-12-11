@@ -100,9 +100,12 @@ def load_pairs(folder):
 
 
 def render_page(pairs, batch):
-    shown = [{"id": p["pair_id"], "style": p["product_style"], "color": p["color_name"]} for p in pairs]
+    shown = [{"id": p["pair_id"], "style": p["product_style"], "color": p["color_name"]}
+             | ({"hint": p["hint"]} if p.get("hint") else {}) for p in pairs]
     name = "rating_pairs.csv" if batch == 1 else f"rating_pairs_{batch}.csv"
-    page = TEMPLATE.read_text(encoding="utf-8").replace("__FILE__", name)
+    # Mỗi đợt một chỗ lưu riêng trong trình duyệt, để trang chấm lại cùng mã cặp không hiện sẵn câu trả lời cũ.
+    store = "rating-pairs" if batch == 1 else f"rating-pairs-{batch}"
+    page = TEMPLATE.read_text(encoding="utf-8").replace("__FILE__", name).replace("__STORE__", store)
     return page.replace("__DATA__", json.dumps(shown, ensure_ascii=False))
 
 
@@ -145,12 +148,10 @@ def main():
         answers |= parse_answers((batch_folder(batch) / "answers.csv").read_text(encoding="utf-8"))
 
     samples = [json.loads(line) for line in SAMPLES.read_text(encoding="utf-8").splitlines()]
-    references = hex_table.load()
-    # Màu nhiều hex: dùng hex đại diện (gần các hex còn lại nhất).
-    shirt = {name: garment_hex.representative(values) for name, values in references.items() if values}
     scope = popular_scope.load_scope()
-    jobs = [(sample, [(color, shirt[color]) for style, color in sorted(scope)
-                      if style == sample["product_style"] and color != sample["color_name"]])
+    jobs = [(sample, [(color, garment_hex.representative(hex_table.hexes(style, color))) for style, color in sorted(scope)
+                      if style == sample["product_style"] and color != sample["color_name"]
+                      and hex_table.hexes(style, color)])
             for sample in samples]
 
     with ProcessPoolExecutor() as pool:

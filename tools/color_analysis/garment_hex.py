@@ -9,6 +9,11 @@ def _lab(value):
     return rgb2lab(rgb.reshape(1, 1, 3))[0, 0]
 
 
+def lightness(value):
+    """Độ sáng L* (0–100) của mã hex."""
+    return float(_lab(value)[0])
+
+
 def delta_e(first, second):
     return float(deltaE_ciede2000(_lab(first), _lab(second)))
 

@@ -4,7 +4,7 @@ Chạy từ gốc repo:
     python -m tools.release --write        # cập nhật phần tự sinh của releases/agent-v0.1.json (giữ phần ghi tay)
     python -m tools.release --verify       # repo còn khớp bản phát hành không (mã băm từng file, phiên bản luật / lời dặn)
     python -m tools.release --regression   # chạy lại code trên bộ trace, so với lượt code của vòng chấm (cần data/ trên máy)
-    python -m tools.release --export       # kiểm khớp rồi xuất dist/design-color-agent-v<phiên bản>.zip
+    python -m tools.release --export       # kiểm khớp, mọi hãng bảng màu chuẩn đã da_training, rồi xuất zip
 """
 
 import argparse
@@ -16,12 +16,14 @@ import sys
 import zipfile
 from pathlib import Path
 
+from training.datasets import standard_colors
+
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "releases/agent-v0.1.json"
 DIST = ROOT / "dist"
 REFERENCES_DIR = ROOT / "agents/color_classifier/references"
 # Tài liệu của agent, sinh từ đúng dữ liệu code đang dùng (tools/agent_references.py).
-REFERENCE_FILES = ("luat.md", "dau-vao-dau-ra.md", "mau-ban-chay-theo-loai-ao.md", "bang-mau-hex.md", "kiem-chung.md")
+REFERENCE_FILES = ("luat.md", "dau-vao-dau-ra.md", "bang-mau-hex.md", "kiem-chung.md")
 
 # quyet_dinh: đổi là kết quả có thể đổi, phải lên phiên bản mới. chay: lớp gọi agent. moi_truong: thư viện.
 FILES = [
@@ -39,12 +41,9 @@ FILES = [
     ("tools/image_analysis/__init__.py", "quyet_dinh"),
     ("tools/image_analysis/load_design.py", "quyet_dinh"),
     ("training/backtracking/rating_pairs.py", "quyet_dinh"),
-    ("docs/data/yeu-cau-bang-mau-hex.md", "quyet_dinh"),
-    ("docs/data/mau-ban-chay-theo-loai-ao.md", "quyet_dinh"),
     ("agents/color_classifier/SKILL.md", "huong_dan"),
     ("agents/color_classifier/references/luat.md", "huong_dan"),
     ("agents/color_classifier/references/dau-vao-dau-ra.md", "huong_dan"),
-    ("agents/color_classifier/references/mau-ban-chay-theo-loai-ao.md", "huong_dan"),
     ("agents/color_classifier/references/bang-mau-hex.md", "huong_dan"),
     ("agents/color_classifier/references/kiem-chung.md", "huong_dan"),
     ("app/api/main.py", "chay"),
@@ -57,12 +56,17 @@ FILES = [
     ("training/datasets/build_case_list.py", "chay"),
     ("training/datasets/build_hop_samples.py", "chay"),
     ("training/datasets/build_popular_colors.py", "chay"),
+    ("training/datasets/color_names.py", "chay"),
     ("training/datasets/design_store.py", "chay"),
     ("training/datasets/hex_table.py", "chay"),
     ("training/datasets/popular_scope.py", "chay"),
+    ("training/datasets/standard_colors.py", "chay"),
     ("pyproject.toml", "moi_truong"),
     ("uv.lock", "moi_truong"),
 ]
+# Bảng màu chuẩn của từng hãng: lấy theo sổ trạng thái, thêm hãng không phải sửa ở đây.
+FILES += [(source.snapshot.relative_to(ROOT).as_posix(), "quyet_dinh") for source in standard_colors.sources()]
+FILES += [(standard_colors.STATUS_PATH.relative_to(ROOT).as_posix(), "chay")]
 # Trường so khi kiểm hồi quy: quyết định của code cho từng ca.
 DECISION_FIELDS = ("status", "label", "score", "reason_codes", "decision_source")
 
@@ -115,10 +119,8 @@ def reference_docs(manifest, versions):
     from agents.color_classifier import contract, decision
     from app.schemas.checks import MAX_COLORS
     from tools import agent_references
-    from training.datasets import hex_table, popular_scope
-
     return agent_references.render_all(decision.load_rules(), contract, MAX_COLORS, versions["prompt_version"],
-                                       popular_scope.load_scope(), hex_table.load(), hex_table.load_tones(),
+                                       standard_colors.read_rows(),
                                        manifest["evaluation"], versions)
 
 
@@ -176,11 +178,12 @@ def run_regression(manifest):
     from training.datasets import hex_table
 
     baseline_id = manifest["evaluation"]["code_run_id"]
-    baseline = [row["result"] for row in run_tool_a.read_jsonl(run_tool_a.RUNS) if row["run_id"] == baseline_id]
+    trace = run_tool_a.TRACES[manifest["evaluation"]["dataset_version"]]
+    baseline = [row["result"] for row in run_tool_a.read_jsonl(trace / "runs.jsonl") if row["run_id"] == baseline_id]
     if not baseline:
-        raise SystemExit(f"Không thấy lượt {baseline_id} trong {run_tool_a.RUNS}")
-    cases = run_tool_a.read_jsonl(run_tool_a.TRACE / "cases.jsonl")
-    fresh = [result for result, _ in run_tool_a.run(cases, hex_table.load(), decision.load_rules())]
+        raise SystemExit(f"Không thấy lượt {baseline_id} trong {trace / 'runs.jsonl'}")
+    cases = run_tool_a.read_jsonl(trace / "cases.jsonl")
+    fresh = [result for result, _ in run_tool_a.run(cases, hex_table.hexes, decision.load_rules())]
     return len(baseline), regression_diff(baseline, fresh)
 
 
@@ -219,6 +222,11 @@ def main():
     if args.verify:
         print(f"Khớp bản phát hành v{manifest['version']} ({len(manifest['files'])} file)")
         return
+    pending = standard_colors.untrained()
+    if pending:
+        print("Chưa xuất được: bảng màu chuẩn chưa training xong (xem docs/data/bang-mau-chuan/trang-thai.json): "
+              + ", ".join(pending))
+        sys.exit(1)
     out = export(manifest, ROOT, DIST)
     print(f"Đã xuất {out.relative_to(ROOT)} ({out.stat().st_size // 1024} KB)")
 

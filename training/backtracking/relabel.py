@@ -157,7 +157,6 @@ def more():
     with ThreadPoolExecutor(4) as pool:
         done = list(pool.map(hop.download, [Link(d["url"]) for d in designs]))
 
-    shirt = {name: garment_hex.representative(values) for name, values in hex_table.load().items() if values}
     scope = popular_scope.load_scope()
     jobs, sold = [], []
     for design, (link, sha, _) in zip(designs, done, strict=True):
@@ -165,6 +164,7 @@ def more():
             continue
         design_store.record(sha, link.url)
         style = design["product_style"]
+        shirt = {name: garment_hex.representative(values) for name, values in hex_table.load(style).items()}
         sample = {"design_id": sha[:16], "product_style": style, "files": [{"local_path": f"data/designs/{sha}.png"}]}
         jobs.append((sample, [(color, shirt[color]) for group, color in sorted(scope)
                               if group == style and color in shirt and color not in design["sold"]]))

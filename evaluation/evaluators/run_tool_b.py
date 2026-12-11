@@ -6,7 +6,7 @@ Chạy từ gốc repo (sau run_tool_a):
 Chạy lại sẽ bỏ qua ca đã chấm xong với cùng bản lời dặn (vision.PROMPT_VERSION); mỗi bản ghi results-<bản>.jsonl riêng.
 Ảnh gửi đi là ảnh phẳng, chưa phải mockup.
 Kết quả chấm theo định dạng cũ (trước hợp đồng dữ liệu) nằm ở results-v0.jsonl, không đọc lại.
-Mỗi ca GPT chấm được nối thêm vào trace_v0/runs.jsonl ngay sau khi chấm (kể cả ca lỗi).
+Mỗi ca GPT chấm được nối thêm vào <bộ trace đang dùng>/runs.jsonl ngay sau khi chấm (kể cả ca lỗi).
 """
 
 import argparse

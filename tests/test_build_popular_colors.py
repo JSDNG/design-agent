@@ -46,5 +46,13 @@ class SummarizeTest(unittest.TestCase):
         self.assertEqual(list(summary.listed), ["Gildan 5000 tee"])
 
 
+class HexCellTest(unittest.TestCase):
+    def test_standard_hex_shows_value_and_style_codes(self):
+        self.assertEqual(builder.hex_cells({"BLACK": ["#25282a"]}, "BLACK", ["G5000B", "G18500B"]),
+                         ("#25282a", "G5000B, G18500B"))
+
+    def test_colour_missing_from_the_standard_says_so(self):
+        self.assertEqual(builder.hex_cells({}, "PEPPER", []), ("chưa có", "—"))
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,6 @@
 # P00-T03 — Gom ca "Hợp" (chưa nghiệm thu)
 
-Bộ `hop-v3`: `data/processed/historical_samples.jsonl`, `manifest.json`, file in ở `data/designs/` (không commit). Nguồn: [Nguồn dữ liệu](../data/nguon-du-lieu.md). Hex: [bảng hex xưởng](../data/yeu-cau-bang-mau-hex.md), dùng tạm.
+Bộ `hop-v3`: `data/processed/historical_samples.jsonl`, `manifest.json`, file in ở `data/designs/` (không commit). Nguồn: [Nguồn dữ liệu](../data/nguon-du-lieu.md). Hex: bảng hex lúc đo, nay đã thay bằng [bảng màu chuẩn](../data/nguon-du-lieu.md#bảng-màu-chuẩn).
 
 Lệnh: `python training/datasets/build_hop_samples.py`
 

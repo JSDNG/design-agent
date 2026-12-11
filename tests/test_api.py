@@ -61,7 +61,7 @@ class ApiTest(unittest.TestCase):
             return {"label": "can_nhac", "score": 5, "reason_codes": ["chim_vien_manh"], "reasons": ["Viền chìm"]}
 
         self.service = checks.CheckService(
-            scope=SCOPE, references=REFERENCES, ask=ask, download=download, gpt_available=lambda: True,
+            scope=SCOPE, references=lambda style: REFERENCES, ask=ask, download=download, gpt_available=lambda: True,
             out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision)
         main.app.dependency_overrides[main.get_service] = lambda: self.service
         self.client = TestClient(main.app)
@@ -76,7 +76,7 @@ class ApiTest(unittest.TestCase):
 
     def test_health_reports_rule_and_prompt_versions(self):
         body = self.client.get("/health").json()
-        self.assertEqual((body["status"], body["rule_version"], body["prompt_version"]), ("ok", "v4.1", "p4"))
+        self.assertEqual((body["status"], body["rule_version"], body["prompt_version"]), ("ok", "v4.1", "p6"))
 
     def test_styles_list_the_colours_that_can_be_checked(self):
         body = self.client.get("/v1/styles").json()
@@ -107,7 +107,7 @@ class ApiTest(unittest.TestCase):
         black, sand = body["colors"]
         self.assertEqual(self.sent, [f"{body['design_id']}-SAND.png"])
         self.assertEqual((sand["label"], sand["decision_source"], sand["gpt"]["prompt_version"]),
-                         ("can_nhac", "gpt_vision", "p4"))
+                         ("can_nhac", "gpt_vision", "p6"))
         self.assertIsNone(black["gpt"])
 
     def test_gpt_requested_but_not_installed_is_service_unavailable(self):

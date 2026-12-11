@@ -32,6 +32,26 @@ class ExposedShareTest(unittest.TestCase):
                        [BLACK] * 5])
         self.assertEqual(exposed.exposed_share(rgba, "#ffffff", 10), 0.0)
 
+    def test_open_border_decides_how_much_contact_with_the_shirt_counts(self):
+        # Mảng trắng 4 điểm, biên 10 cạnh. Mảng trên nét đen: 6 cạnh giáp nền áo, 4 giáp nét đen → lộ (≥ nửa).
+        rgba = canvas([[CLEAR] * 6,
+                       [CLEAR, WHITE, WHITE, WHITE, WHITE, CLEAR],
+                       [CLEAR, BLACK, BLACK, BLACK, BLACK, CLEAR],
+                       [CLEAR] * 6])
+        self.assertEqual(exposed.exposed_share(rgba, "#ffffff", 10), 0.5)
+        # Mảng gần như nằm trong nét đen: 2/10 cạnh giáp nền áo. Không lộ theo mặc định; ngưỡng 0,15 (mảng
+        # "chạm áo" của luật v4.2) thì tính.
+        mostly_inside = canvas([[BLACK] * 4 + [CLEAR] * 2,
+                                [BLACK, WHITE, WHITE, WHITE, WHITE, CLEAR],
+                                [BLACK] * 6])
+        self.assertEqual(exposed.exposed_share(mostly_inside, "#ffffff", 10), 0.0)
+        self.assertEqual(exposed.exposed_share(mostly_inside, "#ffffff", 10, open_border=0.15), round(4 / 15, 4))
+        self.assertEqual(exposed.exposed_share(mostly_inside, "#ffffff", 10, open_border=0.25), 0.0)
+
+    def test_open_border_out_of_range_is_rejected(self):
+        with self.assertRaises(ValueError):
+            exposed.exposed_share(canvas([[WHITE]]), "#ffffff", 10, open_border=0)
+
     def test_threshold_decides_what_counts_as_lost(self):
         cream = (250, 240, 225, 255)
         rgba = canvas([[CLEAR, cream, CLEAR]])
@@ -48,6 +68,24 @@ class ExposedShareTest(unittest.TestCase):
                        [BLACK] * 5])
         self.assertEqual(exposed.submerged_share(rgba, "#ffffff", 10), 0.2)
         self.assertEqual(exposed.submerged_share(rgba, "#808080", 10), 0.0)
+
+    def test_lightness_ignores_hue_difference(self):
+        # Be (#c3b383, L* ≈ 73) trên hồng nhạt (#e4c6d4, L* ≈ 83): khác màu nhiều (ΔE ≈ 29) nhưng gần cùng độ sáng.
+        beige = (0xc3, 0xb3, 0x83, 255)
+        rgba = canvas([[CLEAR, beige, CLEAR]])
+        self.assertEqual(exposed.submerged_share(rgba, "#e4c6d4", 20), 0.0)
+        self.assertEqual(exposed.submerged_share(rgba, "#e4c6d4", 15, measure="lightness"), 1.0)
+        self.assertEqual(exposed.exposed_share(rgba, "#e4c6d4", 15, measure="lightness"), 1.0)
+
+    def test_lightness_map_is_the_absolute_lightness_gap(self):
+        rgba = canvas([[WHITE, BLACK]])
+        gap = exposed.lightness_map(rgba, "#ffffff")
+        self.assertAlmostEqual(float(gap[0, 0]), 0.0, places=3)
+        self.assertAlmostEqual(float(gap[0, 1]), 100.0, places=1)
+
+    def test_unknown_measure_is_rejected(self):
+        with self.assertRaises(ValueError):
+            exposed.submerged_share(canvas([[WHITE]]), "#ffffff", 10, measure="hue")
 
     def test_empty_design_is_rejected(self):
         with self.assertRaises(ValueError):

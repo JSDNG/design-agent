@@ -12,7 +12,7 @@ from PIL import Image, UnidentifiedImageError
 from agents.color_classifier import workflow
 from providers import codex
 from training.datasets import build_hop_samples as hop
-from training.datasets import design_store, hex_table, popular_scope
+from training.datasets import design_store, hex_table
 
 # File design hiện lớn nhất khoảng 11 MB; giới hạn để một request không làm đầy ổ đĩa.
 MAX_UPLOAD_BYTES = 40 * 1024 * 1024
@@ -33,7 +33,7 @@ class GptUnavailable(RuntimeError):
 @dataclass(frozen=True)
 class CheckService:
     scope: set
-    references: dict
+    references: Callable[[str], dict]  # loại áo → {màu: [hex]}
     ask: Callable
     download: Callable[[str], Path]
     gpt_available: Callable[[], bool]
@@ -78,17 +78,17 @@ class CheckService:
         if use_gpt and not self.gpt_available():
             raise GptUnavailable("Máy chạy API chưa cài Codex CLI nên chưa gọi được GPT")
         try:
-            result = self.measure(design, style, colors, self.scope, self.references)
+            result = self.measure(design, style, colors, self.scope, self.references(style))
         except ValueError as error:
             raise InputError(str(error)) from error
         if use_gpt:
-            images = workflow.previews(design, result, self.references, self.out_dir)
+            images = workflow.previews(design, result, self.references(style), self.out_dir)
             workflow.add_vision(result, images, self.ask)
         result["input"] = {"source": source, "use_gpt": use_gpt}
         return workflow.record_run(result, Path(self.out_dir) / "runs.jsonl", channel="api")
 
 
 def default_service():
-    """Dịch vụ dùng dữ liệu thật: bảng màu bán chạy, bảng hex, GPT qua Codex."""
-    return CheckService(scope=popular_scope.load_scope(), references=hex_table.load(), ask=codex.ask,
+    """Dịch vụ dùng dữ liệu thật: bảng màu chuẩn (mọi kiểu áo × màu), GPT qua Codex."""
+    return CheckService(scope=hex_table.scope(), references=hex_table.load, ask=codex.ask,
                         download=design_store.from_url, gpt_available=lambda: shutil.which("codex") is not None)

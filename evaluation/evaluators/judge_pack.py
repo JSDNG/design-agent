@@ -2,7 +2,7 @@
 
 Chạy từ gốc repo, sau run_tool_a và run_tool_b:
     python -m evaluation.evaluators.judge_pack --round V1.2
-Ghi data/evaluation/trace_v0/judge/<dataset>-<rule>-<lời dặn GPT>/ gồm HUONG-DAN.md, cases.jsonl, summary.json, images/.
+Ghi <bộ trace đang dùng>/judge/<dataset>-<rule>-<lời dặn GPT>/ gồm HUONG-DAN.md, cases.jsonl, summary.json, images/.
 Phiên chấm chỉ được đọc thư mục này. Kết quả chấm ghi vào ket-qua.md và ca-sai.csv cùng thư mục.
 """
 
