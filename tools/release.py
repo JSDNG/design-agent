@@ -178,10 +178,11 @@ def run_regression(manifest):
     from training.datasets import hex_table
 
     baseline_id = manifest["evaluation"]["code_run_id"]
-    baseline = [row["result"] for row in run_tool_a.read_jsonl(run_tool_a.RUNS) if row["run_id"] == baseline_id]
+    trace = run_tool_a.TRACES[manifest["evaluation"]["dataset_version"]]
+    baseline = [row["result"] for row in run_tool_a.read_jsonl(trace / "runs.jsonl") if row["run_id"] == baseline_id]
     if not baseline:
-        raise SystemExit(f"Không thấy lượt {baseline_id} trong {run_tool_a.RUNS}")
-    cases = run_tool_a.read_jsonl(run_tool_a.TRACE / "cases.jsonl")
+        raise SystemExit(f"Không thấy lượt {baseline_id} trong {trace / 'runs.jsonl'}")
+    cases = run_tool_a.read_jsonl(trace / "cases.jsonl")
     fresh = [result for result, _ in run_tool_a.run(cases, hex_table.hexes, decision.load_rules())]
     return len(baseline), regression_diff(baseline, fresh)
 

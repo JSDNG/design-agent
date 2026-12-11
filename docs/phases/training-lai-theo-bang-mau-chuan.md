@@ -1,6 +1,6 @@
 # Training lại theo bảng màu chuẩn
 
-> Trạng thái: B0–B1 xong (11/12/2026), B2–B6 chưa làm | Nhánh: `feat/agent-v0.1` (training lại từ v0.1 lên v0.2 trên cùng nhánh) | Phụ thuộc: luật v4.1, lời dặn p4 | Ra bản agent v0.2.0 | Bảng chuẩn chờ Tan duyệt
+> Trạng thái: B0–B2 xong (11/12/2026), B3 đã chạy tool A, chờ quyết ca 024; B2b, B4–B6 chưa làm | Gildan: `dang_training` | Nhánh: `feat/agent-v0.1` (training lại từ v0.1 lên v0.2 trên cùng nhánh) | Phụ thuộc: luật v4.1, lời dặn p4 | Ra bản agent v0.2.0 | Bảng chuẩn chờ Tan duyệt
 
 ## 1. Mục tiêu v0.2
 
@@ -41,9 +41,9 @@ Luật v4.1, lời dặn p4 và kết quả chấm mù (TB 9,2) làm trên hex c
 |---|---|---|---|
 | **B0** ✅ | Thư mục bảng chuẩn theo hãng (thả file FlashPOD vào `data/bang-mau-chuan/`, quét, sổ trạng thái), bảng bán chạy dò theo bảng chuẩn, cập nhật docs | `docs/data/bang-mau-chuan/`, `scan_standard_colors.py`, `standard_colors.py` | T0 |
 | **B1** ✅ | Tra hex theo kiểu áo × màu chỉ từ bảng chuẩn; tone tính từ hex; bỏ bảng hex cũ; **phạm vi agent = toàn bảng chuẩn, nhận mã kiểu áo**; tài liệu agent chép đủ bảng chuẩn | `hex_table.py`, API, lệnh nhập tay, tool A, script dựng dữ liệu, `references/bang-mau-hex.md`; 242 test qua | T0 |
-| **B2** | Dựng lại dữ liệu bằng hex chuẩn, giữ nguyên nhãn; bỏ ca Comfort Colors | `ca_hop.csv`, `ca_khong_hop.csv`, `ca_can_nhac.csv`; bộ trace **`trace-v0.3`** (84 cặp cũ) | T0–T1 |
+| **B2** ✅ | Dựng lại dữ liệu bằng hex chuẩn, giữ nguyên nhãn; bỏ ca Comfort Colors | `ca_hop.csv`, `ca_khong_hop.csv`, `ca_can_nhac.csv` (nhãn không đổi, chỉ đổi hex và tone); bộ trace **`trace-v0.3`** (84 ca: 68 Hợp, 12 Không hợp, 4 Cân nhắc), dựng bằng `training/backtracking/trace_rehex.py` | T0–T1 |
 | **B2b** | Ca kiểm chứng cho màu chưa có nhãn: chọn 20–30 cặp design × màu ở màu rất sáng (vd. DAISY, SAFETY GREEN), rất tối, tầm trung (vd. GRAVEL, ANTIQUE IRISH GREEN) và G5000L; người và Fable chấm trên trang chấm | Thêm vào `trace-v0.3` | T1 |
-| **B3** | Chạy tool A trên `trace-v0.3`; xem ca 024 và các ca đổi quyết định; sửa luật nếu cần | Báo cáo `p05`, luật v4.2 nếu sửa | T3–T4 |
+| **B3** ◐ | Chạy tool A trên `trace-v0.3`; xem ca 024 và các ca đổi quyết định; sửa luật nếu cần | Tool A (lượt `20261211T031358Z-tool_a-v4.1`): code quyết 55, khớp 53, ca khó 29; lệch 005 (NAVY, Cân nhắc → Hợp) và **024 (lỗi nặng)**. Báo cáo `p05`. Chờ quyết hướng sửa luật | T3–T4 |
 | **B4** | Chạy tool B (GPT, lời dặn p4) cho ca khó mới | Báo cáo `p06` | T4 |
 | **B5** | Chấm mù phiên riêng, tối đa 3 vòng. Đạt khi TB ≥ 9, bảo mật ≥ 8, không lỗi nặng | Báo cáo `p07` | T5 |
 | **B6** | `--set Gildan da_training`; đóng gói agent v0.2.0, file phiên bản mới, kiểm hồi quy | `releases/agent-v0.2.json`, bản xuất zip | T7 |

@@ -1,8 +1,8 @@
 """Chạy tool A trên bộ trace rồi mới đối chiếu nhãn.
 
 Chạy từ gốc repo: python -m evaluation.evaluators.run_tool_a [--rules configs/rules-v0.json]   (mặc định luật v2)
-Tool chỉ đọc cases.jsonl (không có nhãn). Kết quả: data/evaluation/trace_v0/tool_a/ và docs/reports/p05-tool-a-trace.md.
-tool_a/results.jsonl là lần chạy mới nhất; mọi lần chạy được nối thêm vào trace_v0/runs.jsonl.
+Tool chỉ đọc cases.jsonl (không có nhãn) của bộ trace đang dùng (CURRENT). Kết quả: <bộ trace>/tool_a/ và
+docs/reports/p05-tool-a-trace.md. tool_a/results.jsonl là lần chạy mới nhất; mọi lần chạy nối vào <bộ trace>/runs.jsonl.
 """
 
 import argparse
@@ -19,7 +19,10 @@ from training.backtracking import rating_pairs
 from training.datasets import design_store, hex_table
 
 ROOT = Path(__file__).resolve().parents[2]
-TRACE = ROOT / "data/evaluation/trace_v0"
+# Thư mục của từng bộ trace. Bản đã khoá không sửa; bản mới tạo thư mục mới (training/backtracking/trace_rehex.py).
+TRACES = {"trace-v0.2": ROOT / "data/evaluation/trace_v0", "trace-v0.3": ROOT / "data/evaluation/trace_v0.3"}
+CURRENT = "trace-v0.3"
+TRACE = TRACES[CURRENT]
 OUT = TRACE / "tool_a"
 RUNS = TRACE / "runs.jsonl"
 REPORT = ROOT / "docs/reports/p05-tool-a-trace.md"
