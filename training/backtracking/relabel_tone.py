@@ -112,7 +112,7 @@ def page():
     if (FOLDER / "pairs.jsonl").exists():
         raise SystemExit(f"Đã có {FOLDER}; không tạo lại để câu trả lời không lệch cặp.")
     chosen = select(rule_v4_2.load_cases(apply_overrides=False))
-    pairs = _build(FOLDER, chosen, "rl", "cham_lai_v4_2")
+    pairs = build_page(FOLDER, chosen, "rl", "cham_lai_v4_2")
     labels = {}
     for c in chosen:
         labels[c["label"]] = labels.get(c["label"], 0) + 1
@@ -146,7 +146,7 @@ def round2():
     print(f"cặp lệch {len(again)} → {ROUND2 / 'index.html'}")
 
 
-def _build(folder, chosen, prefix, batch, hint_of=None):
+def build_page(folder, chosen, prefix, batch, hint_of=None):
     """Dựng trang chấm cho các ca đã chọn (thứ tự trộn cố định), trả về danh sách cặp."""
     chosen = sorted(chosen, key=lambda c: hashlib.sha256(f"{batch}|{c['case_id']}".encode()).hexdigest())
     pairs = [{"pair_id": f"{prefix}-{n:03d}", "case_id": c["case_id"], "design_id": c["design"][:16],
@@ -169,7 +169,7 @@ def can_nhac():
     if (CAN_NHAC / "pairs.jsonl").exists():
         raise SystemExit(f"Đã có {CAN_NHAC}; không tạo lại để câu trả lời không lệch cặp.")
     notes = earlier_notes()
-    pairs = _build(CAN_NHAC, can_nhac_to_review(rule_v4_2.load_cases()), "cn", "cham_lai_v4_2_can_nhac",
+    pairs = build_page(CAN_NHAC, can_nhac_to_review(rule_v4_2.load_cases()), "cn", "cham_lai_v4_2_can_nhac",
                    lambda pair: hint(*notes[pair["design_id"], pair["color_name"].upper()], when="Lần trước")
                    if (pair["design_id"], pair["color_name"].upper()) in notes else "")
     print(f"ca Cân nhắc {len(pairs)} → {CAN_NHAC / 'index.html'}")
