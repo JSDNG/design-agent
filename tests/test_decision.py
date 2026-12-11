@@ -136,8 +136,8 @@ def hex_measures(s10, s20, s30, e20, e30, exposed=0.0):
 
 
 class DecisionV4Test(unittest.TestCase):
-    def test_default_rules_are_v4_1(self):
-        self.assertEqual(decision.load_rules()["version"], "v4.1")
+    def test_v4_1_rules_still_load_by_version(self):
+        self.assertEqual(decision.rules_for("v4.1")["version"], "v4.1")
 
     def test_v4_1_sends_an_enclosed_fill_that_matches_the_shirt_exactly_to_vision(self):
         case = decision.identity("s41", "d", "sha", "Hoodie", "WHITE")

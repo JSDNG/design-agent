@@ -1,6 +1,6 @@
 """Tool A: áp luật trong configs/rules-*.json lên số đo. Chỉ tính toán, không ghi gì.
 
-Mặc định luật v4.1 (training/rules/luat-v4-1.md); v0, v2, v3, v4, v4.2 vẫn chạy được để so sánh.
+Mặc định luật v4.2 (từ agent v0.2, training/rules/luat-v4-2.md); v0, v2, v3, v4, v4.1 vẫn chạy được để so sánh.
 Luật v4.2 (training/rules/luat-v4-2.md) thêm dòng 1c theo độ sáng (reject_lightness), số đo độ sáng ở hai dòng rõ Hợp
 và mảng chìm "chạm áo" (touching) ở dòng 2b; dòng 2a ghi dạng {"submerged_max", "lightness_exposed_max"}.
 Luật là các dòng xét từ trên xuống; một dòng chỉ đúng khi đúng với mọi mã hex của màu áo (decide).
@@ -17,7 +17,7 @@ from agents.color_classifier import contract
 from tools.contrast_analysis import exposed, metrics
 
 RULES_DIR = Path(__file__).resolve().parents[2] / "configs"
-RULES_PATH = RULES_DIR / "rules-v4.1.json"
+RULES_PATH = RULES_DIR / "rules-v4.2.json"
 # Ngưỡng vùng chìm của luật 2; số đo "submerged" phải có mốc này.
 SUBMERGED_KEY = "20"
 # Luật v0 (mặc định khi file luật không ghi kind) xét độ sáng; luật v2 xét mảng chìm lộ ra nền áo.

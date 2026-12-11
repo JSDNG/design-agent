@@ -13,8 +13,7 @@ import json
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
-from PIL import Image
-
+from agents.color_classifier import preview
 from tools.color_analysis import garment_hex
 from tools.contrast_analysis import metrics
 from tools.image_analysis import load_design
@@ -34,8 +33,6 @@ QUOTA = {"high": 40, "mid": 24, "low": 16}
 # Đợt sau: cặp mới cộng cặp cũ chấm lại để đo độ ổn định.
 NEXT_QUOTA = {"high": 30, "mid": 22, "low": 12}
 REPEATS = 16
-IMAGE_SIDE = 640
-MARGIN = 40
 
 
 def bin_of(candidate):
@@ -126,11 +123,7 @@ def measure_design(job):
 def render_image(pair, folder):
     """Design đặt trên đúng màu áo dùng để đo."""
     source = design_store.ensure(ROOT / pair["local_path"])
-    design = Image.fromarray(load_design.load_rgba(source, max_side=IMAGE_SIDE - 2 * MARGIN))
-    design = design.crop(design.getchannel("A").getbbox())
-    shirt = Image.new("RGBA", (IMAGE_SIDE, IMAGE_SIDE), pair["color_hex"])
-    shirt.alpha_composite(design, ((IMAGE_SIDE - design.width) // 2, (IMAGE_SIDE - design.height) // 2))
-    shirt.convert("RGB").save(folder / "images" / f"{pair['pair_id']}.png")
+    preview.compose(source, pair["color_hex"], Path(folder) / "images" / f"{pair['pair_id']}.png")
 
 
 def main():
