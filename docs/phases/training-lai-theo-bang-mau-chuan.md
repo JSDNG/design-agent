@@ -1,6 +1,6 @@
 # Training lại theo bảng màu chuẩn
 
-> Trạng thái: B0–B2 xong (11/12/2026), B3 đã chạy tool A, chờ quyết ca 024; B2b, B4–B6 chưa làm | Gildan: `dang_training` | Nhánh: `feat/agent-v0.1` (training lại từ v0.1 lên v0.2 trên cùng nhánh) | Phụ thuộc: luật v4.1, lời dặn p4 | Ra bản agent v0.2.0 | Bảng chuẩn chờ Tan duyệt
+> Trạng thái: B0–B2b xong (11/12/2026), B3 đã chạy tool A, chờ Fable quyết sửa luật sau ca 024; B4–B6 chưa làm | Gildan: `dang_training` | Nhánh: `feat/agent-v0.1` (training lại từ v0.1 lên v0.2 trên cùng nhánh) | Phụ thuộc: luật v4.1, lời dặn p4 | Ra bản agent v0.2.0 | Bảng chuẩn chờ Tan duyệt
 
 ## 1. Mục tiêu v0.2
 
@@ -42,7 +42,7 @@ Luật v4.1, lời dặn p4 và kết quả chấm mù (TB 9,2) làm trên hex c
 | **B0** ✅ | Thư mục bảng chuẩn theo hãng (thả file FlashPOD vào `data/bang-mau-chuan/`, quét, sổ trạng thái), bảng bán chạy dò theo bảng chuẩn, cập nhật docs | `docs/data/bang-mau-chuan/`, `scan_standard_colors.py`, `standard_colors.py` | T0 |
 | **B1** ✅ | Tra hex theo kiểu áo × màu chỉ từ bảng chuẩn; tone tính từ hex; bỏ bảng hex cũ; **phạm vi agent = toàn bảng chuẩn, nhận mã kiểu áo**; tài liệu agent chép đủ bảng chuẩn | `hex_table.py`, API, lệnh nhập tay, tool A, script dựng dữ liệu, `references/bang-mau-hex.md`; 242 test qua | T0 |
 | **B2** ✅ | Dựng lại dữ liệu bằng hex chuẩn, giữ nguyên nhãn; bỏ ca Comfort Colors | `ca_hop.csv`, `ca_khong_hop.csv`, `ca_can_nhac.csv` (nhãn không đổi, chỉ đổi hex và tone); bộ trace **`trace-v0.3`** (84 ca: 68 Hợp, 12 Không hợp, 4 Cân nhắc), dựng bằng `training/backtracking/trace_rehex.py` | T0–T1 |
-| **B2b** ◐ | Ca kiểm chứng cho hex chưa có nhãn. Luật chỉ nhìn hex, nên chọn theo hex: 46/77 hex chuẩn chưa có nhãn, trong đó **18 hex cách mọi hex đã có nhãn từ ΔE 10** (từ TURF GREEN, HEATHER DARK NAVY tới SAFETY GREEN, YELLOW HAZE); hex còn lại gần một hex đã có nhãn (vd. HEATHER DEEP ROYAL cách ROYAL BLUE ΔE 1,1). Mỗi hex 2 design (nhiều phần in gần màu áo / lưng chừng), design ngoài bộ trace: **36 cặp**. Trang chấm đã dựng, chờ người và Fable chấm | `data/evaluation/kiem_chung/v0.2/` (`training/backtracking/verify_set.py page`); chấm xong `verify_set merge` thêm cặp hai bên cùng nhãn vào `trace-v0.3` | T1 |
+| **B2b** ✅ | Ca kiểm chứng cho hex chưa có nhãn. Luật chỉ nhìn hex, nên chọn theo hex: 46/77 hex chuẩn chưa có nhãn, trong đó **18 hex cách mọi hex đã có nhãn từ ΔE 10** (từ TURF GREEN, HEATHER DARK NAVY tới SAFETY GREEN, YELLOW HAZE); hex còn lại gần một hex đã có nhãn (vd. HEATHER DEEP ROYAL cách ROYAL BLUE ΔE 1,1). Mỗi hex 2 design (nhiều phần in gần màu áo / lưng chừng), design ngoài bộ trace: **36 cặp**. Người và Fable chấm 2 vòng; **thêm 25 cặp cùng nhãn vào `trace-v0.3` (109 ca: 76 Hợp, 27 Không hợp, 6 Cân nhắc)**, 11 cặp lệch không đưa vào | `data/evaluation/kiem_chung/v0.2/` (`training/backtracking/verify_set.py page`); chấm xong `verify_set merge` thêm cặp hai bên cùng nhãn vào `trace-v0.3` | T1 |
 | **B3** ◐ | Chạy tool A trên `trace-v0.3`; xem ca 024 và các ca đổi quyết định; sửa luật nếu cần | Tool A (lượt `20261211T031358Z-tool_a-v4.1`): code quyết 55, khớp 53, ca khó 29; lệch 005 (NAVY, Cân nhắc → Hợp) và **024 (lỗi nặng)**. Báo cáo `p05`. So sánh phương án sửa luật: [so-sanh-phuong-an-v4-2.md](../../training/rules/so-sanh-phuong-an-v4-2.md) (hướng B không chặn được 024; A1 chặn được với chi phí nhỏ nhất nhưng lề mỏng). **Chờ Fable quyết** | T3–T4 |
 | **B4** | Chạy tool B (GPT, lời dặn p4) cho ca khó mới | Báo cáo `p06` | T4 |
 | **B5** | Chấm mù phiên riêng, tối đa 3 vòng. Đạt khi TB ≥ 9, bảo mật ≥ 8, không lỗi nặng | Báo cáo `p07` | T5 |
@@ -73,7 +73,9 @@ Vòng 1 (36 cặp): người và Fable cùng nhãn 14 cặp (đã thêm vào `tr
 
 "Phần chính" = chữ chính (tên, khẩu hiệu lớn) và hình chính (logo, nhân vật, hình lớn nhất). Design có hai phần chính, một rõ một chìm (vd. kc-021, kc-029): **Không hợp** (người chốt).
 
-Sau khi chốt: người và Fable chấm lại độc lập 22 cặp ở `data/evaluation/kiem_chung/v0.2/vong-2/` (không hiện nhãn cũ), lưu `answers.csv` và `answers-fable.csv` vào thư mục đó, rồi `verify_set merge`. Bảng so sánh vòng 1 (ảnh, hai nhãn, ghi chú Fable): `data/evaluation/kiem_chung/v0.2/lech/index.html`.
+**Vòng 2** (22 cặp lệch, chấm lại độc lập theo định nghĩa đã chốt): cùng nhãn 11, còn lệch 11 (kc-004, 005, 006, 012, 013, 015, 019, 021, 025, 030, 034). Các cặp sát ranh giới khó chấm ổn định: người đổi nhãn 6/22 so với vòng 1, Fable đổi 12/22; ca kc-021 (ví dụ dùng để chốt) hai bên đổi chéo nhau. **Đã gộp 25 cặp cùng nhãn vào `trace-v0.3`: 109 ca (76 Hợp, 27 Không hợp, 6 Cân nhắc).** Luật v4.1 trên 25 cặp này: không lỗi nặng, code quyết đúng 7, gửi GPT 18. 11 cặp còn lệch không vào bộ trace.
+
+Cách đã làm: người và Fable chấm lại độc lập 22 cặp ở `data/evaluation/kiem_chung/v0.2/vong-2/` (không hiện nhãn cũ), lưu `answers.csv` và `answers-fable.csv` vào thư mục đó, rồi `verify_set merge`. Bảng so sánh vòng 1 (ảnh, hai nhãn, ghi chú Fable): `data/evaluation/kiem_chung/v0.2/lech/index.html`.
 
 ## 4. Ảnh hưởng tới việc khác
 - `python -m tools.release --verify` và `--regression` báo lệch so với v0.1: dự kiến, vì code đã chạy hex chuẩn và phạm vi mới. Muốn chạy đúng v0.1 thì lấy theo commit `built_from_commit` trong `releases/agent-v0.1.json`.
