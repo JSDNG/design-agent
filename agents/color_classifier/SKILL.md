@@ -1,6 +1,6 @@
 # Design Color Agent
 
-Với mỗi cặp design × màu áo, agent trả lời một câu: **in design này lên áo màu này thì chữ chính và hình chính còn nhìn rõ không**. Không xét đẹp xấu hay có bán được không. Kết quả là gợi ý cho seller; agent không bật hay tắt màu.
+Với mỗi cặp design × màu áo, agent trả lời một câu: **in design này lên áo màu này thì design có nổi rõ và trọn vẹn không**. Không xét đẹp xấu hay có bán được không. Kết quả là gợi ý cho seller; agent không bật hay tắt màu.
 
 ## Khi nào dùng
 - Kiểm tra một design hợp với những màu áo nào trước khi mở bán.
@@ -12,9 +12,9 @@ File design PNG nền trong suốt, mã kiểu áo (vd. `G18500`), một hoặc 
 ## Đầu ra (mỗi màu)
 | Nhãn | Nghĩa | Điểm |
 |---|---|---|
-| Hợp | Chữ và hình chính nổi rõ | 7–10 |
-| Cân nhắc | Vẫn đọc được hết, nhưng một phần chính phải nhìn kỹ mới thấy | 4–6 |
-| Không hợp | Một phần chính chìm vào màu áo, hoặc nền đặc lộ thành ô vuông | 0–3 |
+| Hợp | Design nổi rõ trên màu áo (7–8: in được nhưng không nổi bật) | 7–10 |
+| Cân nhắc | Phần chính (chữ chính, hình chính) rõ; chỉ chi tiết phụ kém nổi, design vẫn trọn vẹn | 4–6 |
+| Không hợp | Một phần chính chìm hoặc phải nhìn kỹ mới đọc được (kể cả khác màu mà gần cùng độ sáng với áo); hoặc chi tiết phụ chìm làm design không còn trọn vẹn; hoặc nền đặc lộ thành ô vuông | 0–3 |
 
 Kèm mã lý do và câu lý do tiếng Việt (ca Hợp để trống), nguồn quyết định (code hoặc GPT) và số đo. Định dạng đầy đủ: [dau-vao-dau-ra.md](references/dau-vao-dau-ra.md).
 
@@ -24,14 +24,16 @@ Kèm mã lý do và câu lý do tiếng Việt (ca Hợp để trống), nguồn
 3. **GPT xem ảnh ghép** (design đặt trên màu áo) chỉ cho ca khó, và chỉ khi người gọi bật gọi GPT.
 4. **Kiểm câu trả lời GPT**: sai định dạng thì không nhận. GPT nói Hợp mà mảng lộ ra nền áo ở mức Không hợp thì hạ xuống Cân nhắc 5. GPT lỗi hoặc quá giờ thì ghi trạng thái lỗi, không tự gán Không hợp.
 
-## Lời dặn GPT
-- Chỉ xét chữ chính (dòng chữ lớn mang thông điệp) và hình chính (nhân vật hoặc vật thể lớn nhất). Chi tiết phụ như chữ ký, ký hiệu ®, chữ rất nhỏ, hoa văn, nét trang trí mảnh có chìm cũng không hạ nhãn.
-- Mảng gần màu áo có viền màu khác bao quanh, hoặc nằm trong khung màu khác, vẫn giữ dáng: không tính là chìm.
-- Mảng lớn của hình chính trùng màu áo mà không có viền: Không hợp. Viền mảnh hoặc đứt đoạn, phải nhìn kỹ mới thấy dáng: tối đa Cân nhắc.
-- Một dòng chữ chìm đến mức không đọc được: Không hợp, dù phần hình còn rõ.
-- Ảnh chụp hoặc tranh hình chữ nhật có chủ ý: khung không phải nền đặc, chỉ chấm nội dung bên trong.
-- Chấm đúng như ảnh đang thấy, không suy đoán chuyện in nhỏ hay in mờ.
-- An toàn trước: cho qua một màu bị chìm tệ hơn nhiều so với hạ nhầm một màu tốt. Nhãn phải khớp với câu lý do.
+## Lời dặn GPT (bản p6)
+- Chấm gắt: cho qua một màu bị chìm tệ hơn nhiều so với hạ nhầm một màu tốt; phân vân thì chọn nhãn chặt hơn. Chỉ hạ nhãn vì thứ người mặc áo thật sự thấy thiếu hoặc khó đọc.
+- Một phần bị chìm khi gần trùng màu áo, hoặc khác màu nhưng gần cùng độ sáng với áo (tối trên áo tối, nhạt trên áo nhạt).
+- Viền mảnh không cứu được một phần chính đã chìm gần hết; chỉ viền dày, đậm, liền nét mới giữ được dáng.
+- Chữ chính phải đọc được ngay, không có ngoại lệ. Chữ tô hoạ tiết: màu chiếm phần lớn thân chữ gần màu áo thì chìm; chỉ vài mảng hoạ tiết lẫn vào áo mà chữ vẫn đọc ngay thì không.
+- Tóc, quần áo, mảng tối của nhân vật lẫn vào áo tối không tính là chìm khi nhìn lướt vẫn nhận ra, mặt và chữ chính rõ, phần lẫn không phải gần hết hình.
+- Phối màu theo áo: một phần của hình cố ý cùng tông áo mà vẫn nhận ra nhờ viền, ánh nhũ hoặc mảng tương phản thì không tính là chìm (không áp dụng cho chữ chính).
+- Chi tiết phụ chìm mà design còn trọn vẹn: Cân nhắc; không còn trọn vẹn: Không hợp. Viền ngoài cùng trùng màu áo biến mất mà hình bên trong nguyên dáng thì không tính.
+- Ảnh chụp hoặc tranh hình chữ nhật có chủ ý: chấm nội dung bên trong; ảnh sáng đứng thành ô đặc trên áo là Không hợp.
+- Chấm đúng như ảnh đang thấy, không suy đoán chuyện in nhỏ hay in mờ. Nhãn phải khớp với câu lý do.
 
 ## Cách chạy
 Cần Python 3.12+ và uv; gọi GPT thì cần thêm Codex CLI đã đăng nhập.
