@@ -1,6 +1,6 @@
 # Training lại theo bảng màu chuẩn
 
-> Trạng thái: B0–B2b xong (11/12/2026), B3: luật v4.2 đã duyệt và có code (11/12/2026), chờ chấm lại nhãn bộ test; B4: lời dặn p6 đã duyệt và có code (12/12/2026), chưa chạy trên bộ test; B5–B6 chưa làm | Gildan: `dang_training` | Nhánh: `feat/agent-v0.1` (training lại từ v0.1 lên v0.2 trên cùng nhánh) | Phụ thuộc: luật v4.1, lời dặn p4 | Ra bản agent v0.2.0 | Bảng chuẩn chờ Tan duyệt
+> Trạng thái: B0–B2b xong (11/12/2026), B3: luật v4.2 đã duyệt và có code (11/12/2026), chờ chấm lại nhãn bộ test; B4: lời dặn p6 đã duyệt và có code (12/12/2026), chưa chạy trên bộ test; B5–B6 chưa làm | Gildan: `dang_training` | Nhánh: `feat/agent-v0.2` (tách từ `feat/agent-v0.1` ngày 12/12/2026; `feat/agent-v0.1` giữ nguyên bản v0.1 đã đóng gói) | Phụ thuộc: luật v4.1, lời dặn p4 | Ra bản agent v0.2.0 | Bảng chuẩn chờ Tan duyệt
 
 ## 1. Mục tiêu v0.2
 
