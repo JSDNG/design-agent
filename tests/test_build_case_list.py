@@ -20,8 +20,9 @@ def row(qty, color="black", supplier="BLACK", front="https://x.test/a.png"):
 
 def build(rows, sleeves=(), reviewed=()):
     refs = {"BLACK": ["#000000", "#111111"], "DARK CHOCOLATE": ["#382f2d"]}
-    return build_case_list.build(rows, str.upper, SCOPE, refs, {"BLACK": "dark", "DARK CHOCOLATE": "dark"},
-                                 set(sleeves), set(reviewed))
+    tones = {"BLACK": "dark", "DARK CHOCOLATE": "dark"}
+    return build_case_list.build(rows, str.upper, SCOPE, lambda style, color: refs.get(color, []),
+                                 lambda style, color: tones.get(color, ""), set(sleeves), set(reviewed))
 
 
 class CaseListTest(unittest.TestCase):

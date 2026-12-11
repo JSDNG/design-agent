@@ -11,7 +11,7 @@ MAX_COLORS = 20
 
 class CheckRequest(BaseModel):
     design_url: str = Field(description="Link PNG đem in: https, máy chủ ảnh design của team")
-    product_style: str = Field(examples=["Comfort Colors Tee"])
+    product_style: str = Field(description="Mã kiểu áo trong bảng màu chuẩn", examples=["G18500"])
     colors: list[str] = Field(min_length=1, max_length=MAX_COLORS, examples=[["BLACK", "WHITE"]])
     use_gpt: bool = Field(False, description="Ca khó gửi ảnh ghép tới OpenAI qua Codex; mặc định không gửi")
 

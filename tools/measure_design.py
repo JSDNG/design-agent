@@ -2,9 +2,9 @@
 
 Chạy từ gốc repo:
     python -m tools.measure_design --case r00012                 # một dòng của ca_hop.csv, tải file lúc này
-    python -m tools.measure_design --design a.png --style Hoodie --color BLACK --color WHITE
-    python -m tools.measure_design --url "https://..." --style Hoodie --color BLACK   # tải về data/designs, không in link
-    python -m tools.measure_design --design a.png --style Hoodie --color BLACK --send   # gửi ảnh tới OpenAI
+    python -m tools.measure_design --design a.png --style G18500 --color BLACK --color WHITE
+    python -m tools.measure_design --url "https://..." --style G18500 --color BLACK   # tải về data/designs, không in link
+    python -m tools.measure_design --design a.png --style G18500 --color BLACK --send   # gửi ảnh tới OpenAI
 """
 
 import argparse
@@ -15,7 +15,7 @@ from pathlib import Path
 from agents.color_classifier.workflow import OUT_DIR, RUNS, add_vision, previews, record_run
 from agents.color_classifier.workflow import measure as run
 from providers import codex
-from training.datasets import build_case_list, design_store, hex_table, popular_scope
+from training.datasets import build_case_list, design_store, hex_table, standard_colors
 
 
 def design_source(design, url, download=design_store.from_url):
@@ -53,7 +53,7 @@ def main():
     parser.add_argument("--case", help="case_id trong ca_hop.csv; tự tải file và lấy loại áo, màu")
     parser.add_argument("--design", type=Path, help="PNG đem in")
     parser.add_argument("--url", help="link PNG đem in (https, máy chủ ảnh design của team); tải về data/designs")
-    parser.add_argument("--style", help="Sweatshirt | Comfort Colors Tee | Hoodie | T-Shirt | Youth")
+    parser.add_argument("--style", help="mã kiểu áo trong bảng màu chuẩn, vd. G5000, G18500, G5000L")
     parser.add_argument("--color", action="append", help="tên màu, lặp lại được")
     parser.add_argument("--side", default="front", choices=("front", "back"))
     parser.add_argument("--print-method", choices=("DTG", "DTF"))
@@ -73,7 +73,9 @@ def main():
         if not paths:
             parser.error("Không tải được file design của dòng này")
         args.side = args.side if args.side in paths else next(iter(paths))
-        args.design, args.style = paths[args.side], case["product_style"]
+        args.design, args.style = paths[args.side], standard_colors.code_for(case["product_style"])
+        if not args.style:
+            parser.error(f"Loại áo {case['product_style']} của dòng này không ứng với đúng một mã kiểu áo")
         args.color = args.color or [case["color_name"]]
     source = "case" if args.case else "file"
     if not args.case:
@@ -91,8 +93,8 @@ def main():
     if args.send and not shutil.which("codex"):
         parser.error("Chưa cài Codex CLI hoặc chưa có trong PATH")
     try:
-        references = hex_table.load()
-        result = run(args.design, args.style, args.color, popular_scope.load_scope(), references)
+        references = hex_table.load(args.style)
+        result = run(args.design, args.style, args.color, hex_table.scope(), references)
         images = previews(args.design, result, references)
     except (ValueError, OSError) as error:
         parser.error(str(error))

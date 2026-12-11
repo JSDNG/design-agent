@@ -32,9 +32,9 @@ P01 có thể dựng khung song song P00; P03 xây công cụ đo trước khi c
 | Hạng mục | Tình trạng |
 |---|---|
 | Nguồn đơn | `data/bảng màu bán chạy theo loại áo.csv` ([Nguồn dữ liệu](data/nguon-du-lieu.md)) |
-| Màu bán chạy | [31 màu, 5 loại áo](data/mau-ban-chay-theo-loai-ao.md) |
-| HEX | Dùng tạm [hex xưởng](data/yeu-cau-bang-mau-hex.md), chưa đối chiếu nhà phôi, không phân theo kiểu áo |
-| Kiểm chéo HEX bằng mockup | [28 khớp, 13 gần, 13 lệch, 9 không có ảnh](reports/p00-t02-hex-tu-mockup.md) |
+| Phạm vi agent | Từ v0.2: mọi kiểu áo × màu trong bảng màu chuẩn (9 kiểu áo, 276 cặp), để xuất agent và nhúng vào dự án khác |
+| Màu bán chạy | [31 màu, 5 loại áo](data/mau-ban-chay-theo-loai-ao.md): bảng tham khảo khi học, không giới hạn phạm vi agent |
+| HEX | [Bảng màu chuẩn](data/nguon-du-lieu.md#bảng-màu-chuẩn) theo file `FlashPOD_Variant ID - Variant ID - Gildan`, theo kiểu áo (11/12/2026, chờ Tan duyệt); Comfort Colors Tee chưa có. Đang [training lại](phases/training-lai-theo-bang-mau-chuan.md) theo bảng này |
 | Ca Hợp | 3.137 cặp từ đơn bán (`ca_hop.csv`); bộ đo cũ [147 ca `hop-v3`](reports/p00-t03-ca-hop.md) |
 | Ca Không hợp, Cân nhắc | 56 và 39 ca người và Fable cùng chấm trên ảnh phẳng (`ca_khong_hop.csv`, `ca_can_nhac.csv`), chưa có dữ liệu thật |
 | Bộ test | `trace-v0.2` đã khoá: 80 Hợp, 15 Không hợp, 5 Cân nhắc |

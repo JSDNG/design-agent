@@ -145,12 +145,10 @@ def main():
         answers |= parse_answers((batch_folder(batch) / "answers.csv").read_text(encoding="utf-8"))
 
     samples = [json.loads(line) for line in SAMPLES.read_text(encoding="utf-8").splitlines()]
-    references = hex_table.load()
-    # Màu nhiều hex: dùng hex đại diện (gần các hex còn lại nhất).
-    shirt = {name: garment_hex.representative(values) for name, values in references.items() if values}
     scope = popular_scope.load_scope()
-    jobs = [(sample, [(color, shirt[color]) for style, color in sorted(scope)
-                      if style == sample["product_style"] and color != sample["color_name"]])
+    jobs = [(sample, [(color, garment_hex.representative(hex_table.hexes(style, color))) for style, color in sorted(scope)
+                      if style == sample["product_style"] and color != sample["color_name"]
+                      and hex_table.hexes(style, color)])
             for sample in samples]
 
     with ProcessPoolExecutor() as pool:

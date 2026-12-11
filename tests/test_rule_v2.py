@@ -59,19 +59,23 @@ class CutsTest(unittest.TestCase):
 REFERENCES = {"BLACK": ["#000000"], "WHITE": ["#ffffff"]}
 
 
+def hexes(style, color):
+    return REFERENCES.get(color, [])
+
+
 class SampleTest(unittest.TestCase):
     def test_one_row_per_design_and_only_usable_rows(self):
         base = "https://zipimgs.com/"
         rows = [row("r1", base + "a"), row("r2", base + "a", color="WHITE"), row("r3", base + "b", best="no"),
                 row("r4", base + "c", back=base + "x"), row("r5", base + "d", color="PINK"),
                 row("r6", base + "held"), row("r7", "https://example.com/e"), row("r8", base + "f", style="Youth")]
-        picked = rule_v2.sample_sold(rows, REFERENCES, {base + "held"})
+        picked = rule_v2.sample_sold(rows, hexes, {base + "held"})
         self.assertEqual(sorted(r["design_front"] for r in picked), [base + "a", base + "f"])
 
     def test_target_is_split_across_garment_types(self):
         base = "https://zipimgs.com/"
         rows = [row(f"h{n}", f"{base}h{n}") for n in range(10)] + [row(f"y{n}", f"{base}y{n}", style="Youth") for n in range(10)]
-        picked = rule_v2.sample_sold(rows, REFERENCES, set(), target=6)
+        picked = rule_v2.sample_sold(rows, hexes, set(), target=6)
         self.assertEqual(sorted(r["product_style"] for r in picked), ["Hoodie"] * 3 + ["Youth"] * 3)
 
 

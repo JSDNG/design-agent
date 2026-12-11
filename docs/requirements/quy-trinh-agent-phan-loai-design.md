@@ -127,7 +127,7 @@ UI/UX là **task riêng**, làm sau khi tool đạt điểm (Bước 7).
 4. Làm sạch bằng code trước (lọc cột, bỏ dữ liệu shop khác). Agent **không đọc cả database**, chỉ nhận đúng phần đã lọc.
 
 **Nghiệm thu:**
-- [x] 100% màu trong bảng bán chạy có mã hex — 31/31 màu có [hex của xưởng](../data/yeu-cau-bang-mau-hex.md), chưa đối chiếu bảng màu nhà phôi
+- [ ] 100% màu trong bảng bán chạy có mã hex — **48/63** cặp loại áo × màu có hex theo [bảng màu chuẩn](../data/nguon-du-lieu.md#bảng-màu-chuẩn) (file `FlashPOD_Variant ID - Variant ID - Gildan`, chờ Tan duyệt); thiếu 14 màu Comfort Colors Tee và ASH của Sweatshirt
 - [x] Có đủ cả ca Hợp và ca Không hợp (đề xuất mỗi loại ≥ 50 ca) — **đạt tạm:** 3.137 cặp Hợp từ đơn fulfill 10 ngày (đã gộp dòng trùng); **56 ca Không hợp** và **39 ca Cân nhắc** người và Fable cùng chấm trên ảnh (8 trang, 09/12/2026), không phải từ màu bị tắt / tone ngược / review / in lại; Không hợp đã đủ 50
 - [x] Mỗi ca có link file in, kiểu in, tone designer khai, nhãn và nguồn nhãn — **đạt theo quy tắc người triển khai, chưa có xác nhận của Tan:** kiểu in in tay áo → DTF, còn lại DTG (1.700 design chưa xem mockup, đang mặc định DTG); tone là tone màu áo theo bảng hex, không phải designer khai ([quy tắc](../data/nguon-du-lieu.md))
 - [x] Không có token, link nội bộ hay dữ liệu shop ngoài team trong bộ dữ liệu — **đạt theo quy tắc người triển khai:** cả file đơn mặc định là team `dragon`; không thấy token; link file in chỉ nằm trong `ca_hop.csv` trên máy, không commit, không đưa vào prompt
@@ -290,7 +290,7 @@ Khi agent màu áo chạy ổn, có thể mở rộng "phân loại design" thê
 ## 10. Câu hỏi mở (Tan/Quỳnh chốt trước khi bắt đầu Bước 2)
 
 - [ ] **Nguồn dữ liệu 6 tháng:** Supover hay InkMotion? (InkMotion staging mới có khoảng 260 dòng đơn, chưa đủ để truy ngược) — *tạm dùng đơn fulfill 10 ngày, ngắn hơn 6 tháng*
-- [ ] **Ai nhập mã hex** màu áo, theo bảng màu nhà cung cấp phôi nào? — *tạm dùng hex xưởng*
+- [ ] **Ai nhập mã hex** màu áo, theo bảng màu nhà cung cấp phôi nào? — *từ 11/12/2026 dùng bảng Gildan của FlashPOD làm chuẩn, chờ Tan duyệt; Comfort Colors chưa có bảng chuẩn*
 - [ ] **Designer nào** chấm vòng v2, và ngưỡng đồng ý X% bao nhiêu?
 - [ ] **Chạy ở đâu:** máy local không màn hình hay VPS? — *tạm chạy trên máy cá nhân*
 - [ ] **Codex:** dùng gói ChatGPT (20 USD) hay API key? — *đang thử bằng đăng nhập ChatGPT*

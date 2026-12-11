@@ -1,0 +1,73 @@
+# Training lại theo bảng màu chuẩn
+
+> Trạng thái: B0–B1 xong (11/12/2026), B2–B6 chưa làm | Nhánh: `feat/agent-v0.1` (training lại từ v0.1 lên v0.2 trên cùng nhánh) | Phụ thuộc: luật v4.1, lời dặn p4 | Ra bản agent v0.2.0 | Bảng chuẩn chờ Tan duyệt
+
+## 1. Mục tiêu v0.2
+
+- **Phạm vi agent là toàn bộ [bảng màu chuẩn](../data/nguon-du-lieu.md#bảng-màu-chuẩn)** (file `FlashPOD_Variant ID - Variant ID - Gildan`): 9 kiểu áo, 276 cặp kiểu áo × màu, mỗi cặp một hex. Mục đích: xuất agent và nhúng vào dự án khác.
+- Kiểu áo ghi bằng **mã kiểu áo** (`G5000`, `G18500`, `G5000L`, ...), cả ở API và lệnh nhập tay.
+- [Bảng bán chạy](../data/mau-ban-chay-theo-loai-ao.md) chỉ còn là tài liệu tham khảo khi học (chọn ca, xếp ưu tiên), không giới hạn phạm vi.
+- Mỗi hãng một bảng chuẩn, quản lý theo [sổ trạng thái](../data/bang-mau-chuan/trang-thai.json) (`moi` → `dang_training` → `da_training`). Hiện chỉ có Gildan, trạng thái `moi`. Agent chỉ được xuất khi mọi hãng trong sổ đã `da_training`.
+- Thêm hãng (vd. Comfort Colors): thả file FlashPOD vào `data/bang-mau-chuan/`, quét, rồi làm B2–B5 cho hãng đó (dựng ca, kiểm chứng); không phải sửa code. Comfort Colors Tee **ngoài phạm vi v0.2** (quyết 11/12/2026); sau này có file thì thả vào và làm như trên.
+
+"Training" vẫn theo [quy trình training](../03-training-workflow.md): đo, chạy luật, chấm, sửa luật nếu sai. Không fine-tune model. Luật không học từng màu: code đo phần in gần hex của màu áo (ΔE) rồi so với ngưỡng, nên chạy được với mọi hex trong bảng. Training là dò và kiểm các ngưỡng đó.
+
+## 2. Vì sao phải training lại
+
+Luật v4.1, lời dặn p4 và kết quả chấm mù (TB 9,2) làm trên hex cũ, khi đó mỗi màu có 2–4 hex và luật bắt mọi hex phải cùng một dòng. Bảng chuẩn chỉ còn một hex nên **số đo và quyết định của code đổi**. Nhãn đáp án không đổi (nhãn đến từ đơn bán và người chấm).
+
+| Phạm vi | Đổi hex so với lúc chấm | Chưa có hex chuẩn |
+|---|---|---|
+| Bộ trace `trace-v0.2` (100 cặp) | 82 | 16, đều Comfort Colors (12 Hợp, 3 Không hợp, 1 Cân nhắc) |
+| `ca_hop.csv` (3.137) | 2.446 | 532 (455 Comfort Colors) |
+| `ca_khong_hop.csv` / `ca_can_nhac.csv` | — | 19 / 14 (Comfort Colors, ASH Sweatshirt) |
+
+**Chạy thử bước code trên bộ trace** (11/12/2026, không ghi file, không gọi GPT; 84 cặp đổi sang hex chuẩn, 16 cặp Comfort Colors giữ nguyên):
+
+| | Lúc chấm | Hex chuẩn |
+|---|---|---|
+| Code tự quyết | 56 | **62** |
+| Khớp đáp án | 55 | **60** |
+| Ca khó (gửi GPT) | 44 | **38** |
+| Lỗi nặng ở bước code (màu chìm bị cho Hợp) | 0 | **1** |
+
+6 cặp đổi từ ca khó sang code quyết: 5 đúng (008, 029, 044, 068, 078). **`trace-v0-024` (Hoodie, MILITARY GREEN)** bị code cho Hợp, đáp án Không hợp: trước đây một hex phụ giữ ca này lại cho GPT, hex chuẩn G18500 `#5e7461` thì không.
+
+**Dữ liệu có nhãn chỉ phủ một phần bảng chuẩn:** 79/214 cặp loại áo × màu có ít nhất một ca có nhãn, 29 cặp có ca Không hợp hoặc Cân nhắc. Phần còn lại (màu chưa bán) cần thêm ca kiểm chứng ở B2b.
+
+## 3. Các bước
+
+| Bước | Việc | Đầu ra | Chặng |
+|---|---|---|---|
+| **B0** ✅ | Thư mục bảng chuẩn theo hãng (thả file FlashPOD vào `data/bang-mau-chuan/`, quét, sổ trạng thái), bảng bán chạy dò theo bảng chuẩn, cập nhật docs | `docs/data/bang-mau-chuan/`, `scan_standard_colors.py`, `standard_colors.py` | T0 |
+| **B1** ✅ | Tra hex theo kiểu áo × màu chỉ từ bảng chuẩn; tone tính từ hex; bỏ bảng hex cũ; **phạm vi agent = toàn bảng chuẩn, nhận mã kiểu áo**; tài liệu agent chép đủ bảng chuẩn | `hex_table.py`, API, lệnh nhập tay, tool A, script dựng dữ liệu, `references/bang-mau-hex.md`; 242 test qua | T0 |
+| **B2** | Dựng lại dữ liệu bằng hex chuẩn, giữ nguyên nhãn; bỏ ca Comfort Colors | `ca_hop.csv`, `ca_khong_hop.csv`, `ca_can_nhac.csv`; bộ trace **`trace-v0.3`** (84 cặp cũ) | T0–T1 |
+| **B2b** | Ca kiểm chứng cho màu chưa có nhãn: chọn 20–30 cặp design × màu ở màu rất sáng (vd. DAISY, SAFETY GREEN), rất tối, tầm trung (vd. GRAVEL, ANTIQUE IRISH GREEN) và G5000L; người và Fable chấm trên trang chấm | Thêm vào `trace-v0.3` | T1 |
+| **B3** | Chạy tool A trên `trace-v0.3`; xem ca 024 và các ca đổi quyết định; sửa luật nếu cần | Báo cáo `p05`, luật v4.2 nếu sửa | T3–T4 |
+| **B4** | Chạy tool B (GPT, lời dặn p4) cho ca khó mới | Báo cáo `p06` | T4 |
+| **B5** | Chấm mù phiên riêng, tối đa 3 vòng. Đạt khi TB ≥ 9, bảo mật ≥ 8, không lỗi nặng | Báo cáo `p07` | T5 |
+| **B6** | `--set Gildan da_training`; đóng gói agent v0.2.0, file phiên bản mới, kiểm hồi quy | `releases/agent-v0.2.json`, bản xuất zip | T7 |
+
+### B2. Dữ liệu và bộ trace mới
+- Chạy lại `build_case_list`, `build_reject_list`: cột `color_hex`, `color_tone` theo bảng chuẩn; màu chưa có hex để trống và không đưa vào bộ test.
+- `trace-v0.2` đã khoá: không sửa file cũ. `trace-v0.3` giữ 84 cặp có hex chuẩn với đáp án cũ, chỉ đổi `color_hex`, ghi `previous: trace-v0.2`; thêm ca của B2b.
+- Sau khi bỏ Comfort Colors và ASH, còn 37 ca Không hợp, dưới mức ≥ 50 của yêu cầu gốc (mục 5.4).
+
+### B3. Ca 024 và luật
+Xem ảnh ca 024 trước, rồi chọn một trong hai hướng:
+- Đổi ngưỡng ở dòng 2a/2b. Ngưỡng hiện tại được dò khi màu có nhiều hex.
+- Thêm biên ΔE quanh hex chuẩn để bù phần hex phụ đã mất.
+
+Fable quyết ở chặng T3, có tỷ lệ khớp trên ca lịch sử. Bản nào cũng phải có phiên bản luật mới.
+
+## 4. Ảnh hưởng tới việc khác
+- `python -m tools.release --verify` và `--regression` báo lệch so với v0.1: dự kiến, vì code đã chạy hex chuẩn và phạm vi mới. Muốn chạy đúng v0.1 thì lấy theo commit `built_from_commit` trong `releases/agent-v0.1.json`.
+- Người gọi API phải đổi `product_style` từ tên loại áo ("Hoodie") sang mã kiểu áo ("G18500").
+- **Chấm hàng loạt 30 design × 9 màu T-Shirt** (nhánh `feat/cham-hang-loat-theo-mockup`) chạy trên v0.1. Khi gộp nhánh: `tools/check_designs.py` đổi sang `hex_table.load(args.style)` và phạm vi `hex_table.scope()`, `--style` dùng `G5000`, rồi chạy lại phần code để so.
+
+## 5. Cần chốt (không tự chốt)
+1. Tan duyệt bảng `FlashPOD_Variant ID - Variant ID - Gildan` làm bảng chuẩn, và phạm vi v0.2 là toàn bảng chuẩn.
+2. Ba hex cần kiểm trong file gốc: CARDINAL RED G5000 `#C41E3A`, HEATHER NAVY G5000 `#2C3E50`, HEATHER SCARLET RED `#d66a72` ([chi tiết](../data/nguon-du-lieu.md#bảng-màu-chuẩn)).
+3. ASH của G18000 chưa có hex. (Comfort Colors: đã quyết để ngoài v0.2.)
+4. Quy tắc tone (L* 70 / 50, SPORT GREY chọn tay là light).
+5. Số ca Không hợp còn 37 (< 50): có cần chấm thêm trước B5 không.

@@ -35,8 +35,8 @@ def dataset_version():
     return json.loads((TRACE / "manifest.json").read_text(encoding="utf-8"))["version"]
 
 
-def run(cases, references, rules):
-    """[(kết quả, mili giây)] theo thứ tự ca."""
+def run(cases, hexes, rules):
+    """[(kết quả, mili giây)] theo thứ tự ca. hexes(loại áo, màu) → [hex]."""
     results = []
     for case in cases:
         start = time.perf_counter()
@@ -44,7 +44,7 @@ def run(cases, references, rules):
         name = case["color_name"]
         identity = decision.identity(case["case_id"], case["design_id"], Path(case["local_path"]).stem,
                                      case["product_style"], name)
-        result = decision.classify(rgba, identity, references[name], rules)
+        result = decision.classify(rgba, identity, hexes(case["product_style"], name), rules)
         results.append((result, 1000 * (time.perf_counter() - start)))
     return results
 
@@ -116,7 +116,7 @@ def main():
     args = parser.parse_args()
     cases = read_jsonl(TRACE / "cases.jsonl")
     rules = decision.load_rules(args.rules)
-    timed = run(cases, hex_table.load(), rules)
+    timed = run(cases, hex_table.hexes, rules)
     results = [result for result, _ in timed]
     seconds = sum(ms for _, ms in timed) / 1000
     run_id = trace_log.new_run_id("tool_a", rules["version"])

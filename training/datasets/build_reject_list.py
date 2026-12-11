@@ -69,12 +69,15 @@ def agreed(pairs, mine, fable, label="khong_hop"):
             if all(mine[p["pair_id"]] == fable[p["pair_id"]] == label for p in found)]
 
 
-def build(pairs, sources, raw_rows, normalize, scope, references, tones, sleeves, label="khong_hop"):
-    """Dòng CSV cùng cột với ca_hop.csv (trừ mockup). order_count là số đơn thật của cặp, dưới MIN_SOLD."""
+def build(pairs, sources, raw_rows, normalize, scope, hexes, tone, sleeves, label="khong_hop"):
+    """Dòng CSV cùng cột với ca_hop.csv (trừ mockup). order_count là số đơn thật của cặp, dưới MIN_SOLD.
+
+    hexes(loại áo, màu) → [hex], tone(loại áo, màu) → tone màu áo.
+    """
     sold, designs = collections.Counter(), {}
     for row in raw_rows:
         front, back = build_case_list.cell(row, "design_front"), build_case_list.cell(row, "design_back")
-        color = build_case_list.pick_color(row, normalize, references)
+        color = build_case_list.pick_color(row, normalize, hexes)
         for url in (front, back):
             if url:
                 sold[url, color] += int(row["qty_ff"])
@@ -90,11 +93,11 @@ def build(pairs, sources, raw_rows, normalize, scope, references, tones, sleeves
         values = {
             "case_id": f"{target.prefix}-{sha[:16]}-{color.replace(' ', '_')}", "team": build_case_list.TEAM,
             "product_style": style,
-            "color_name": color, "color_name_raw": "", "color_hex": ";".join(references.get(color, [])),
+            "color_name": color, "color_name_raw": "", "color_hex": ";".join(hexes(style, color)),
             "supplier_color_names": "", "order_count": sold[url, color],
             "in_best_seller": "yes" if (style, color) in scope else "no",
             "label": label, "label_source": "hand_and_fable_agree", "design_front": front, "design_back": back,
-            "color_tone": tones.get(color, ""),
+            "color_tone": tone(style, color),
             "print_method": "DTF" if build_case_list.design_key(front or back) in sleeves else "DTG",
             target.reason: pair.get("reason", ""),
         }
@@ -143,14 +146,13 @@ def write(target, cases):
 
 
 def main():
-    references = hex_table.load()
     pairs, mine, fable = load_pages()
     sleeves = build_case_list.mockup_results(build_case_list.read_cases())[0]
     sources, rows = design_store.load_sources(), base.load_rows()
-    normalize, scope = popular.make_color_normalizer(references), popular_scope.load_scope(popular.OUT_PATH)
+    normalize, scope = popular.make_color_normalizer(), popular_scope.load_scope(popular.OUT_PATH)
     for label, target in LISTS.items():
         found = agreed(pairs, mine, fable, label)
-        write(target, build(found, sources, rows, normalize, scope, references, hex_table.load_tones(), sleeves, label))
+        write(target, build(found, sources, rows, normalize, scope, hex_table.hexes, hex_table.tone, sleeves, label))
 
 
 if __name__ == "__main__":

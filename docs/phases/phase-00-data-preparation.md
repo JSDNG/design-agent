@@ -31,7 +31,7 @@ Danh sách màu bán chạy, báo cáo cleaning, manifest ca lịch sử; đủ 
 
 Kết quả thực tế (07/12/2026, chưa tick task nào):
 - P00-T01: có bảng màu từ CSV đã fulfill; chưa lọc đơn test, chưa đếm đơn distinct, chưa ghi khoảng thời gian.
-- P00-T02: 31/31 màu có hex xưởng (dùng tạm); [kiểm chéo bằng mockup](../reports/p00-t02-hex-tu-mockup.md). Chưa đối chiếu nhà phôi và theo style.
+- P00-T02 (cập nhật 11/12/2026): hex theo [bảng màu chuẩn](../data/nguon-du-lieu.md#bảng-màu-chuẩn), theo kiểu áo; 48/63 cặp loại áo × màu bán chạy có hex, thiếu Comfort Colors Tee và ASH của Sweatshirt.
 - P00-T03: [147 ca Hợp](../reports/p00-t03-ca-hop.md) đã tải file; danh sách đủ 3.124 dòng ở `data/processed/ca_hop.csv` ([quy tắc](../data/nguon-du-lieu.md)). Chưa có nguồn Không hợp từ hệ thống.
 - Quyết định 07/12/2026 (người triển khai, chưa có xác nhận của Tan): tính đạt mục đủ ca Hợp / Không hợp, trong đó **61 ca Không hợp là chấm tay** (một người), không phải từ màu bị tắt, tone ngược, review xấu hay in lại. File: `data/processed/hand_labelled_samples.jsonl`.
 - P00-T04: dữ liệu không chứa URL; chưa lọc được theo team.

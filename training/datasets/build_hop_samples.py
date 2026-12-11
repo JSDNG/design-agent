@@ -73,7 +73,7 @@ def is_complete_png(body):
 
 
 def load_candidates():
-    normalize = popular.make_color_normalizer(hex_table.load())
+    normalize = popular.make_color_normalizer()
     scope = popular_scope.load_scope(popular.OUT_PATH)
     for (url, group, color), count in base.front_only_orders(base.load_rows(), normalize).items():
         if count >= base.MIN_SOLD and (group, color) in scope and allowed_url(url):
@@ -109,7 +109,6 @@ def download(item):
 def main():
     DESIGNS.mkdir(parents=True, exist_ok=True)
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    references = hex_table.load()
     picked = select(load_candidates(), TARGET)
     with ThreadPoolExecutor(max_workers=6) as pool:
         results = list(pool.map(download, picked))
@@ -130,7 +129,7 @@ def main():
             "print_method": None,
             "product_style": item.group,
             "color_name": item.color,
-            "color_hex": references[item.color],
+            "color_hex": hex_table.hexes(item.group, item.color),
             "order_count_distinct": item.orders,
             "label": "hop",
             "label_source": f"fulfilled_orders_ge_{base.MIN_SOLD}",

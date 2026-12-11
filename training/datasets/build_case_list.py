@@ -40,16 +40,17 @@ def cell(row, name):
     return row[name] if base.has_value(row[name]) else ""
 
 
-def pick_color(row, normalize, references):
-    """Màu lấy theo tên phía xưởng (có thể là "Moss,MOSS(comfort)"); không có hex thì theo color_norm."""
+def pick_color(row, normalize, hexes):
+    """Màu lấy theo supplier_color_names (có thể là "Moss,MOSS(comfort)"); tên nào có hex chuẩn của loại áo thì lấy,
+    không có thì theo color_norm. hexes(loại áo, màu) → [hex]."""
     for name in cell(row, "supplier_color_names").split(","):
         color = normalize(name) if name.strip() else None
-        if references.get(color):
+        if color and hexes(row["shirt_type"], color):
             return color
     return normalize(row["color_norm"])
 
 
-def group_rows(rows, normalize, references):
+def group_rows(rows, normalize, hexes):
     """{(front, back, kiểu áo, màu): (số dòng raw đầu tiên, dòng đó, tổng qty_ff)}.
 
     File raw có thể tách một cặp thành nhiều dòng (ví dụ màu ghi "forest" và "forest green" cùng là FOREST GREEN),
@@ -60,16 +61,19 @@ def group_rows(rows, normalize, references):
         front, back = cell(row, "design_front"), cell(row, "design_back")
         if not (front or back):
             continue
-        key = (front, back, row["shirt_type"], pick_color(row, normalize, references) or "")
+        key = (front, back, row["shirt_type"], pick_color(row, normalize, hexes) or "")
         first, first_row, orders = groups.get(key, (number, row, 0))
         groups[key] = (first, first_row, orders + int(row["qty_ff"]))
     return groups
 
 
-def build(rows, normalize, scope, references, tones, sleeves, reviewed):
-    """Một dòng cho mỗi design × kiểu áo × màu có tổng qty_ff từ MIN_SOLD. case_id là dòng raw đầu tiên của cặp."""
+def build(rows, normalize, scope, hexes, tone, sleeves, reviewed):
+    """Một dòng cho mỗi design × kiểu áo × màu có tổng qty_ff từ MIN_SOLD. case_id là dòng raw đầu tiên của cặp.
+
+    hexes(loại áo, màu) → [hex], tone(loại áo, màu) → tone màu áo; màu chưa có trong bảng chuẩn để trống.
+    """
     cases = []
-    for (front, back, style, color), (number, row, orders) in group_rows(rows, normalize, references).items():
+    for (front, back, style, color), (number, row, orders) in group_rows(rows, normalize, hexes).items():
         if orders < base.MIN_SOLD:
             continue
         key = design_key(front or back)
@@ -80,7 +84,7 @@ def build(rows, normalize, scope, references, tones, sleeves, reviewed):
             "product_style": style,
             "color_name": color,
             "color_name_raw": row["color_norm"],
-            "color_hex": ";".join(references.get(color, [])),
+            "color_hex": ";".join(hexes(style, color)),
             "supplier_color_names": cell(row, "supplier_color_names"),
             "order_count": orders,
             "in_best_seller": "yes" if (style, color) in scope else "no",
@@ -89,7 +93,7 @@ def build(rows, normalize, scope, references, tones, sleeves, reviewed):
             "design_front": front,
             "design_back": back,
             "sample_mockup": cell(row, "sample_mockup"),
-            "color_tone": tones.get(color, ""),
+            "color_tone": tone(style, color),
             "print_method": "DTF" if check == "sleeve" else "DTG",
             "mockup_check": check,
         })
@@ -165,10 +169,9 @@ def main():
         if args.command:
             fetch(args.case_ids)
             return
-        references = hex_table.load()
         sleeves, reviewed = mockup_results(read_cases() if OUT.exists() else [])
-        cases = build(base.load_rows(), popular.make_color_normalizer(references),
-                      popular_scope.load_scope(popular.OUT_PATH), references, hex_table.load_tones(), sleeves, reviewed)
+        cases = build(base.load_rows(), popular.make_color_normalizer(), popular_scope.load_scope(popular.OUT_PATH),
+                      hex_table.hexes, hex_table.tone, sleeves, reviewed)
     except (ValueError, OSError) as error:
         parser.error(str(error))
     write_cases(cases)

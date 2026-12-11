@@ -17,6 +17,43 @@
 | supplier_color_names | Tên màu phía xưởng |
 | sample_mockup | URL một ảnh mockup/listing; `NULL` nếu không có |
 
+## Bảng màu chuẩn
+Nguồn mã hex duy nhất: **các file FlashPOD của từng hãng**, mỗi hãng một bảng chuẩn. Hiện có Gildan: file **`FlashPOD_Variant ID - Variant ID - Gildan`**, nhận ngày 11/12/2026. Người triển khai chọn, **chờ Tan duyệt**.
+
+**Thêm hoặc cập nhật bảng chuẩn của một hãng:**
+1. Thả file FlashPOD (CSV) vào `data/bang-mau-chuan/` (không commit). Tên hãng lấy theo phần sau dấu " - " cuối của tên file.
+2. Quét: `python -m training.datasets.scan_standard_colors`. Lệnh sinh bản rút gọn `docs/data/bang-mau-chuan/<hãng>.csv` (kiểu áo, mã màu, tên màu, hex; bỏ Variant ID, không thêm gì ngoài file gốc), ghi sổ [trang-thai.json](bang-mau-chuan/trang-thai.json) và in việc cần làm tiếp của từng hãng.
+3. Theo trạng thái trong sổ:
+
+| Trạng thái | Nghĩa | Việc tiếp |
+|---|---|---|
+| `loi` | Có dòng đọc không được: mã màu lạ, hex sai, một kiểu áo × màu hai hex | Mã viết tắt thì thêm vào `aliases` của hãng trong sổ; tên màu mới thì thêm vào `color_names.py`; quét lại |
+| `moi` | File mới, hoặc file gốc đổi (mã băm khác) | Dựng ca và chấm kiểm chứng theo [kế hoạch training](../phases/training-lai-theo-bang-mau-chuan.md), rồi `--set <hãng> dang_training` |
+| `dang_training` | Đang dựng ca, chấm kiểm chứng | Đạt thì `--set <hãng> da_training --note "<bản agent>, <bộ trace>"` |
+| `da_training` | Kiểm chứng đạt | Không cần làm gì |
+
+- Không phải sửa code: agent, training và tài liệu agent đọc mọi hãng trong sổ (trừ `loi`). Một mã kiểu áo chỉ được thuộc một hãng; trùng thì lệnh quét dừng, không ghi gì. Tên màu trùng giữa các hãng không sao vì luôn tra kèm mã kiểu áo.
+- `python -m tools.release --export` từ chối xuất agent khi còn hãng chưa `da_training`.
+- Máy không có file gốc vẫn tra được (đọc bản rút gọn); lệnh quét giữ nguyên hãng không có file gốc trên máy.
+- Gildan: SHA-256 file gốc `ce8f79b377cbbabf349c5565d2fefc94f1e288dc78680f271ef9bd97c037520d`; 9 kiểu áo, 276 dòng, 76 màu; mỗi kiểu áo × màu **một hex**. Mã viết tắt (trong `aliases`): `S ORANGE` = SAFETY ORANGE, `T ORANGE` = TEXAS ORANGE. Trạng thái: `moi` (B2–B5 chưa làm).
+- **Agent nhận toàn bộ bảng** (từ v0.2): kiểu áo ghi bằng mã (`G5000`, `G18500`, `G5000L`, ...), màu là tên trong bảng của kiểu áo đó. Kiểu áo hoặc màu ngoài bảng thì báo lỗi, không đo.
+- Tra cứu: `hex_table.hexes(kiểu áo, màu)`, nhận mã kiểu áo hoặc tên loại áo của dữ liệu huấn luyện (bảng dưới).
+- Bảng đầy đủ để đọc: [bang-mau-hex.md của agent](../../agents/color_classifier/references/bang-mau-hex.md). [Bảng bán chạy](mau-ban-chay-theo-loai-ao.md) chỉ để tham khảo khi học, dò hex theo bảng này.
+
+| Loại áo trong dữ liệu huấn luyện | Kiểu áo Gildan |
+|---|---|
+| T-Shirt | G5000 |
+| Sweatshirt | G18000 |
+| Hoodie | G18500 |
+| Youth | G5000B, G18000B, G18500B (file bán chạy gộp mọi áo trẻ em) |
+| Long Sleeve | G2400 |
+| Tank Top | G2200 |
+| Comfort Colors Tee | **chưa có trong bảng chuẩn** |
+
+**Tone màu áo** không có trong file gốc. Code tính từ độ sáng L* của hex chuẩn: từ 70 là `light`, tới 50 là `dark`, ở giữa là `all`; SPORT GREY chọn tay là `light`. Quy tắc do AI chọn, chưa được người duyệt; tone chỉ để mô tả, không dùng để quyết nhãn.
+
+**Cần bổ sung, cần kiểm:** chưa có hex cho 14 màu Comfort Colors Tee và ASH của Sweatshirt (G18000 không có ASH). Hex nghi nhập nhầm: CARDINAL RED G5000 `#C41E3A` (kiểu khác `#8A1538`); HEATHER NAVY G5000 `#2C3E50` (G5000B, G5000L `#333F48`); HEATHER SCARLET RED `#d66a72` (dòng duy nhất ghi chữ thường).
+
 ## Quy tắc lọc thành `data/processed/ca_hop.csv` (07/12/2026, người triển khai đặt, chưa có xác nhận của Tan)
 Lệnh: `python -m training.datasets.build_case_list`. Gộp các dòng raw cùng design × loại áo × màu (file raw có khi ghi một màu hai kiểu. ví dụ `forest` và `forest green`). cặp có tổng `qty_ff >= 3` thành một dòng: **3.137 dòng**. 2.285 design (09/12/2026; trước khi gộp là 3.124 dòng. có 3 cặp bị tách đôi).
 
@@ -25,12 +62,12 @@ Lệnh: `python -m training.datasets.build_case_list`. Gộp các dòng raw cùn
 | case_id | `r` + số dòng raw đầu tiên của cặp |
 | team | Mặc định `dragon` (file raw không có cột team) |
 | product_style, color_name_raw, supplier_color_names | Lấy nguyên từ raw |
-| color_name, color_hex | Lấy theo `supplier_color_names` (tách dấu phẩy, ví dụ `Moss,MOSS(comfort)`), tra [bảng hex](yeu-cau-bang-mau-hex.md); tên đó không có hex thì theo `color_norm`. Nhiều mã cách nhau bằng `;` |
+| color_name, color_hex | Lấy theo `supplier_color_names` (tách dấu phẩy, ví dụ `Moss,MOSS(comfort)`), tra [bảng màu chuẩn](#bảng-màu-chuẩn); tên đó không có hex thì theo `color_norm`. Nhiều mã cách nhau bằng `;`. Màu chưa có trong bảng chuẩn thì để trống. Dựng lại file ở bước B2 của [kế hoạch training lại](../phases/training-lai-theo-bang-mau-chuan.md) |
 | order_count | Tổng `qty_ff` các dòng raw của cặp |
 | in_best_seller | `yes` nếu màu thuộc bảng bán chạy của loại áo (2.922 dòng). `no` thì ngoài phạm vi (215) |
 | label, label_source | `hop`, `fulfilled_orders_ge_3` |
 | design_front, design_back, sample_mockup | Link gốc; trống nếu không có |
-| color_tone | Cột **Tone** của [bảng hex](yeu-cau-bang-mau-hex.md): tone của **màu áo** (light / dark / all) |
+| color_tone | Tone của **màu áo** (light / dark / all), tính từ độ sáng của hex chuẩn ([bảng màu chuẩn](#bảng-màu-chuẩn)) |
 | print_method | Mockup có in trên tay áo → `DTF`; còn lại → `DTG` (hệ thống chỉ đẩy DTG cho mặt trước và sau) |
 | mockup_check | `sleeve` / `no_sleeve_seen` / `not_reviewed` |
 
@@ -57,14 +94,14 @@ Xem tiếp: `python -m training.datasets.fetch_mockups` **tải hàng loạt** m
 | Kết quả | Script |
 |---|---|
 | [Màu bán chạy theo loại áo](mau-ban-chay-theo-loai-ao.md) | `training/datasets/build_popular_colors.py` |
+| [Bảng màu chuẩn rút gọn từng hãng](bang-mau-chuan/), [sổ trạng thái](bang-mau-chuan/trang-thai.json) | `training/datasets/scan_standard_colors.py` |
 | [Ca "Hợp"](../reports/p00-t03-ca-hop.md) | `training/datasets/build_hop_samples.py` |
-| [Hex đo từ mockup, đối chiếu hex xưởng](hex-tu-mockup.md) | đã gỡ, xem [báo cáo](../reports/p00-t02-hex-tu-mockup.md) |
 
 ## Giới hạn
 - Khoảng thời gian: **đơn fulfill trong 10 ngày** (người triển khai xác nhận 09/12/2026), ngắn hơn 6 tháng của yêu cầu gốc. File không có cột ngày và chưa ghi câu truy vấn xuất file.
 - Chưa lọc theo team và đơn test.
 - `sample_mockup` thường là ảnh đại diện của listing, nhiều ảnh không đúng màu của dòng đơn.
-- Hex xưởng dùng để đối chiếu nằm ở [yeu-cau-bang-mau-hex.md](yeu-cau-bang-mau-hex.md), không lấy từ file này. Bảng đó đang dùng tạm, không phân hex theo kiểu áo.
+- Hex không lấy từ file này mà từ [bảng màu chuẩn](#bảng-màu-chuẩn). Comfort Colors Tee chưa có trong bảng chuẩn.
 
 ## Ca Không hợp và Cân nhắc từ trang chấm (09/12/2026)
 Lệnh: `python -m training.datasets.build_reject_list`, chạy sau mỗi đợt chấm. Ghi hai file cùng cột với `ca_hop.csv` (bỏ cột mockup):

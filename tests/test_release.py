@@ -110,12 +110,20 @@ EVALUATION = {"dataset_version": "trace-v0.2", "average": 9.2, "pass_threshold":
 VERSIONS = {"rule_version": "v4.1", "prompt_version": "p4"}
 
 
+STANDARD_ROWS = [
+    {"brand": "Gildan", "style_code": "G18500", "product_type": "HOODIE", "color_code": "BLACK_GD", "color_name": "BLACK", "hex": "#25282a"},
+    {"brand": "Gildan", "style_code": "G18500", "product_type": "HOODIE", "color_code": "SAND_GD", "color_name": "SAND", "hex": "#cabfad"},
+    {"brand": "Gildan", "style_code": "G5000L", "product_type": "WOMEN'S TSHIRT", "color_code": "BLACK_GD", "color_name": "BLACK",
+     "hex": "#25282a"},
+    {"brand": "Comfort Color", "style_code": "C1717", "product_type": "TSHIRT", "color_code": "BLACK_CC",
+     "color_name": "BLACK", "hex": "#2d2926"},
+]
+
+
 def docs(rules=RULES):
     from agents.color_classifier import contract
 
-    return agent_references.render_all(rules, contract, 20, "p4", {("Hoodie", "BLACK"), ("Hoodie", "SAND")},
-                                       {"BLACK": ["#000000", "#25282a"], "SAND": ["#cbb994"]},
-                                       {"BLACK": "dark", "SAND": "light"}, EVALUATION, VERSIONS)
+    return agent_references.render_all(rules, contract, 20, "p4", STANDARD_ROWS, EVALUATION, VERSIONS)
 
 
 class ReferenceDocsTest(unittest.TestCase):
@@ -127,10 +135,15 @@ class ReferenceDocsTest(unittest.TestCase):
         changed = {**RULES, "reject_exposed": 0.6}
         self.assertIn("≥ 60% phần in", docs(changed)["luat.md"])
 
-    def test_colour_tables_list_only_colours_the_agent_accepts(self):
-        result = docs()
-        self.assertIn("| BLACK | tối | `#000000`, `#25282a` |", result["bang-mau-hex.md"])
-        self.assertIn("## Hoodie (2 màu)", result["mau-ban-chay-theo-loai-ao.md"])
+    def test_hex_table_copies_every_style_and_colour_of_the_standard(self):
+        text = docs()["bang-mau-hex.md"]
+        self.assertIn("## G18500 — HOODIE (2 màu)", text)
+        self.assertIn("# Gildan\n", text)
+        self.assertIn("# Comfort Color\n", text)
+        self.assertIn("## C1717 — TSHIRT (1 màu)", text)
+        self.assertIn("| SAND | `#cabfad` |", text)
+        self.assertIn("## G5000L — WOMEN'S TSHIRT (1 màu)", text)
+        self.assertEqual(text.count("| BLACK | `#25282a` |"), 2)
 
     def test_contract_lists_every_reason_code_and_score_band(self):
         from agents.color_classifier import contract

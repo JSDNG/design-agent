@@ -7,7 +7,7 @@ Với mỗi cặp design × màu áo, agent trả lời một câu: **in design 
 - Gọi qua lệnh trên máy hoặc qua API (mục Cách chạy).
 
 ## Đầu vào
-File design PNG nền trong suốt, loại áo, một hoặc nhiều màu áo, và có gọi GPT cho ca khó hay không. Chi tiết: [dau-vao-dau-ra.md](references/dau-vao-dau-ra.md). Loại áo và màu nhận được: [mau-ban-chay-theo-loai-ao.md](references/mau-ban-chay-theo-loai-ao.md). Mã hex từng màu: [bang-mau-hex.md](references/bang-mau-hex.md).
+File design PNG nền trong suốt, mã kiểu áo (vd. `G18500`), một hoặc nhiều màu áo, và có gọi GPT cho ca khó hay không. Chi tiết: [dau-vao-dau-ra.md](references/dau-vao-dau-ra.md). Agent nhận mọi kiểu áo × màu trong bảng màu chuẩn: [bang-mau-hex.md](references/bang-mau-hex.md).
 
 ## Đầu ra (mỗi màu)
 | Nhãn | Nghĩa | Điểm |
@@ -19,8 +19,8 @@ File design PNG nền trong suốt, loại áo, một hoặc nhiều màu áo, v
 Kèm mã lý do và câu lý do tiếng Việt (ca Hợp để trống), nguồn quyết định (code hoặc GPT) và số đo. Định dạng đầy đủ: [dau-vao-dau-ra.md](references/dau-vao-dau-ra.md).
 
 ## Cách quyết định
-1. **Code đo** design trên từng mã hex của màu áo: bao nhiêu % phần in gần màu áo, bao nhiêu % là mảng gần màu áo lộ ra nền áo (không có viền bao), design to hay nhỏ.
-2. **Code áp luật**, xét từ trên xuống, một dòng chỉ tính khi đúng với mọi mã hex của màu: rõ chìm thì Không hợp, rõ nổi thì Hợp, còn lại là ca khó. Luật và ngưỡng: [luat.md](references/luat.md).
+1. **Code đo** design trên mã hex của màu áo: bao nhiêu % phần in gần màu áo, bao nhiêu % là mảng gần màu áo lộ ra nền áo (không có viền bao), design to hay nhỏ.
+2. **Code áp luật**, xét từ trên xuống: rõ chìm thì Không hợp, rõ nổi thì Hợp, còn lại là ca khó. Luật và ngưỡng: [luat.md](references/luat.md).
 3. **GPT xem ảnh ghép** (design đặt trên màu áo) chỉ cho ca khó, và chỉ khi người gọi bật gọi GPT.
 4. **Kiểm câu trả lời GPT**: sai định dạng thì không nhận. GPT nói Hợp mà mảng lộ ra nền áo ở mức Không hợp thì hạ xuống Cân nhắc 5. GPT lỗi hoặc quá giờ thì ghi trạng thái lỗi, không tự gán Không hợp.
 
@@ -36,19 +36,19 @@ Kèm mã lý do và câu lý do tiếng Việt (ca Hợp để trống), nguồn
 ## Cách chạy
 Cần Python 3.12+ và uv; gọi GPT thì cần thêm Codex CLI đã đăng nhập.
 ```bash
-unzip design-color-agent-v0.1.0.zip && cd design-color-agent-v0.1.0
+unzip design-color-agent-v<phiên bản>.zip && cd design-color-agent-v<phiên bản>
 uv sync --frozen --no-dev
-.venv/bin/python -m tools.measure_design --design a.png --style Hoodie --color BLACK --color WHITE [--send]
+.venv/bin/python -m tools.measure_design --design a.png --style G18500 --color BLACK --color WHITE [--send]
 .venv/bin/python -m app.api.main          # API trên 127.0.0.1:8000, thử trên trình duyệt ở /docs
 ```
 | API | Việc |
 |---|---|
 | `GET /health` | Phiên bản luật, lời dặn GPT, cách đo |
-| `GET /v1/styles` | Loại áo và màu kiểm tra được |
-| `POST /v1/checks` | JSON: `design_url`, `product_style`, `colors`, `use_gpt` |
-| `POST /v1/checks/upload` | Form: `file` (PNG), `product_style`, `colors` (lặp lại), `use_gpt` |
+| `GET /v1/styles` | Mã kiểu áo và màu kiểm tra được |
+| `POST /v1/checks` | JSON: `design_url`, `product_style` (mã kiểu áo), `colors`, `use_gpt` |
+| `POST /v1/checks/upload` | Form: `file` (PNG), `product_style` (mã kiểu áo), `colors` (lặp lại), `use_gpt` |
 
-Lỗi: 400 request sai (link lạ, loại áo hoặc màu không có, file không phải PNG), 422 thiếu trường, 502 tải design lỗi, 503 muốn gọi GPT mà máy chưa có Codex.
+Lỗi: 400 request sai (link lạ, kiểu áo hoặc màu không có trong bảng chuẩn, file không phải PNG), 422 thiếu trường, 502 tải design lỗi, 503 muốn gọi GPT mà máy chưa có Codex.
 
 ## Phạm vi và an toàn
 - Chỉ ghi file kết quả và nhật ký trên máy (`data/evaluation/manual/`). Không ghi database; không sửa design, listing, file in hay dữ liệu tài chính.
@@ -60,8 +60,7 @@ Lỗi: 400 request sai (link lạ, loại áo hoặc màu không có, file khôn
 |---|---|
 | [luat.md](references/luat.md) | Luật quyết định, ngưỡng, ý nghĩa từng số đo |
 | [dau-vao-dau-ra.md](references/dau-vao-dau-ra.md) | Trường nhận và trả, nhãn, điểm, trạng thái, mã lý do, ví dụ |
-| [mau-ban-chay-theo-loai-ao.md](references/mau-ban-chay-theo-loai-ao.md) | Loại áo và màu nhận được, tone từng màu |
-| [bang-mau-hex.md](references/bang-mau-hex.md) | Mã hex từng màu áo |
+| [bang-mau-hex.md](references/bang-mau-hex.md) | Kiểu áo, màu và mã hex agent nhận (đủ bảng màu chuẩn) |
 | [kiem-chung.md](references/kiem-chung.md) | Kết quả kiểm chứng trên bộ test 100 cặp và lỗi đã biết |
 
 Phiên bản các thành phần và mã băm từng file: `release.json` trong bản xuất.

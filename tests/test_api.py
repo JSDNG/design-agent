@@ -61,7 +61,7 @@ class ApiTest(unittest.TestCase):
             return {"label": "can_nhac", "score": 5, "reason_codes": ["chim_vien_manh"], "reasons": ["Viền chìm"]}
 
         self.service = checks.CheckService(
-            scope=SCOPE, references=REFERENCES, ask=ask, download=download, gpt_available=lambda: True,
+            scope=SCOPE, references=lambda style: REFERENCES, ask=ask, download=download, gpt_available=lambda: True,
             out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision)
         main.app.dependency_overrides[main.get_service] = lambda: self.service
         self.client = TestClient(main.app)

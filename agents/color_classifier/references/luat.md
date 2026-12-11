@@ -2,7 +2,7 @@
 
 # Luật quyết định v4.1
 
-Code đo design trên từng mã hex của màu áo rồi xét các dòng dưới đây **từ trên xuống, dừng ở dòng đầu tiên đúng**. Một dòng chỉ được tính khi đúng với **mọi** mã hex của màu (ví dụ BLACK có 3 mã hex).
+Code đo design trên mã hex của màu áo rồi xét các dòng dưới đây **từ trên xuống, dừng ở dòng đầu tiên đúng**.
 
 | Dòng | Điều kiện | Kết quả | Mã lý do |
 |---|---|---|---|

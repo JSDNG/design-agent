@@ -21,14 +21,14 @@ RUNS = OUT_DIR / "runs.jsonl"
 
 
 def measure(design, style, colors, scope, references):
-    """Đo và áp luật cho từng màu. Loại áo, màu phải có trong bảng bán chạy và có mã hex."""
+    """Đo và áp luật cho từng màu. Kiểu áo, màu phải có trong phạm vi (scope) và có mã hex."""
     names = [color.upper().strip() for color in colors]
     allowed = sorted(color for known, color in scope if known == style)
     if not allowed:
-        raise ValueError(f"Không có loại áo {style}. Chọn: {', '.join(sorted({known for known, _ in scope}))}")
+        raise ValueError(f"Không có kiểu áo {style} trong bảng màu chuẩn. Chọn: {', '.join(sorted({known for known, _ in scope}))}")
     for name in names:
         if name not in allowed:
-            raise ValueError(f"{name} không có trong bảng bán chạy của {style}. Chọn: {', '.join(allowed)}")
+            raise ValueError(f"{name} không có trong bảng màu chuẩn của {style}. Chọn: {', '.join(allowed)}")
         if not references.get(name):
             raise ValueError(f"{name} chưa có mã hex")
     digest = hashlib.sha256(Path(design).read_bytes()).hexdigest()
