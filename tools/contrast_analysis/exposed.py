@@ -4,6 +4,8 @@ Pixel in "chìm" khi khoảng cách tới màu áo dưới mốc. Khoảng cách
 "lightness" là chênh độ sáng |ΔL*| (bỏ qua khác màu: be trên hồng nhạt khác màu nhưng gần cùng sáng thì vẫn nhòa). Các pixel chìm liền nhau gom thành mảng. Mảng "lộ" khi ít nhất nửa
 đường biên của nó giáp nền áo (vùng trong suốt); mảng được màu khác bao quanh thì vẫn giữ được hình. Kết quả là phần
 diện tích in (trọng số alpha, cùng mẫu số với metrics.py) nằm trong các mảng lộ.
+Hạ ngưỡng đường biên (open_border) thì đo mảng "chạm áo": luật v4.2 dùng 0,15 cho mảng chìm có đường biên trong dài
+(tóc đen quanh mặt trên áo navy) mà vẫn đứng trơ trên áo.
 """
 
 import numpy as np
@@ -15,6 +17,8 @@ from tools.contrast_analysis.metrics import ALPHA_MIN
 EXPOSED_VERSION = "e1"
 # Mảng chìm tính là lộ khi từ nửa đường biên trở lên giáp nền áo.
 OPEN_BORDER = 0.5
+# Mảng chìm "chạm áo" (luật v4.2, dòng 2b): từ 15% đường biên giáp nền áo.
+TOUCHING_BORDER = 0.15
 _SHIFTS = ((slice(0, -2), slice(1, -1)), (slice(2, None), slice(1, -1)),
            (slice(1, -1), slice(0, -2)), (slice(1, -1), slice(2, None)))
 
@@ -51,8 +55,10 @@ def distance_map(rgba, shirt_hex, measure="delta_e"):
     return MEASURES[measure](rgba, shirt_hex)
 
 
-def exposed_share(rgba, shirt_hex, threshold, measure="delta_e"):
-    """Phần diện tích in (0–1) thuộc các mảng chìm (khoảng cách < threshold) lộ ra nền áo."""
+def exposed_share(rgba, shirt_hex, threshold, measure="delta_e", open_border=OPEN_BORDER):
+    """Phần diện tích in (0–1) thuộc các mảng chìm (khoảng cách < threshold) có từ open_border đường biên giáp nền áo."""
+    if not 0 < open_border <= 1:
+        raise ValueError(f"open_border phải trong (0, 1]: {open_border}")
     printed = rgba[..., 3] >= ALPHA_MIN
     if not printed.any():
         raise ValueError("Design rỗng: không có pixel in")
@@ -69,7 +75,7 @@ def exposed_share(rgba, shirt_hex, threshold, measure="delta_e"):
         facing_ink += np.bincount(blobs[border & neighbour_printed], minlength=count + 1)
     weights = rgba[..., 3] / 255.0
     area = np.bincount(blobs.ravel(), weights=weights.ravel(), minlength=count + 1)
-    is_open = facing_shirt >= OPEN_BORDER * np.maximum(facing_shirt + facing_ink, 1)
+    is_open = facing_shirt >= open_border * np.maximum(facing_shirt + facing_ink, 1)
     return round(float(area[1:][is_open[1:]].sum() / weights[printed].sum()), 4)
 
 

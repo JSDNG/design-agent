@@ -2,7 +2,7 @@
 
 > **Đã duyệt 11/12/2026** (người duyệt khi giao việc sửa bản này). Lập theo bước B3 của [kế hoạch training lại](../../docs/phases/training-lai-theo-bang-mau-chuan.md) (Fable quyết luật, mốc và cách dò; Opus viết code, file cấu hình, test). Thay [luật v4.1](luat-v4-1.md). v4.1 giữ nguyên để so sánh.
 >
-> Đây là **bản sửa sau khi chấm lại nhãn** theo định nghĩa mới (dữ liệu tìm luật 311 ca: 232 Hợp, 15 Cân nhắc, 64 Không hợp). Mốc ở đây dò bằng script tạm ngoài repo. `training/backtracking/rule_v4_2.py` **đang theo bản trước**: Opus sửa theo mục "Cách chọn mốc" và phải ra đúng các con số ở đây; ra số khác thì dừng lại hỏi, không tự chỉnh mốc.
+> Đây là **bản sửa sau khi chấm lại nhãn** theo định nghĩa mới (dữ liệu tìm luật 311 ca: 232 Hợp, 15 Cân nhắc, 64 Không hợp). Mốc dò bằng script tạm ngoài repo; `training/backtracking/rule_v4_2.py` (Opus viết lại 11/12/2026) dò lại ra đúng mốc, bảng và kiểm chéo ở đây.
 
 ## Đổi so với bản trước (bản "Chưa duyệt" cùng ngày)
 

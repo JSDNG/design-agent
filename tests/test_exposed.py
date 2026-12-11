@@ -32,6 +32,26 @@ class ExposedShareTest(unittest.TestCase):
                        [BLACK] * 5])
         self.assertEqual(exposed.exposed_share(rgba, "#ffffff", 10), 0.0)
 
+    def test_open_border_decides_how_much_contact_with_the_shirt_counts(self):
+        # Mảng trắng 4 điểm, biên 10 cạnh. Mảng trên nét đen: 6 cạnh giáp nền áo, 4 giáp nét đen → lộ (≥ nửa).
+        rgba = canvas([[CLEAR] * 6,
+                       [CLEAR, WHITE, WHITE, WHITE, WHITE, CLEAR],
+                       [CLEAR, BLACK, BLACK, BLACK, BLACK, CLEAR],
+                       [CLEAR] * 6])
+        self.assertEqual(exposed.exposed_share(rgba, "#ffffff", 10), 0.5)
+        # Mảng gần như nằm trong nét đen: 2/10 cạnh giáp nền áo. Không lộ theo mặc định; ngưỡng 0,15 (mảng
+        # "chạm áo" của luật v4.2) thì tính.
+        mostly_inside = canvas([[BLACK] * 4 + [CLEAR] * 2,
+                                [BLACK, WHITE, WHITE, WHITE, WHITE, CLEAR],
+                                [BLACK] * 6])
+        self.assertEqual(exposed.exposed_share(mostly_inside, "#ffffff", 10), 0.0)
+        self.assertEqual(exposed.exposed_share(mostly_inside, "#ffffff", 10, open_border=0.15), round(4 / 15, 4))
+        self.assertEqual(exposed.exposed_share(mostly_inside, "#ffffff", 10, open_border=0.25), 0.0)
+
+    def test_open_border_out_of_range_is_rejected(self):
+        with self.assertRaises(ValueError):
+            exposed.exposed_share(canvas([[WHITE]]), "#ffffff", 10, open_border=0)
+
     def test_threshold_decides_what_counts_as_lost(self):
         cream = (250, 240, 225, 255)
         rgba = canvas([[CLEAR, cream, CLEAR]])
