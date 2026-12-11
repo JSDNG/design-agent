@@ -38,9 +38,15 @@ class PromptTest(unittest.TestCase):
         self.assertNotIn("{", prompt)
         self.assertIs(prompt_trial.PROMPTS["p6"], prompt_trial.build_prompt_p6)
 
-    def test_p4_is_the_prompt_the_agent_runs_today(self):
-        self.assertIs(prompt_trial.PROMPTS["p4"], prompt_trial.p4_prompt)
-        self.assertEqual(prompt_trial.p4_prompt(CODE_RESULT, 0), vision.build_prompt(CODE_RESULT))
+    def test_p6_is_the_prompt_the_agent_runs_today(self):
+        metrics = {**CODE_RESULT["metrics"], "lightness_submerged_by_delta": {"15": 37.6}}
+        self.assertEqual(prompt_trial.build_prompt_p6(CODE_RESULT, 37.6),
+                         vision.build_prompt({**CODE_RESULT, "metrics": metrics}))
+
+    def test_p4_keeps_its_old_text_for_comparison(self):
+        prompt = prompt_trial.PROMPTS["p4"](CODE_RESULT, 0)
+        self.assertIn("Câu hỏi duy nhất: chữ chính và hình chính có nhìn rõ trên màu áo này không.", prompt)
+        self.assertIn("12% phần in có màu gần màu áo.", prompt)
 
 
 class AnswerTest(unittest.TestCase):

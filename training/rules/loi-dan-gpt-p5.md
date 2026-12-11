@@ -1,6 +1,8 @@
 # Lời dặn GPT, bản p5
 
-> **Chưa duyệt.** Soạn 11/12/2026 cho bước B4 của [kế hoạch training lại](../../docs/phases/training-lai-theo-bang-mau-chuan.md) (Fable soạn nội dung; Opus đưa vào `agents/color_classifier/vision.py`, đổi `PROMPT_VERSION` thành `p5`). Thay bản p4. Đi cùng [luật v4.2](luat-v4-2.md). **Chưa chạy thử với GPT**: mọi nhận định dưới đây về tác dụng của p5 là dự kiến, phải đo ở mục "Cách thử".
+> **Không duyệt (12/12/2026):** thử trên 156 ca dữ liệu tìm luật hạ 94/104 ca Hợp ([P06](../../docs/reports/p06-thu-loi-dan-p5.md)); thay bằng [p6](loi-dan-gpt-p6.md). Giữ để tra cứu.
+>
+> Bản gốc: **Chưa duyệt.** Soạn 11/12/2026 cho bước B4 của [kế hoạch training lại](../../docs/phases/training-lai-theo-bang-mau-chuan.md) (Fable soạn nội dung; Opus đưa vào `agents/color_classifier/vision.py`, đổi `PROMPT_VERSION` thành `p5`). Thay bản p4. Đi cùng [luật v4.2](luat-v4-2.md). **Chưa chạy thử với GPT**: mọi nhận định dưới đây về tác dụng của p5 là dự kiến, phải đo ở mục "Cách thử".
 
 > **Định nghĩa nhãn đổi sau khi soạn bản này (11/12/2026, người duyệt):** thêm ngoại lệ phối màu theo áo (phần design cố ý cùng tông áo mà vẫn nhận ra hình nhờ viền, ánh nhũ, mảng tương phản thì không tính là chìm; không áp dụng cho chữ chính) và nghĩa của Hợp điểm thấp (7–8: in được, không nổi bật). Bản p5 dưới đây **chưa theo hai ý này** (vd. vẫn dặn mảng gần cùng độ sáng là chìm, không có ngoại lệ). Phải sửa trước khi duyệt, ở phiên Fable chưa xem bộ test `trace-v0.4`.
 

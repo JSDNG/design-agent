@@ -98,7 +98,7 @@ Nhập: --url hoặc --design, --style, --color (1 hoặc nhiều)
     2b phần gần màu áo đều có viền bao quanh  → Hợp (code)
     còn lại                                   → Ca khó
         │
-        ├── có --send ──► [4] GPT xem ảnh ghép (lời dặn p4)
+        ├── có --send ──► [4] GPT xem ảnh ghép (lời dặn p6)
         │                    · trả Hợp / Cân nhắc / Không hợp + lý do
         │                    · chốt chặn: GPT nói Hợp mà số đo ở mức Không hợp → hạ xuống Cân nhắc
         │                    · lỗi hoặc quá thời gian chờ → "Lỗi", không gán Không hợp

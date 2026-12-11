@@ -1,6 +1,6 @@
 # Lời dặn GPT, bản p6
 
-> **Chưa duyệt, chưa chạy với GPT.** Soạn 12/12/2026 cho vòng 2/3 của bước thử lời dặn (B4), theo quyết định của người trong [P06](../../docs/reports/p06-thu-loi-dan-p5.md): lấy [p5](loi-dan-gpt-p5.md) làm nền, chấm nhẹ hơn một chút. Fable soạn nội dung ở phiên chưa xem bộ test `trace-v0.4`; Opus đưa vào lệnh thử `training/backtracking/prompt_trial.py`. Agent đang chạy vẫn dùng p4 (`vision.PROMPT_VERSION`) cho tới khi duyệt. Đi cùng [luật v4.2](luat-v4-2.md).
+> **Đã duyệt 12/12/2026, agent đang dùng** (`vision.PROMPT_VERSION = "p6"`, nguyên văn khối lời dặn dưới đây). Thử trên 156 ca dữ liệu tìm luật: lỗi nặng 1/37, hạ Hợp 44/104 ([P06](../../docs/reports/p06-thu-loi-dan-p5.md)). Người giữ cả hai đoạn nới thêm (bước 4 chữ tô hoạ tiết, bước 7 viền trùng màu áo). Mục "Việc cho Opus" và "Giới hạn" bên dưới viết trước khi chạy. Soạn 12/12/2026 cho vòng 2/3 của bước thử lời dặn (B4), theo quyết định của người trong [P06](../../docs/reports/p06-thu-loi-dan-p5.md): lấy [p5](loi-dan-gpt-p5.md) làm nền, chấm nhẹ hơn một chút. Fable soạn nội dung ở phiên chưa xem bộ test `trace-v0.4`; Opus đưa vào lệnh thử `training/backtracking/prompt_trial.py`. Agent đang chạy vẫn dùng p4 (`vision.PROMPT_VERSION`) cho tới khi duyệt. Đi cùng [luật v4.2](luat-v4-2.md).
 
 p6 chỉ nói về ca GPT chấm: ca luật v4.2 không tự quyết được (156/311 ca của dữ liệu tìm luật). Ca luật đã tự quyết không gửi GPT.
 

@@ -26,6 +26,8 @@ REJECT_CODES = {"lightness": "tuong_phan_thap_vung_lon", "exposed": "chim_net_ch
 SMALL_CODE = "mau_gan_trung_mau_ao"
 LIGHTNESS_CODE = "tuong_phan_thap_vung_lon"
 # Khoá số đo theo từng mốc của dòng luật (giá trị % theo mốc ΔE hoặc |ΔL*|).
+# Lời dặn GPT (từ p6) báo cho GPT phần in có |ΔL*| < 15 với áo; luôn đo, kể cả khi luật không dùng mốc này.
+PROMPT_LIGHTNESS_DELTA = "15"
 BY_DELTA = ("submerged_by_delta", "exposed_by_delta", "touching_by_delta", "lightness_submerged_by_delta",
             "lightness_exposed_by_delta")
 
@@ -99,7 +101,8 @@ def _lightness_exposed_deltas(rules):
 
 
 def _lightness_submerged_deltas(rules):
-    return _deltas(*(branch.get("lightness_submerged_max", {}) for branch in _branches(rules)))
+    """Mốc luật cần, cộng mốc lời dặn GPT đọc (PROMPT_LIGHTNESS_DELTA); mốc thêm không đổi quyết định của luật."""
+    return _deltas(*(branch.get("lightness_submerged_max", {}) for branch in _branches(rules)), [PROMPT_LIGHTNESS_DELTA])
 
 
 def _touching(rules):

@@ -17,7 +17,7 @@ PENDING = {"sample_id": "s1", "design_id": "d1", "design_version": "sha", "produ
            "status": "needs_vision", "label": None, "score": None, "reason_codes": [], "reasons": [], "decision_source": None,
            "rule_version": "v0", "note": "Chưa đủ rõ",
            "metrics": {"delta_e": 15.0, "submerged_area_percent": 50.0, "has_opaque_background": False,
-                       "lightness_close_percent": 40.0}}
+                       "lightness_close_percent": 40.0, "lightness_submerged_by_delta": {"10": 30.0, "15": 37.6}}}
 
 
 def fake_runner(output=None, code=0, error=None, calls=None):
@@ -82,20 +82,21 @@ class VisionTest(unittest.TestCase):
         self.assertIn("NAVY", prompt)
         self.assertNotIn("/", prompt.replace("0/10", "").replace("/10", ""))
 
-    def test_prompt_judges_only_main_text_and_figure(self):
+    def test_prompt_names_main_parts_and_secondary_details(self):
         prompt = vision.build_prompt(PENDING)
-        for rule in ("chữ chính", "hình chính", "chữ ký", "viền", "ảnh chụp", "không suy đoán", "mảng lớn"):
+        for rule in ("chữ chính", "hình chính", "chữ ký", "viền", "ảnh chụp", "không suy đoán"):
             self.assertIn(rule, prompt)
 
-    def test_prompt_separates_outlined_parts_from_lost_shapes(self):
-        prompt = vision.build_prompt(PENDING)
-        for rule in ("khung màu khác", "không có viền", "một dòng chữ", "nhãn phải khớp với câu lý do"):
-            self.assertIn(rule, prompt.lower())
+    def test_prompt_keeps_the_rules_that_block_serious_errors(self):
+        prompt = " ".join(vision.build_prompt(PENDING).split()).lower()
+        for rule in ("gần cùng độ sáng", "không áp dụng cho chữ chính", "nhãn phải khớp với câu lý do",
+                     "phải nhìn kỹ mới đọc được"):
+            self.assertIn(rule, prompt)
 
     def test_prompt_leans_to_safety_not_to_hop(self):
         prompt = vision.build_prompt(PENDING)
         self.assertNotIn("thì chọn hop", prompt)
-        self.assertIn("tối đa can_nhac", prompt)
+        self.assertIn("chọn nhãn chặt hơn", prompt)
         self.assertIn("cho qua một màu bị chìm", prompt.lower())
 
 
@@ -128,10 +129,24 @@ class GuardTest(unittest.TestCase):
         self.assertEqual(self.review(90.0, rules=None)["label"], "hop")
 
 
+class PromptTest(unittest.TestCase):
+    def test_prompt_is_p6_filled_from_the_code_result(self):
+        prompt = " ".join(vision.build_prompt(PENDING).split())
+        self.assertIn("nền màu áo NAVY (loại áo Hoodie)", prompt)
+        self.assertIn("50% phần in có màu gần màu áo; 38% phần in gần cùng độ sáng với áo", prompt)
+        self.assertIn("6. Phối màu theo áo", prompt)
+        self.assertNotIn("{", prompt)
+
+    def test_result_without_the_lightness_share_is_an_error_not_a_crash(self):
+        metrics = {k: v for k, v in PENDING["metrics"].items() if k != "lightness_submerged_by_delta"}
+        result = vision.review({**PENDING, "metrics": metrics}, "a.png", lambda *_: ANSWER)
+        self.assertEqual((result["status"], result["label"]), ("error", None))
+
+
 class PromptVersionTest(unittest.TestCase):
     def test_each_prompt_version_has_its_own_result_file_and_run_label(self):
         from evaluation.evaluators import run_tool_b
-        self.assertEqual(vision.PROMPT_VERSION, "p4")
+        self.assertEqual(vision.PROMPT_VERSION, "p6")
         self.assertEqual(run_tool_b.results_path("p2").name, "results-p2.jsonl")
         self.assertEqual(run_tool_b.run_label("v3", "p2"), "v3-p2")
 

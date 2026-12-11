@@ -238,6 +238,14 @@ class DecisionV42Test(unittest.TestCase):
             self.assertIn(name, result["metrics"])
         self.assertEqual(set(result["metrics"]["submerged_by_delta"]), {"10", "20", "30"})
 
+    def test_always_measures_the_lightness_share_gpt_reads(self):
+        """Lời dặn GPT đọc phần in có |ΔL*| < 15, kể cả khi luật không dùng mốc này."""
+        case = decision.identity("s42", "d", "sha", "Hoodie", "BLACK")
+        result = decision.classify(np.array([[WHITE] * 4], dtype=np.uint8), case, ["#000000"], V42)
+        self.assertEqual(result["metrics"]["lightness_submerged_by_delta"][decision.PROMPT_LIGHTNESS_DELTA], 0.0)
+        self.assertEqual(decision.PROMPT_LIGHTNESS_DELTA, "15")
+        self.assertIn("15", classify_v4(OUTLINED_FILL, "#ffffff")["metrics"]["lightness_submerged_by_delta"])
+
     def test_v4_1_rules_still_run_unchanged(self):
         self.assertEqual(classify_v4(OUTLINED_FILL, "#ffffff")["label"], "hop")
         self.assertNotIn("touching_by_delta", classify_v4(OUTLINED_FILL, "#ffffff")["metrics"])

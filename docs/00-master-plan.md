@@ -19,7 +19,7 @@ Training và test thủ công trên máy theo [quy trình training](03-training-
 | P03 | [Core Analysis Tools](phases/phase-03-core-analysis-tools.md) | P01 | M3 chuẩn bị / Bước 4 | Đang làm |
 | P04 | [Backtracking](phases/phase-04-backtracking.md) | P02, P03 | M2 / Bước 3 | Đạt tạm (luật v4.1, bộ test `trace-v0.2`), chờ duyệt |
 | P05 | [Rule Engine](phases/phase-05-rule-engine.md) | P04 | M3 / Bước 4 | Chạy đủ 100 cặp (luật v4.1), chờ duyệt |
-| P06 | [Codex SDK](phases/phase-06-codex-sdk.md) | P05 | M4 / Bước 4 | Chạy đủ 44 ca khó (lời dặn p4), chờ duyệt |
+| P06 | [Codex SDK](phases/phase-06-codex-sdk.md) | P05 | M4 / Bước 4 | Chạy đủ 44 ca khó (lời dặn p4), chờ duyệt. v0.2: lời dặn p6 duyệt 12/12/2026, chưa chạy trên bộ test |
 | P07 | [Trace v1](phases/phase-07-trace-v1.md) | P06 | M5 / Bước 5 | Vòng 3/3 đạt TB 9,2, chờ duyệt |
 | P08 | [Trace v2](phases/phase-08-trace-v2.md) | P07 | M6 / Bước 6 | Pending |
 | P09 | [Skill Packaging](phases/phase-09-skill-packaging.md) | P08 | M6 / Bước 6 | Pending; có bản v0.1.0 chạy thử (chưa duyệt) |

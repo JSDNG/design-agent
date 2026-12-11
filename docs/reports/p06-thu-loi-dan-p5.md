@@ -75,3 +75,11 @@ Bảng p6 (GPT × người: Hợp / Cân nhắc / Không hợp): Hợp 60 / 1 / 
   - 21 ca xuống Không hợp, chủ yếu vì chữ chính tương phản thấp (FAITH trên RED, NEVER GO và SAGITTARIUS trên BLACK,
     CHICAGO trên DARK HEATHER, LIBRA trên PURPLE…) — đúng nhóm phiên Fable cho là hạ đúng theo ảnh.
 - Chưa tách được tác dụng riêng của hai đoạn nới thêm (cần chạy thêm một bản bỏ hai đoạn đó).
+
+## Người duyệt p6 (12/12/2026)
+
+Duyệt p6 như đã chạy (giữ cả hai đoạn nới thêm). Đã đưa vào agent: `vision.PROMPT_VERSION = "p6"`, khối lời dặn lấy
+nguyên văn từ `loi-dan-gpt-p6.md` (kiểm khớp với lời dặn lúc thử). Tool A luôn đo thêm phần in |ΔL*| < 15
+(`decision.PROMPT_LIGHTNESS_DELTA`, trong `lightness_submerged_by_delta`) để điền vào lời dặn; mốc này không đổi quyết
+định của luật. Kết quả tool A cũ chưa có số này: chạy lại tool A trước tool B. Việc tiếp: chạy tool A + tool B (p6) trên
+`trace-v0.4` một lần.
