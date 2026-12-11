@@ -27,11 +27,12 @@ REFERENCE_FILES = ("luat.md", "dau-vao-dau-ra.md", "bang-mau-hex.md", "kiem-chun
 
 # quyet_dinh: đổi là kết quả có thể đổi, phải lên phiên bản mới. chay: lớp gọi agent. moi_truong: thư viện.
 FILES = [
-    ("configs/rules-v4.1.json", "quyet_dinh"),
+    ("configs/rules-v4.2.json", "quyet_dinh"),
     ("agents/color_classifier/contract.py", "quyet_dinh"),
     ("agents/color_classifier/decision.py", "quyet_dinh"),
     ("agents/color_classifier/vision.py", "quyet_dinh"),
     ("agents/color_classifier/workflow.py", "quyet_dinh"),
+    ("agents/color_classifier/preview.py", "quyet_dinh"),
     ("tools/__init__.py", "quyet_dinh"),
     ("tools/color_analysis/__init__.py", "quyet_dinh"),
     ("tools/color_analysis/garment_hex.py", "quyet_dinh"),
@@ -40,7 +41,6 @@ FILES = [
     ("tools/contrast_analysis/metrics.py", "quyet_dinh"),
     ("tools/image_analysis/__init__.py", "quyet_dinh"),
     ("tools/image_analysis/load_design.py", "quyet_dinh"),
-    ("training/backtracking/rating_pairs.py", "quyet_dinh"),
     ("agents/color_classifier/SKILL.md", "huong_dan"),
     ("agents/color_classifier/references/luat.md", "huong_dan"),
     ("agents/color_classifier/references/dau-vao-dau-ra.md", "huong_dan"),
@@ -51,7 +51,6 @@ FILES = [
     ("app/schemas/checks.py", "chay"),
     ("tools/measure_design.py", "chay"),
     ("providers/codex.py", "chay"),
-    ("training/backtracking/analyze_ratings.py", "chay"),
     ("training/datasets/base_source.py", "chay"),
     ("training/datasets/build_case_list.py", "chay"),
     ("training/datasets/build_hop_samples.py", "chay"),

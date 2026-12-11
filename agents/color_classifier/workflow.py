@@ -9,11 +9,10 @@ import json
 import time
 from pathlib import Path
 
-from agents.color_classifier import decision, vision
+from agents.color_classifier import decision, preview, vision
 from tools.color_analysis import garment_hex
 from tools.contrast_analysis import metrics
 from tools.image_analysis import load_design
-from training.backtracking import rating_pairs
 
 OUT_DIR = Path(__file__).resolve().parents[2] / "data/evaluation/manual"
 # Mỗi lượt ghi nối một dòng; không ghi đè lượt cũ.
@@ -58,9 +57,8 @@ def previews(design, result, references, out_dir=OUT_DIR):
     for color in result["colors"]:
         name = color["name"]
         pair_id = f"{result['design_id']}-{name.replace(' ', '_')}"
-        rating_pairs.render_image({"local_path": Path(design).resolve(), "pair_id": pair_id,
-                                   "color_hex": garment_hex.representative(references[name])}, out_dir)
-        images[name] = out_dir / "images" / f"{pair_id}.png"
+        images[name] = preview.compose(Path(design).resolve(), garment_hex.representative(references[name]),
+                                       out_dir / "images" / f"{pair_id}.png")
     return images
 
 

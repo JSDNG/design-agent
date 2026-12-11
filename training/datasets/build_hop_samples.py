@@ -7,6 +7,7 @@ import collections
 import hashlib
 import http.client
 import json
+import sys
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
@@ -14,7 +15,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import NamedTuple
 
-import base_source as base
+sys.path.insert(0, str(Path(__file__).parent))  # các script cũ import theo tên file
+import base_source as base  # noqa: E402
 import build_popular_colors as popular
 import hex_table
 import popular_scope
