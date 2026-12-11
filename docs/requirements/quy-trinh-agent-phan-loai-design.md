@@ -67,6 +67,12 @@
 
 "Phần chính" là chữ chính (tên, khẩu hiệu lớn) và hình chính (logo, nhân vật, hình lớn nhất). Chấm **gắt**: phân vân giữa hai nhãn thì chọn nhãn chặt hơn; khác màu mà gần cùng độ sáng vẫn tính là chìm (FF báo mẫu sai sáng tối, 11/12/2026). **Kiểm cả chi tiết phụ**, không chỉ phần chính: chi tiết phụ nào chìm thì hỏi thêm "thiếu phần chìm đó, design còn trọn vẹn không?"; không còn trọn vẹn thì là Không hợp, còn trọn vẹn thì là Cân nhắc (người chốt 11/12/2026). Ranh giới Cân nhắc / Không hợp làm rõ ngày 11/12/2026 (người chốt) sau khi người và Fable chấm lệch 15/36 cặp kiểm chứng; xem [kế hoạch training lại](../phases/training-lai-theo-bang-mau-chuan.md).
 
+**Ngoại lệ phối màu theo áo (người chốt 11/12/2026).** Một phần của design cố ý tô cùng tông với màu áo (ví dụ mũ hồng trên áo hồng trong bộ cung hoàng đạo) mà vẫn nhận ra hình nhờ viền, ánh nhũ hoặc mảng tương phản bao quanh thì không tính là chìm; chấm theo các phần còn lại. Không áp dụng cho chữ chính: chữ chính khó đọc thì vẫn là Không hợp. Nguồn: 3 ca bộ cô gái đội mũ trên `trace-v0.4` (mockup listing cho thấy mũ cùng tông áo là chủ ý, đã bán 7–17 đơn).
+
+**Hợp điểm thấp (người chốt 11/12/2026).** Nhãn vẫn là Hợp, nhưng điểm 7–8 nghĩa là in được, không nổi bật, không nên ưu tiên khi chọn màu. Điểm từ 8 trở lên là Hợp rõ.
+
+⚠️ **CẦN CHỐT:** seller có thấy Hợp điểm thấp khác Hợp rõ không (ví dụ chip màu nhạt hơn). Hiện agent chỉ trả nhãn Hợp kèm điểm; điểm do code tính vẫn là cách tính tạm.
+
 **Lý do chuẩn hoá (agent chọn từ danh sách này, tránh viết tự do):**
 `chim_net_chinh` · `chim_vien_manh` · `nen_dac_lo_o_vuong` · `tuong_phan_thap_vung_lon` · `mau_gan_trung_mau_ao` · `chi_tiet_manh_mat_khi_in`
 
