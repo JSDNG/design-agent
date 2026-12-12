@@ -1,4 +1,4 @@
-"""Xử lý một request kiểm tra design × màu áo cho API chạy thử. Không phụ thuộc web, không ghi database."""
+"""Xử lý một lượt phân loại design × màu áo cho server. Không phụ thuộc web, không ghi database của hệ thống gọi."""
 
 import hashlib
 import io
@@ -26,17 +26,19 @@ class DownloadError(RuntimeError):
     """Không tải được design từ link hợp lệ: trả 502."""
 
 
-class GptUnavailable(RuntimeError):
-    """Request muốn gọi GPT nhưng máy chưa đặt OPENAI_API_KEY: trả 503."""
+class AiUnavailable(RuntimeError):
+    """Request muốn AI xem ca khó nhưng máy chưa đặt OPENAI_API_KEY: trả 503."""
 
 
 @dataclass(frozen=True)
-class CheckService:
+class ClassificationService:
+    """Phân loại một design trên các màu áo: kiểm đầu vào, tải hoặc nhận file, đo, áp luật, gửi AI ca khó."""
+
     scope: set
     references: Callable[[str], dict]  # loại áo → {màu: [hex]}
     ask: Callable
     download: Callable[[str], Path]
-    gpt_available: Callable[[], bool]
+    ai_available: Callable[[], bool]
     out_dir: Path = workflow.OUT_DIR
     designs_dir: Path = DESIGNS_DIR
     measure: Callable = field(default=workflow.measure)
@@ -52,18 +54,28 @@ class CheckService:
     def hosts(self):
         return download.DEFAULT_HOSTS | self.extra_hosts
 
-    def check_url(self, url):
+    def validate_url(self, url):
         """Link lạ bị từ chối trước khi tải; câu lỗi không chứa link."""
         if not download.allowed(url, self.hosts()):
             raise InputError(f"Link không được nhận: chỉ https từ {', '.join(sorted(self.hosts()))}")
 
-    def check_gpt(self, use_gpt):
-        if use_gpt and not self.gpt_available():
-            raise GptUnavailable("Máy chạy API chưa đặt OPENAI_API_KEY nên chưa gọi được GPT")
+    def validate_ai_review(self, ai_review):
+        if ai_review and not self.ai_available():
+            raise AiUnavailable("Máy chạy agent chưa đặt OPENAI_API_KEY nên chưa gửi AI xem được")
+
+    def validate_scope(self, style, colors):
+        """Kiểu áo và màu phải có trong bảng màu chuẩn; kiểm lúc nhận request, trước khi tải design."""
+        allowed = sorted(color for known, color in self.scope if known == style)
+        if not allowed:
+            raise InputError(f"Không có kiểu áo {style} trong bảng màu chuẩn. "
+                             f"Chọn: {', '.join(sorted({known for known, _ in self.scope}))}")
+        unknown = [name for name in (c.upper().strip() for c in colors) if name not in allowed]
+        if unknown:
+            raise InputError(f"{', '.join(unknown)} không có trong bảng màu chuẩn của {style}. Chọn: {', '.join(allowed)}")
 
     def fetch(self, url):
         """Tải design từ link đã kiểm."""
-        self.check_url(url)
+        self.validate_url(url)
         try:
             return self.download(url)
         except (ValueError, OSError) as error:
@@ -85,27 +97,28 @@ class CheckService:
         path.write_bytes(body)
         return path
 
-    def check(self, design, style, colors, use_gpt, source):
-        """Đo, áp luật; ca khó gửi GPT khi use_gpt; ghi nối nhật ký với kênh api."""
-        self.check_gpt(use_gpt)
+    def classify(self, design, style, colors, ai_review, source):
+        """Đo, áp luật; ca khó gửi AI (GPT) khi ai_review; ghi nối nhật ký với kênh api."""
+        self.validate_ai_review(ai_review)
         try:
             result = self.measure(design, style, colors, self.scope, self.references(style))
         except ValueError as error:
             raise InputError(str(error)) from error
-        if use_gpt:
+        if ai_review:
             images = workflow.previews(design, result, self.references(style), self.out_dir)
             workflow.add_vision(result, images, self.ask)
-        result["input"] = {"source": source, "use_gpt": use_gpt}
+        result["input"] = {"source": source, "ai_review": ai_review}
         return workflow.record_run(result, Path(self.out_dir) / "runs.jsonl", channel="api")
 
 
-def default_service(extra_hosts=frozenset()):
-    """Dịch vụ dùng dữ liệu thật: bảng màu chuẩn (configs/colors), GPT qua OpenAI API.
+def default_service(settings):
+    """Dịch vụ dùng dữ liệu thật: bảng màu chuẩn (configs/colors), AI là GPT qua OpenAI API.
 
-    Không ghi link xuống đĩa: link R2 có chữ ký và có hạn.
+    File design và nhật ký ghi trong AGENT_DATA_DIR. Không ghi link xuống đĩa: link R2 có chữ ký và có hạn.
     """
     table = colors.load()
-    hosts = download.DEFAULT_HOSTS | frozenset(extra_hosts)
-    return CheckService(scope=colors.scope(table), references=partial(colors.references, table), ask=openai_api.ask,
-                        download=partial(download.save, folder=DESIGNS_DIR, hosts=hosts),
-                        gpt_available=openai_api.available, extra_hosts=frozenset(extra_hosts))
+    hosts = download.DEFAULT_HOSTS | settings.design_hosts
+    return ClassificationService(
+        scope=colors.scope(table), references=partial(colors.references, table), ask=openai_api.ask,
+        download=partial(download.save, folder=settings.designs_dir, hosts=hosts), ai_available=openai_api.available,
+        out_dir=settings.runs_dir, designs_dir=settings.designs_dir, extra_hosts=settings.design_hosts)

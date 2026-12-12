@@ -25,7 +25,7 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    # Giới hạn để không lấn tài nguyên của dự án khác. Mỗi job đo ảnh vài trăm MB; tăng nếu tăng AGENT_WORKERS.
+    # Giới hạn để không lấn tài nguyên của dự án khác. Mỗi lượt phân loại đo ảnh vài trăm MB; tăng nếu tăng AGENT_WORKERS.
     mem_limit: 2g
     cpus: 2
     logging:

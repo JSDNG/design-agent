@@ -18,7 +18,8 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from agents.color_classifier import workflow  # noqa: E402
 from app.api import main  # noqa: E402
-from app.core import checks  # noqa: E402
+from app.core import classifier, jobs  # noqa: E402
+from app.core.config import Settings  # noqa: E402
 
 URL = "https://zipimgs.com/supover/designs/a.png"
 SCOPE = {("Hoodie", "BLACK"), ("Hoodie", "WHITE"), ("Hoodie", "SAND")}
@@ -44,6 +45,8 @@ def needs_vision(design, style, colors, scope, references):
 
 
 class ApiTest(unittest.TestCase):
+    """Luồng /v1/design-classifications: nhận, xử lý nền (chạy tay bằng run_pending), đọc lại; và /v1/instant-classifications."""
+
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         root = Path(self.folder.name)
@@ -60,19 +63,33 @@ class ApiTest(unittest.TestCase):
             self.sent.append(Path(image).name)
             return {"label": "can_nhac", "score": 5, "reason_codes": ["chim_vien_manh"], "reasons": ["Viền chìm"]}
 
-        self.service = checks.CheckService(
-            scope=SCOPE, references=lambda style: REFERENCES, ask=ask, download=download, gpt_available=lambda: True,
+        self.service = classifier.ClassificationService(
+            scope=SCOPE, references=lambda style: REFERENCES, ask=ask, download=download, ai_available=lambda: True,
             out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision)
-        main.app.dependency_overrides[main.get_service] = lambda: self.service
+        self.store = jobs.JobStore(root / "jobs.sqlite")
+        self.runner = jobs.JobRunner(self.store, lambda request: main.processor(self.service)(request), workers=1)
+        main.app.dependency_overrides.update({main.get_service: lambda: self.service, main.get_runner: lambda: self.runner,
+                                              main.get_settings: lambda: Settings(api_key=None)})
         self.client = TestClient(main.app)
 
     def tearDown(self):
         main.app.dependency_overrides.clear()
+        self.store.close()
         self.folder.cleanup()
 
     def runs(self):
         lines = (Path(self.folder.name) / "out" / "runs.jsonl").read_text(encoding="utf-8").splitlines()
         return [json.loads(line) for line in lines]
+
+    def submit(self, **fields):
+        return self.client.post("/v1/design-classifications", json={"design_url": URL, "style_code": "Hoodie", **fields})
+
+    def check(self, **fields):
+        """Gửi, xử lý nền, trả lượt phân loại đã xong."""
+        accepted = self.submit(**fields)
+        self.assertEqual(accepted.status_code, 202, accepted.text)
+        self.runner.run_pending()
+        return self.client.get(f"/v1/design-classifications/{accepted.json()['id']}")
 
     def test_health_reports_rule_and_prompt_versions(self):
         body = self.client.get("/health").json()
@@ -82,77 +99,87 @@ class ApiTest(unittest.TestCase):
         body = self.client.get("/v1/styles").json()
         self.assertEqual(body, {"Hoodie": ["BLACK", "SAND", "WHITE"]})
 
-    def test_request_by_url_returns_one_result_per_colour_without_the_link(self):
-        response = self.client.post("/v1/checks", json={"design_url": URL, "product_style": "Hoodie",
-                                                        "colors": ["BLACK", "WHITE"]})
-        self.assertEqual(response.status_code, 200)
+    def test_one_result_per_colour_without_the_link(self):
+        response = self.check(colors=["BLACK", "WHITE"])
         body = response.json()
-        self.assertEqual([(c["color"], c["label"], c["decision_source"]) for c in body["colors"]],
+        self.assertEqual(body["status"], "completed")
+        result = body["result"]
+        self.assertEqual(result["style_code"], "Hoodie")
+        self.assertEqual([(c["color"], c["label"], c["decision_source"]) for c in result["colors"]],
                          [("BLACK", "hop", "code"), ("WHITE", "khong_hop", "code")])
-        self.assertIn("-api-", body["run_id"])
+        self.assertIn("-api-", result["run_id"])
         self.assertNotIn("zipimgs", response.text)
-        self.assertEqual(self.runs()[0]["run_id"], body["run_id"])
+        self.assertEqual(self.runs()[0]["run_id"], result["run_id"])
         self.assertNotIn("zipimgs", json.dumps(self.runs()))
 
-    def test_hard_case_stays_pending_unless_gpt_is_asked_for(self):
-        body = self.client.post("/v1/checks", json={"design_url": URL, "product_style": "Hoodie",
-                                                    "colors": ["BLACK", "SAND"]}).json()
-        sand = body["colors"][1]
+    def test_hard_case_stays_pending_unless_ai_review_is_asked_for(self):
+        sand = self.check(colors=["BLACK", "SAND"]).json()["result"]["colors"][1]
         self.assertEqual((sand["status"], sand["label"]), ("needs_vision", None))
         self.assertEqual(self.sent, [])
 
-    def test_gpt_sees_only_the_hard_colour(self):
-        body = self.client.post("/v1/checks", json={"design_url": URL, "product_style": "Hoodie",
-                                                    "colors": ["BLACK", "SAND"], "use_gpt": True}).json()
-        black, sand = body["colors"]
-        self.assertEqual(self.sent, [f"{body['design_id']}-SAND.png"])
-        self.assertEqual((sand["label"], sand["decision_source"], sand["gpt"]["prompt_version"]),
-                         ("can_nhac", "gpt_vision", "p6"))
-        self.assertIsNone(black["gpt"])
+    def test_ai_sees_only_the_hard_colour(self):
+        result = self.check(colors=["BLACK", "SAND"], ai_review=True).json()["result"]
+        black, sand = result["colors"]
+        self.assertEqual(self.sent, [f"{result['design_id']}-SAND.png"])
+        self.assertEqual((sand["label"], sand["decision_source"], sand["ai_review"]["prompt_version"]),
+                         ("can_nhac", "ai_review", "p6"))
+        self.assertIsNone(black["ai_review"])
 
-    def test_gpt_requested_but_not_installed_is_service_unavailable(self):
-        self.service = dataclasses.replace(self.service, gpt_available=lambda: False)
-        response = self.client.post("/v1/checks", json={"design_url": URL, "product_style": "Hoodie",
-                                                        "colors": ["SAND"], "use_gpt": True})
+    def test_ai_requested_but_not_installed_is_503(self):
+        self.service = dataclasses.replace(self.service, ai_available=lambda: False)
+        response = self.submit(colors=["SAND"], ai_review=True)
         self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.json()["error"]["code"], "ai_unavailable")
 
-    def test_link_from_another_host_is_refused_before_download_without_echoing_it(self):
-        response = self.client.post("/v1/checks", json={"design_url": "https://example.com/secret-token.png",
-                                                        "product_style": "Hoodie", "colors": ["BLACK"]})
-        self.assertEqual(response.status_code, 400)
+    def test_link_from_another_host_is_refused_without_echoing_it(self):
+        response = self.client.post("/v1/design-classifications", json={"design_url": "https://example.com/secret-token.png",
+                                                              "style_code": "Hoodie", "colors": ["BLACK"]})
+        self.assertEqual((response.status_code, response.json()["error"]["code"]), (400, "invalid_input"))
         self.assertNotIn("secret-token", response.text)
         self.assertEqual(self.downloads, [])
 
-    def test_failed_download_is_bad_gateway(self):
+    def test_failed_download_fails_the_check_with_a_code(self):
         def broken(url):
             raise ValueError("Tải design lỗi: timeout")
 
         self.service = dataclasses.replace(self.service, download=broken)
-        response = self.client.post("/v1/checks", json={"design_url": URL, "product_style": "Hoodie",
-                                                        "colors": ["BLACK"]})
-        self.assertEqual(response.status_code, 502)
+        body = self.check(colors=["BLACK"]).json()
+        self.assertEqual((body["status"], body["error"]["code"]), ("failed", "download_failed"))
 
-    def test_unknown_colour_is_bad_request_with_choices(self):
-        response = self.client.post("/v1/checks", json={"design_url": URL, "product_style": "Hoodie",
-                                                        "colors": ["NAVY"]})
-        self.assertEqual(response.status_code, 400)
-        self.assertIn("BLACK, SAND, WHITE", response.json()["detail"])
+    def test_unknown_style_or_colour_is_refused_before_queueing_with_choices(self):
+        response = self.submit(colors=["NAVY", "black"])
+        self.assertEqual((response.status_code, response.json()["error"]["code"]), (400, "invalid_input"))
+        self.assertIn("NAVY", response.json()["error"]["message"])
+        self.assertIn("BLACK, SAND, WHITE", response.json()["error"]["message"])
+        self.assertEqual(self.client.post("/v1/design-classifications", json={"design_url": URL, "style_code": "G0",
+                                                                    "colors": ["BLACK"]}).status_code, 400)
+        self.assertIsNone(self.store.claim_next())
 
-    def test_empty_colour_list_is_rejected_by_the_schema(self):
-        response = self.client.post("/v1/checks", json={"design_url": URL, "product_style": "Hoodie", "colors": []})
+    def test_malformed_request_lists_fields_without_echoing_values(self):
+        response = self.client.post("/v1/design-classifications", json={"design_url": "https://zipimgs.com/x.png?sig=bimat",
+                                                              "colors": []})
         self.assertEqual(response.status_code, 422)
+        error = response.json()["error"]
+        self.assertEqual(error["code"], "invalid_input")
+        self.assertEqual({d["target"] for d in error["details"]}, {"style_code", "colors"})
+        self.assertNotIn("bimat", response.text)
 
-    def test_upload_png_with_form_fields(self):
-        response = self.client.post("/v1/checks/upload", files={"file": ("a.png", png_bytes(), "image/png")},
-                                    data={"product_style": "Hoodie", "colors": ["BLACK", "WHITE"]})
+    def test_old_routes_are_gone(self):
+        for path in ("/v1/jobs", "/v1/checks", "/v1/checks/upload"):
+            response = self.client.post(path, json={})
+            self.assertEqual((response.status_code, response.json()["error"]["code"]), (404, "not_found"), path)
+
+    def test_instant_check_with_an_uploaded_png(self):
+        response = self.client.post("/v1/instant-classifications", files={"file": ("a.png", png_bytes(), "image/png")},
+                                    data={"style_code": "Hoodie", "colors": ["BLACK", "WHITE"]})
         self.assertEqual(response.status_code, 200)
         self.assertEqual([c["color"] for c in response.json()["colors"]], ["BLACK", "WHITE"])
         self.assertEqual(self.runs()[0]["input"]["source"], "upload")
 
-    def test_upload_that_is_not_a_png_is_refused(self):
-        response = self.client.post("/v1/checks/upload", files={"file": ("a.png", b"not an image", "image/png")},
-                                    data={"product_style": "Hoodie", "colors": ["BLACK"]})
-        self.assertEqual(response.status_code, 400)
+    def test_instant_check_that_is_not_a_png_is_refused(self):
+        response = self.client.post("/v1/instant-classifications", files={"file": ("a.png", b"not an image", "image/png")},
+                                    data={"style_code": "Hoodie", "colors": ["BLACK"]})
+        self.assertEqual((response.status_code, response.json()["error"]["code"]), (400, "invalid_input"))
 
 
 class ServerTest(unittest.TestCase):

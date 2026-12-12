@@ -15,13 +15,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.api import main  # noqa: E402
-from app.core import callbacks, checks, jobs  # noqa: E402
+from app.core import callbacks, classifier, jobs  # noqa: E402
 from app.core.config import Settings  # noqa: E402
 from tests.test_api import REFERENCES, SCOPE, URL, needs_vision, png_bytes  # noqa: E402
 
 KEY = "khoa-thu-" + "x" * 32
 AUTH = {"Authorization": f"Bearer {KEY}"}
-REQUEST = {"design_url": URL, "product_style": "Hoodie", "colors": ["BLACK", "SAND"], "use_gpt": True}
+REQUEST = {"design_url": URL, "style_code": "Hoodie", "colors": ["BLACK", "SAND"], "ai_review": True}
 
 
 class JobStoreTest(unittest.TestCase):
@@ -63,10 +63,10 @@ class JobStoreTest(unittest.TestCase):
         a, _ = self.store.create(REQUEST, None)
         b, _ = self.store.create(REQUEST, None)
         self.store.finish(a["job_id"], {"ok": 1})
-        self.store.fail(b["job_id"], "download_error", "Không tải được")
+        self.store.fail(b["job_id"], "download_failed", "Không tải được")
         self.assertEqual((self.store.get(a["job_id"])["status"], self.store.get(a["job_id"])["result"]), ("completed", {"ok": 1}))
         failed = self.store.get(b["job_id"])
-        self.assertEqual((failed["status"], failed["error"]), ("failed", {"code": "download_error", "message": "Không tải được"}))
+        self.assertEqual((failed["status"], failed["error"]), ("failed", {"code": "download_failed", "message": "Không tải được"}))
         self.assertIsNotNone(failed["finished_at"])
 
 
@@ -84,8 +84,8 @@ class RunnerTest(unittest.TestCase):
         return jobs.JobRunner(self.store, process, workers=1, notify=self.notified.append)
 
     def test_known_errors_become_failed_jobs_with_a_code(self):
-        cases = [(checks.InputError("Màu lạ"), "input_error", "Màu lạ"),
-                 (checks.DownloadError("Hết giờ"), "download_error", "Hết giờ"),
+        cases = [(classifier.InputError("Màu lạ"), "invalid_input", "Màu lạ"),
+                 (classifier.DownloadError("Hết giờ"), "download_failed", "Hết giờ"),
                  (RuntimeError("chi tiết nội bộ /Users/x"), "internal_error", "Lỗi nội bộ của agent")]
         for error, code, message in cases:
             def boom(request, error=error):
@@ -187,8 +187,8 @@ class JobApiTest(unittest.TestCase):
         def ask(image, prompt, schema):
             return {"label": "can_nhac", "score": 5, "reason_codes": ["chim_vien_manh"], "reasons": ["Viền chìm"]}
 
-        self.service = checks.CheckService(
-            scope=SCOPE, references=lambda style: REFERENCES, ask=ask, download=download, gpt_available=lambda: True,
+        self.service = classifier.ClassificationService(
+            scope=SCOPE, references=lambda style: REFERENCES, ask=ask, download=download, ai_available=lambda: True,
             out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision,
             extra_hosts=frozenset({"bucket.r2.test"}))
         self.settings = Settings(api_key=KEY, workers=1, data_dir=root, design_hosts=frozenset({"bucket.r2.test"}),
@@ -208,32 +208,32 @@ class JobApiTest(unittest.TestCase):
         self.folder.cleanup()
 
     def submit(self, body=REQUEST, headers=AUTH):
-        return self.client.post("/v1/jobs", json=body, headers=headers)
+        return self.client.post("/v1/design-classifications", json=body, headers=headers)
 
     def test_every_v1_route_needs_the_key_but_health_does_not(self):
         self.assertEqual(self.client.get("/health").status_code, 200)
         for headers in ({}, {"Authorization": "Bearer sai"}):
             self.assertEqual(self.submit(headers=headers).status_code, 401)
-            self.assertEqual(self.client.get("/v1/jobs/x", headers=headers).status_code, 401)
+            self.assertEqual(self.client.get("/v1/design-classifications/x", headers=headers).status_code, 401)
             self.assertEqual(self.client.get("/v1/styles", headers=headers).status_code, 401)
 
     def test_job_is_queued_then_processed_and_read_back(self):
         accepted = self.submit()
         self.assertEqual(accepted.status_code, 202)
-        job_id = accepted.json()["job_id"]
-        self.assertEqual(self.client.get(f"/v1/jobs/{job_id}", headers=AUTH).json()["status"], "queued")
+        job_id = accepted.json()["id"]
+        self.assertEqual(self.client.get(f"/v1/design-classifications/{job_id}", headers=AUTH).json()["status"], "queued")
         self.runner.run_pending()
-        body = self.client.get(f"/v1/jobs/{job_id}", headers=AUTH).json()
+        body = self.client.get(f"/v1/design-classifications/{job_id}", headers=AUTH).json()
         self.assertEqual(body["status"], "completed")
         labels = {c["color"]: (c["label"], c["decision_source"]) for c in body["result"]["colors"]}
-        self.assertEqual(labels["SAND"], ("can_nhac", "gpt_vision"))
+        self.assertEqual(labels["SAND"], ("can_nhac", "ai_review"))
         self.assertIsNone(body["error"])
 
     def test_idempotency_key_returns_the_existing_job_or_409(self):
         headers = {**AUTH, "Idempotency-Key": "file-sha-v4.2-p6"}
         first = self.submit(headers=headers)
         again = self.submit(headers=headers)
-        self.assertEqual((again.status_code, again.json()["job_id"]), (200, first.json()["job_id"]))
+        self.assertEqual((again.status_code, again.json()["id"]), (200, first.json()["id"]))
         self.assertEqual(self.submit({**REQUEST, "colors": ["WHITE"]}, headers).status_code, 409)
 
     def test_bad_requests_are_refused_before_queueing(self):
@@ -248,10 +248,10 @@ class JobApiTest(unittest.TestCase):
         self.assertEqual(self.submit(body).status_code, 202)
 
     def test_unknown_job_is_404(self):
-        self.assertEqual(self.client.get("/v1/jobs/khong-co", headers=AUTH).status_code, 404)
+        self.assertEqual(self.client.get("/v1/design-classifications/khong-co", headers=AUTH).status_code, 404)
 
-    def test_gpt_unavailable_is_refused_at_submit(self):
-        self.service = dataclasses.replace(self.service, gpt_available=lambda: False)
+    def test_ai_unavailable_is_refused_at_submit(self):
+        self.service = dataclasses.replace(self.service, ai_available=lambda: False)
         main.app.dependency_overrides[main.get_service] = lambda: self.service
         self.assertEqual(self.submit().status_code, 503)
 
@@ -259,8 +259,8 @@ class JobApiTest(unittest.TestCase):
         accepted = self.submit({**REQUEST, "callback_url": "https://hook.test/done"})
         self.runner.run_pending()
         url, payload, secret = self.calls[0]
-        self.assertEqual((url, payload["job_id"], payload["status"], secret),
-                         ("https://hook.test/done", accepted.json()["job_id"], "completed", KEY))
+        self.assertEqual((url, payload["id"], payload["status"], secret),
+                         ("https://hook.test/done", accepted.json()["id"], "completed", KEY))
 
 
 if __name__ == "__main__":

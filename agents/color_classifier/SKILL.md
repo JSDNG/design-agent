@@ -40,23 +40,23 @@ Cần Python 3.12+ và uv; gọi GPT thì cần biến môi trường `OPENAI_AP
 ```bash
 git clone -b feat/agent-server <repo> design-agent && cd design-agent
 uv sync --frozen --no-dev
-.venv/bin/python -m tools.measure_design --design a.png --style G18500 --color BLACK --color WHITE [--send]
-AGENT_API_KEY=… .venv/bin/python -m app.api.main   # server nhận job trên 127.0.0.1:8000, thử ở /docs
+.venv/bin/python -m tools.measure_design --design a.png --style-code G18500 --color BLACK --color WHITE [--ai-review]
+AGENT_API_KEY=… .venv/bin/python -m app.api.main   # server phân loại qua API trên 127.0.0.1:8000; AGENT_DOCS=true thì thử ở /docs
 ```
 Server cấu hình bằng biến môi trường (`.env.example`); chạy trên Debian bằng `deploy/debian/`. Mọi đường dẫn `/v1/*` cần header `Authorization: Bearer <AGENT_API_KEY>`.
 
 | API | Việc |
 |---|---|
-| `GET /health` | Phiên bản luật, lời dặn GPT, cách đo (không cần khoá) |
+| `GET /health` | Phiên bản server, luật, lời dặn GPT, cách đo (không cần khoá) |
 | `GET /v1/styles` | Mã kiểu áo và màu kiểm tra được |
-| `POST /v1/jobs` | Xếp hàng job, JSON: `design_url`, `product_style` (mã kiểu áo), `colors`, `use_gpt`, `callback_url`; header `Idempotency-Key` chống trùng. Trả 202 và `job_id` |
-| `GET /v1/jobs/{job_id}` | `queued` / `running` / `completed` / `failed`, kèm kết quả hoặc lỗi |
-| `POST /v1/checks`, `/v1/checks/upload` | Chấm ngay, đợi kết quả trong response (để thử tay) |
+| `POST /v1/design-classifications` | Nhận lượt phân loại, xử lý nền. JSON: `design_url`, `style_code` (mã kiểu áo), `colors`, `ai_review`, `callback_url`; header `Idempotency-Key` chống trùng. Trả 202 và `classification_id` |
+| `GET /v1/design-classifications/{classification_id}` | `queued` / `running` / `completed` / `failed`, kèm kết quả hoặc lỗi |
+| `POST /v1/instant-classifications` | Chỉ để thử tay: tải PNG lên, đợi kết quả ngay trong response |
 
-Lỗi: 401 sai khoá, 400 request sai (link lạ, kiểu áo hoặc màu không có trong bảng chuẩn, file không phải PNG, callback lạ), 409 `Idempotency-Key` đã dùng cho request khác, 422 thiếu trường, 502 tải design lỗi, 503 muốn gọi GPT mà máy chưa đặt `OPENAI_API_KEY`. Chi tiết: `docs/integration/nhung-agent-vao-inkmotion.md` trong repo nguồn.
+Lỗi cùng một dạng `{"error": {"code", "message", "details"?}}`: 400 `invalid_input` (link lạ, kiểu áo hoặc màu không có trong bảng chuẩn, file không phải PNG, callback lạ), 401 `unauthorized`, 404 `not_found`, 409 `idempotency_conflict`, 422 `invalid_input` (thiếu trường), 503 `ai_unavailable` (muốn AI xem mà máy chưa đặt `OPENAI_API_KEY`), 500 `internal_error`. Lượt phân loại hỏng khi tải design: `status: failed`, `error.code: download_failed`. Trong API `decision_source` của ca AI quyết là `ai_review` (hợp đồng nội bộ ghi `gpt_vision`). Chi tiết: `docs/integration/nhung-agent-vao-inkmotion.md` trong repo nguồn.
 
 ## Phạm vi và an toàn
-- Chỉ ghi file kết quả, nhật ký và hàng đợi job trên máy (`data/`). Không ghi database của hệ thống gọi; không sửa design, listing, file in hay dữ liệu tài chính.
+- Chỉ ghi file kết quả, nhật ký và hàng đợi trên máy (`AGENT_DATA_DIR`, mặc định `data/`). Không ghi database của hệ thống gọi; không sửa design, listing, file in hay dữ liệu tài chính.
 - Ảnh chỉ gửi GPT khi người gọi bật gửi, và chỉ ca khó. Không gửi link, token hay dữ liệu shop.
 - Link design chỉ nhận https từ máy chủ ảnh design của team hoặc máy chủ trong `AGENT_DESIGN_HOSTS`. Server không lưu link; kết quả và câu lỗi không chứa link.
 

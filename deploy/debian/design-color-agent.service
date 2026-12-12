@@ -1,7 +1,7 @@
 # systemd: /etc/systemd/system/design-color-agent.service
 # Server chỉ nghe 127.0.0.1; Caddy (Caddyfile.example) nhận HTTPS từ ngoài rồi chuyển vào.
 [Unit]
-Description=Design Color Agent (server nhận job kiểm design x màu áo)
+Description=Design Color Agent (server phân loại design theo màu áo)
 After=network-online.target
 Wants=network-online.target
 

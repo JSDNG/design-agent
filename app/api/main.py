@@ -1,4 +1,4 @@
-"""Server agent: nhận job kiểm design × màu áo qua API, xử lý nền, trả kết quả khi hỏi lại hoặc gọi lại.
+"""Server agent: nhận lượt phân loại design × màu áo qua API, xử lý nền, trả kết quả khi hỏi lại hoặc gọi lại.
 
 Không ghi database của hệ thống gọi; chỉ lưu hàng đợi job của chính nó (SQLite trong AGENT_DATA_DIR).
 Cấu hình bằng biến môi trường, xem `.env.example` và docs/integration/nhung-agent-vao-inkmotion.md.
@@ -19,14 +19,16 @@ from typing import Annotated
 
 import uvicorn
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, Response, UploadFile, status
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from agents.color_classifier import decision, vision
-from app.core import callbacks, checks, jobs
-from app.core.config import MIN_KEY_LENGTH, Settings
-from app.schemas.checks import MAX_COLORS, CheckRequest, CheckResponse, Health
-from app.schemas.jobs import JobRequest, JobView
+from app.core import callbacks, classifier, jobs
+from app.core.config import MIN_KEY_LENGTH, VERSION, Settings
+from app.schemas.classifications import (MAX_COLORS, ClassificationRequest, ClassificationResult, DesignClassification,
+                                          ErrorBody, Health)
 from tools.contrast_analysis import metrics
 
 log = logging.getLogger("agent.server")
@@ -39,31 +41,31 @@ def get_settings():
 
 @lru_cache
 def get_service():
-    return checks.default_service(get_settings().design_hosts)
+    return classifier.default_service(get_settings())
 
 
 def processor(service):
-    """Xử lý một job: tải design, đo, gửi GPT ca khó; trả kết quả dạng CheckResponse."""
+    """Xử lý một lượt phân loại: tải design, đo, gửi AI ca khó; trả kết quả dạng ClassificationResult."""
     def process(request):
         design = service.fetch(request["design_url"])
-        result = service.check(design, request["product_style"], request["colors"], request["use_gpt"], source="job")
-        return CheckResponse.from_result(result).model_dump(mode="json")
+        result = service.classify(design, request["style_code"], request["colors"], request["ai_review"], source="api")
+        return ClassificationResult.from_result(result).model_dump(mode="json")
     return process
 
 
 def notifier(settings, send=callbacks.send):
-    """Job xong (hay lỗi) mà có callback_url thì POST job tới đó, ký bằng AGENT_API_KEY."""
+    """Lượt phân loại xong (hay lỗi) mà có callback_url thì POST lượt phân loại tới đó, ký bằng AGENT_API_KEY."""
     def notify(job):
         url = job["request"].get("callback_url")
         if url:
-            send(url, JobView.from_job(job).model_dump(mode="json"), settings.api_key)
+            send(url, DesignClassification.from_job(job).model_dump(mode="json"), settings.api_key)
     return notify
 
 
 @lru_cache
 def get_runner():
     settings = get_settings()
-    store = jobs.JobStore(settings.data_dir / "jobs.sqlite")
+    store = jobs.JobStore(settings.queue_path)
     return jobs.JobRunner(store, processor(get_service()), settings.workers, notifier(settings))
 
 
@@ -83,11 +85,11 @@ def docs_urls(settings):
     return {"docs_url": None, "redoc_url": None, "openapi_url": None}
 
 
-app = FastAPI(title="Design Color Agent", version="0.3.0", lifespan=lifespan, **docs_urls(get_settings()),
-              description="Kiểm tra design hợp màu áo nào. Gợi ý cấp 1; không ghi database của hệ thống gọi.\n\n"
+app = FastAPI(title="Design Color Agent", version=VERSION, lifespan=lifespan, **docs_urls(get_settings()),
+              description="Phân loại design theo từng màu áo: Hợp / Cân nhắc / Không hợp. Chỉ gợi ý; không ghi database của hệ thống gọi.\n\n"
                           "Mọi đường dẫn `/v1/*` cần khoá: bấm **Authorize**, dán `AGENT_API_KEY` (không gõ chữ Bearer).")
 
-# Header an toàn cho mọi response: không đoán kiểu nội dung, không lưu cache (kết quả và job), không nhúng khung,
+# Header an toàn cho mọi response: không đoán kiểu nội dung, không lưu cache (kết quả phân loại), không nhúng khung,
 # không gửi Referer. /docs tải Swagger UI từ CDN nên không đặt Content-Security-Policy chung.
 SECURITY_HEADERS = {"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
                     "X-Frame-Options": "DENY"}
@@ -102,7 +104,7 @@ async def security_headers(request: Request, call_next):
 
 
 SettingsDep = Annotated[Settings, Depends(get_settings)]
-Service = Annotated[checks.CheckService, Depends(get_service)]
+Service = Annotated[classifier.ClassificationService, Depends(get_service)]
 Runner = Annotated[jobs.JobRunner, Depends(get_runner)]
 
 
@@ -123,72 +125,112 @@ def require_key(settings: SettingsDep,
 
 
 Authorized = [Depends(require_key)]
-ERRORS = {checks.InputError: 400, checks.DownloadError: 502, checks.GptUnavailable: 503,
-          jobs.IdempotencyConflict: 409}
+
+# Mọi lỗi trả cùng dạng ErrorBody: {"error": {"code", "message", "details"?}} (Microsoft REST API Guidelines).
+# Bên gọi phân loại bằng code.
+DOMAIN_ERRORS = {classifier.InputError: (400, "invalid_input"), classifier.DownloadError: (502, "download_failed"),
+                 classifier.AiUnavailable: (503, "ai_unavailable"), jobs.IdempotencyConflict: (409, "idempotency_conflict")}
+HTTP_CODES = {401: "unauthorized", 404: "not_found", 405: "method_not_allowed"}
+# Câu mặc định (tiếng Anh) của Starlette khi không có đường dẫn hay sai phương thức.
+DEFAULT_MESSAGES = {"Not Found": "Không có đường dẫn này", "Method Not Allowed": "Đường dẫn không nhận phương thức này"}
 
 
-def _error_handler(status_code):
+def error_response(status_code, code, message, details=None, headers=None):
+    body = ErrorBody(error={"code": code, "message": message, "details": details})
+    return JSONResponse(status_code=status_code, content=body.model_dump(mode="json", exclude_none=True), headers=headers)
+
+
+def _domain_handler(status_code, code):
     async def handle(request: Request, error: Exception):
-        return JSONResponse(status_code=status_code, content={"detail": str(error)})
+        return error_response(status_code, code, str(error))
     return handle
 
 
-for error_type, status_code in ERRORS.items():
-    app.add_exception_handler(error_type, _error_handler(status_code))
+for error_type, (status_code, code) in DOMAIN_ERRORS.items():
+    app.add_exception_handler(error_type, _domain_handler(status_code, code))
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error(request: Request, error: StarletteHTTPException):
+    code = HTTP_CODES.get(error.status_code, "internal_error" if error.status_code >= 500 else "invalid_input")
+    message = DEFAULT_MESSAGES.get(str(error.detail), str(error.detail))
+    return error_response(error.status_code, code, message, headers=getattr(error, "headers", None))
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error(request: Request, error: RequestValidationError):
+    """Chỉ trả tên trường và lý do; không nhắc lại giá trị gửi lên (link design có chữ ký)."""
+    details = [{"code": "invalid_input", "target": ".".join(str(part) for part in item["loc"] if part != "body"),
+                "message": item["msg"]} for item in error.errors()]
+    return error_response(422, "invalid_input", "Request sai định dạng", details)
+
+
+@app.exception_handler(Exception)
+async def internal_error(request: Request, error: Exception):
+    log.exception("Lỗi nội bộ ở %s %s", request.method, request.url.path)
+    return error_response(500, "internal_error", jobs.INTERNAL_MESSAGE)
+
+
+def _errors(*codes):
+    """Khai báo trong OpenAPI các mã lỗi một đường dẫn có thể trả, cùng dạng ErrorBody."""
+    described = {400: "Request sai: link lạ, kiểu áo hay màu không có, callback lạ, file không phải PNG",
+                 401: "Sai hoặc thiếu khoá API", 404: "Không có lượt phân loại này",
+                 409: "Idempotency-Key đã dùng cho request khác", 422: "Request sai định dạng (thiếu trường, sai kiểu)",
+                 502: "Không tải được design", 503: "Muốn AI xem mà máy agent chưa đặt OPENAI_API_KEY"}
+    return {code: {"model": ErrorBody, "description": described[code]} for code in codes}
 
 
 @app.get("/health", response_model=Health)
 def health():
-    return Health(status="ok", rule_version=decision.load_rules()["version"], prompt_version=vision.PROMPT_VERSION,
+    return Health(status="ok", version=VERSION, rule_version=decision.load_rules()["version"], prompt_version=vision.PROMPT_VERSION,
                   metrics_version=metrics.METRICS_VERSION)
 
 
-@app.get("/v1/styles", response_model=dict[str, list[str]], dependencies=Authorized)
-def styles(service: Service):
+@app.get("/v1/styles", response_model=dict[str, list[str]], dependencies=Authorized, responses=_errors(401))
+def list_styles(service: Service):
+    """Mã kiểu áo → tên màu kiểm được (bảng màu chuẩn)."""
     return service.styles()
 
 
-@app.post("/v1/jobs", response_model=JobView, status_code=status.HTTP_202_ACCEPTED, dependencies=Authorized,
-          responses={200: {"description": "Idempotency-Key đã có với cùng request: trả job cũ"},
-                     409: {"description": "Idempotency-Key đã dùng cho request khác"}})
-def submit_job(request: JobRequest, service: Service, runner: Runner, settings: SettingsDep, response: Response,
-               idempotency_key: Annotated[str | None, Header(max_length=200)] = None):
-    """Xếp hàng một job. Kiểm link, màu áo và GPT ngay; lỗi tải hay chấm báo trong job."""
-    service.check_url(request.design_url)
-    service.check_gpt(request.use_gpt)
+@app.post("/v1/design-classifications", response_model=DesignClassification, status_code=status.HTTP_202_ACCEPTED, dependencies=Authorized,
+          responses={200: {"model": DesignClassification, "description": "Idempotency-Key đã có với cùng request: trả lượt phân loại cũ"},
+                     **_errors(400, 401, 409, 422, 503)})
+def create_classification(request: ClassificationRequest, service: Service, runner: Runner, settings: SettingsDep,
+                       response: Response, idempotency_key: Annotated[str | None, Header(max_length=200)] = None):
+    """Nhận một lượt phân loại, xử lý nền. Kiểm link, kiểu áo, màu, AI và callback ngay; lỗi tải hay chấm báo trong lượt phân loại."""
+    service.validate_url(request.design_url)
+    service.validate_scope(request.style_code, request.colors)
+    service.validate_ai_review(request.ai_review)
     if request.callback_url and not (settings.api_key and callbacks.allowed(request.callback_url, settings.callback_hosts)):
-        raise checks.InputError("callback_url không được nhận: chỉ https tới máy chủ trong AGENT_CALLBACK_HOSTS")
+        raise classifier.InputError("callback_url không được nhận: chỉ https tới máy chủ trong AGENT_CALLBACK_HOSTS")
     job, created = runner.store.create(request.model_dump(mode="json"), idempotency_key)
     if created:
         runner.wake()
     else:
         response.status_code = status.HTTP_200_OK
-    return JobView.from_job(job)
+    return DesignClassification.from_job(job)
 
 
-@app.get("/v1/jobs/{job_id}", response_model=JobView, dependencies=Authorized)
-def read_job(job_id: str, runner: Runner):
-    job = runner.store.get(job_id)
+@app.get("/v1/design-classifications/{classification_id}", response_model=DesignClassification,
+         dependencies=Authorized, responses=_errors(401, 404, 422))
+def get_classification(classification_id: str, runner: Runner):
+    """`classification_id` là trường `id` của lượt phân loại."""
+    job = runner.store.get(classification_id)
     if job is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không có job này")
-    return JobView.from_job(job)
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không có lượt phân loại này")
+    return DesignClassification.from_job(job)
 
 
-@app.post("/v1/checks", response_model=CheckResponse, dependencies=Authorized)
-def check_by_url(request: CheckRequest, service: Service):
-    """Chấm ngay, đợi kết quả trong response (để thử; hệ thống nên dùng /v1/jobs)."""
-    design = service.fetch(request.design_url)
-    return CheckResponse.from_result(
-        service.check(design, request.product_style, request.colors, request.use_gpt, source="url"))
-
-
-@app.post("/v1/checks/upload", response_model=CheckResponse, dependencies=Authorized)
-def check_by_upload(file: Annotated[UploadFile, File(description="PNG đem in")],
-                    product_style: Annotated[str, Form()],
-                    colors: Annotated[list[str], Form(min_length=1, max_length=MAX_COLORS)],
-                    service: Service, use_gpt: Annotated[bool, Form()] = False):
-    design = service.save_upload(file.file.read(checks.MAX_UPLOAD_BYTES + 1))
-    return CheckResponse.from_result(service.check(design, product_style, colors, use_gpt, source="upload"))
+@app.post("/v1/instant-classifications", response_model=ClassificationResult, dependencies=Authorized,
+          responses=_errors(400, 401, 422, 503))
+def create_instant_classification(file: Annotated[UploadFile, File(description="PNG đem in")],
+                         style_code: Annotated[str, Form()],
+                         colors: Annotated[list[str], Form(min_length=1, max_length=MAX_COLORS)],
+                         service: Service, ai_review: Annotated[bool, Form()] = False):
+    """Chỉ để người thử: tải file PNG lên, đợi kết quả ngay trong response. Hệ thống gọi dùng /v1/design-classifications."""
+    service.validate_scope(style_code, colors)
+    design = service.save_upload(file.file.read(classifier.MAX_UPLOAD_BYTES + 1))
+    return ClassificationResult.from_result(service.classify(design, style_code, colors, ai_review, source="upload"))
 
 
 def _loopback(host):

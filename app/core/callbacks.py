@@ -1,4 +1,4 @@
-"""Gọi lại hệ thống gửi job khi job xong. Thân request ký HMAC-SHA256 bằng khoá chung để bên nhận kiểm."""
+"""Gọi lại hệ thống gửi khi lượt phân loại xong. Thân request ký HMAC-SHA256 bằng khoá chung để bên nhận kiểm."""
 
 import hashlib
 import hmac
@@ -36,7 +36,7 @@ def send(url, payload, secret, opener=urllib.request.urlopen, sleep=time.sleep):
                 reason = f"mã {response.status}"
         except OSError as error:  # gồm URLError, HTTPError, hết giờ
             reason = type(error).__name__
-        log.warning("Gọi lại job thất bại lần %s/%s: %s", attempt, ATTEMPTS, reason)
+        log.warning("Gọi lại thất bại lần %s/%s: %s", attempt, ATTEMPTS, reason)
         if attempt < ATTEMPTS:
             sleep(2 ** attempt)
     return False

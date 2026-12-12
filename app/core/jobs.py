@@ -13,12 +13,13 @@ import uuid
 from collections.abc import Callable
 from pathlib import Path
 
-from app.core import checks
+from app.core import classifier
 
 log = logging.getLogger("agent.jobs")
 # Lỗi đã biết → mã lỗi trả cho bên gửi; lỗi khác là internal_error, không lộ chi tiết nội bộ.
-ERROR_CODES = {checks.InputError: "input_error", checks.DownloadError: "download_error",
-               checks.GptUnavailable: "gpt_unavailable"}
+# Mã lỗi khi lượt phân loại đã nhận rồi mới hỏng; trùng tên với mã lỗi HTTP của API (app/schemas/classifications.py ErrorCode).
+ERROR_CODES = {classifier.InputError: "invalid_input", classifier.DownloadError: "download_failed",
+               classifier.AiUnavailable: "ai_unavailable"}
 INTERNAL_MESSAGE = "Lỗi nội bộ của agent"
 
 SCHEMA = """

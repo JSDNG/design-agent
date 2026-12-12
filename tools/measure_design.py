@@ -1,9 +1,9 @@
-"""Nhập tay một design: đo, áp luật, ca khó thì gửi GPT nếu có --send.
+"""Nhập tay một design: đo, áp luật, ca khó thì gửi AI (GPT) xem nếu có --ai-review.
 
 Chạy từ gốc repo:
-    python -m tools.measure_design --design a.png --style G18500 --color BLACK --color WHITE
-    python -m tools.measure_design --url "https://..." --style G18500 --color BLACK   # tải về data/designs, không in link
-    python -m tools.measure_design --design a.png --style G18500 --color BLACK --send   # gửi ảnh tới OpenAI
+    python -m tools.measure_design --design a.png --style-code G18500 --color BLACK --color WHITE
+    python -m tools.measure_design --url "https://..." --style-code G18500 --color BLACK   # tải về data/designs, không in link
+    python -m tools.measure_design --design a.png --style-code G18500 --color BLACK --ai-review   # gửi ảnh tới OpenAI
 """
 
 import argparse
@@ -13,7 +13,7 @@ from pathlib import Path
 from agents.color_classifier.workflow import OUT_DIR, RUNS, add_vision, previews, record_run
 from agents.color_classifier.workflow import measure as run
 from app.core import colors, download
-from app.core.checks import DESIGNS_DIR
+from app.core.classifier import DESIGNS_DIR
 from providers import openai_api
 
 
@@ -55,13 +55,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--design", type=Path, help="PNG đem in")
     parser.add_argument("--url", help="link PNG đem in (https, máy chủ ảnh design của team); tải về data/designs")
-    parser.add_argument("--style", help="mã kiểu áo trong bảng màu chuẩn, vd. G5000, G18500, G5000L")
+    parser.add_argument("--style-code", help="mã kiểu áo trong bảng màu chuẩn, vd. G5000, G18500, G5000L")
     parser.add_argument("--color", action="append", help="tên màu, lặp lại được")
     parser.add_argument("--side", default="front", choices=("front", "back"))
     parser.add_argument("--print-method", choices=("DTG", "DTF"))
     parser.add_argument("--tone", choices=("light", "dark", "all"))
     parser.add_argument("--mockup", type=Path, help="ảnh mockup của đúng một màu; gửi GPT thay cho ảnh phẳng")
-    parser.add_argument("--send", action="store_true", help="ca khó: gửi ảnh tới OpenAI API (cần OPENAI_API_KEY)")
+    parser.add_argument("--ai-review", action="store_true", help="ca khó: gửi ảnh ghép cho AI xem (OpenAI API, cần OPENAI_API_KEY)")
     parser.add_argument("--verdict", choices=("hop", "can_nhac", "khong_hop"), help="đánh giá của người thử")
     parser.add_argument("--note", help="lý do ngắn của người thử")
     args = parser.parse_args()
@@ -69,19 +69,19 @@ def main():
         args.design, source = design_source(args.design, args.url)
     except (ValueError, OSError) as error:
         parser.error(str(error))
-    if not (args.design and args.style and args.color):
-        parser.error("Cần --design (hoặc --url), --style, --color")
+    if not (args.design and args.style_code and args.color):
+        parser.error("Cần --design (hoặc --url), --style-code, --color")
 
     if args.mockup and not args.mockup.is_file():
         parser.error(f"Không thấy mockup: {args.mockup}")
     if args.mockup and len(args.color) > 1:
         parser.error("--mockup chỉ dùng khi nhập một màu")
-    if args.send and not openai_api.available():
+    if args.ai_review and not openai_api.available():
         parser.error(f"Chưa đặt {openai_api.KEY_ENV}")
     try:
         table = colors.load()
-        references = colors.references(table, args.style)
-        result = run(args.design, args.style, args.color, colors.scope(table), references)
+        references = colors.references(table, args.style_code)
+        result = run(args.design, args.style_code, args.color, colors.scope(table), references)
         images = previews(args.design, result, references)
     except (ValueError, OSError) as error:
         parser.error(str(error))
@@ -90,11 +90,11 @@ def main():
                        "mockup": args.mockup.name if args.mockup else None}
     result["human"] = {"verdict": args.verdict, "note": args.note}
 
-    if args.send:
+    if args.ai_review:
         sent = {name: args.mockup for name in images} if args.mockup else images
         add_vision(result, sent, openai_api.ask)
     record_run(result)
-    out = OUT_DIR / f"{result['design_id']}-{args.style.replace(' ', '_')}.json"
+    out = OUT_DIR / f"{result['design_id']}-{args.style_code.replace(' ', '_')}.json"
     text = json.dumps(result, ensure_ascii=False, indent=2) + "\n"
     out.write_text(text, encoding="utf-8")
     print(summary(result, images) + f"\nChi tiết (lượt này): {out}\nNhật ký mọi lượt: {RUNS}")

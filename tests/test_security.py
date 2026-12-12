@@ -39,18 +39,33 @@ class OpenApiSecurityTest(unittest.TestCase):
     def test_wrong_scheme_missing_or_wrong_key_is_401_with_challenge(self):
         for headers in ({}, {"Authorization": f"Basic {KEY}"}, {"Authorization": "Bearer sai"},
                         {"Authorization": f"Bearer {KEY}x"}):
-            response = self.client.get("/v1/jobs/x", headers=headers)
+            response = self.client.get("/v1/design-classifications/x", headers=headers)
             self.assertEqual(response.status_code, 401, headers)
             self.assertEqual(response.headers["www-authenticate"], "Bearer")
-        self.assertEqual(self.client.get("/v1/jobs/x", headers={"Authorization": f"Bearer {KEY}"}).status_code, 404)
+            self.assertEqual(response.json(), {"error": {"code": "unauthorized", "message": "Sai hoặc thiếu khoá API"}})
+        self.assertEqual(self.client.get("/v1/design-classifications/x", headers={"Authorization": f"Bearer {KEY}"}).status_code, 404)
 
     def test_responses_carry_safe_headers(self):
-        for path in ("/health", "/v1/jobs/x"):
+        for path in ("/health", "/v1/design-classifications/x"):
             headers = self.client.get(path).headers
             self.assertEqual(headers["x-content-type-options"], "nosniff")
             self.assertEqual(headers["cache-control"], "no-store")
             self.assertEqual(headers["referrer-policy"], "no-referrer")
             self.assertEqual(headers["x-frame-options"], "DENY")
+
+
+    def test_unexpected_error_hides_details(self):
+        class Broken:
+            def styles(self):
+                raise RuntimeError("chi tiết nội bộ /Users/x")
+
+        main.app.dependency_overrides[main.get_service] = lambda: Broken()
+        client = TestClient(main.app, raise_server_exceptions=False)
+        with self.assertLogs("agent.server", "ERROR"):
+            response = client.get("/v1/styles", headers={"Authorization": f"Bearer {KEY}"})
+        self.assertEqual(response.status_code, 500)
+        self.assertEqual(response.json(), {"error": {"code": "internal_error", "message": "Lỗi nội bộ của agent"}})
+        self.assertNotIn("/Users/x", response.text)
 
 
 class SettingsSecurityTest(unittest.TestCase):

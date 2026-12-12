@@ -28,13 +28,13 @@ RUN groupadd --system --gid 999 agent \
     && useradd --system --gid 999 --uid 999 --no-create-home agent
 
 COPY --from=builder --chown=agent:agent /app /app
-# Thư mục duy nhất server ghi: hàng đợi job (SQLite), file design theo sha256, nhật ký từng lượt. Gắn volume vào đây.
+# Thư mục duy nhất server ghi (AGENT_DATA_DIR): queue.sqlite, designs/, runs/. Gắn volume vào đây.
 RUN install -d -o agent -g agent /app/data
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    AGENT_DATA_DIR=/app/data/agent_server
+    AGENT_DATA_DIR=/app/data
 
 USER agent
 WORKDIR /app
