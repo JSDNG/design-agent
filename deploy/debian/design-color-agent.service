@@ -1,5 +1,5 @@
 # systemd: /etc/systemd/system/design-color-agent.service
-# Server chỉ nghe 127.0.0.1; nginx (nginx-design-agent.conf) nhận HTTPS từ ngoài rồi chuyển vào.
+# Server chỉ nghe 127.0.0.1; nginx (nginx-design-agent.conf) nhận HTTP từ lớp HTTPS đứng trước rồi chuyển vào.
 [Unit]
 Description=Design Color Agent (server phân loại design theo màu áo)
 After=network-online.target

@@ -189,7 +189,7 @@ Máy chủ chạy nhiều dự án thì đóng gói agent thành container riên
 - [`Dockerfile`](../../Dockerfile): hai tầng. Tầng dựng cài thư viện bằng `uv sync --locked` theo `uv.lock`; tầng chạy là `python:3.13-slim`, chỉ có `.venv` và mã chạy (không có test, docs, uv). Chạy bằng người dùng không phải root (uid 999), có kiểm `/health`.
 - [`docker-compose.yml`](../../docker-compose.yml): cổng chỉ mở ở `127.0.0.1:${AGENT_PORT:-8000}`; volume `agent-data` gắn vào `/app/data` (hàng đợi, file design, nhật ký); phần còn lại chỉ đọc; bỏ hết quyền hệ thống; giới hạn 2 GB RAM, 2 CPU; log xoay vòng 3 × 10 MB; tự chạy lại trừ khi bị dừng tay.
 
-Cần: Docker Engine có Compose v2, nginx trên máy chủ (mục 5.4), một tên miền trỏ về máy.
+Cần: Docker Engine có Compose v2, nginx trên máy chủ (mục 5.4).
 
 ```bash
 git clone -b feat/agent-server <repo> /opt/design-agent && cd /opt/design-agent
@@ -209,10 +209,10 @@ Nginx chuyển tên miền của agent vào `127.0.0.1:<AGENT_PORT>`: làm theo 
 
 ### 5.3 Máy Debian không dùng Docker
 
-Cần: Debian 12+, quyền sudo, một tên miền trỏ về máy, mở cổng 80 và 443.
+Cần: Debian 12+, quyền sudo, mở cổng 80.
 
 ```bash
-sudo apt install -y git curl nginx certbot
+sudo apt install -y git curl nginx
 sudo adduser --system --group --home /var/lib/design-agent design-agent
 sudo install -d -o design-agent -g design-agent /opt/design-agent
 sudo -u design-agent git clone -b feat/agent-server <repo> /opt/design-agent
@@ -226,34 +226,35 @@ sudo systemctl daemon-reload && sudo systemctl enable --now design-color-agent
 ```
 
 - File systemd: [`deploy/debian/design-color-agent.service`](../../deploy/debian/design-color-agent.service). Server chỉ nghe 127.0.0.1:8000, tự chạy lại khi lỗi, chỉ ghi được `/opt/design-agent/data`.
-- HTTPS do nginx: mục 5.4.
-- Tường lửa chỉ mở 22, 80, 443.
+- Nginx nhận HTTP cổng 80 từ lớp HTTPS đứng trước: mục 5.4.
+- Tường lửa mở 22, và 80 chỉ cho lớp HTTPS đứng trước.
 - **Cài bản mới:** `git pull`, `uv sync --frozen --no-dev`, `sudo systemctl restart design-color-agent`. Lượt đang dở được xếp lại hàng.
 - **Quay lui:** `git checkout <commit cũ>`, `uv sync`, restart.
 
-### 5.4 Nginx và HTTPS (Debian, cả khi chạy Docker hay systemd)
+### 5.4 Nginx (Debian, cả khi chạy Docker hay systemd)
 
-File mẫu: [`deploy/debian/nginx-design-agent.conf`](../../deploy/debian/nginx-design-agent.conf). HTTP chuyển sang HTTPS; HTTPS chuyển vào `127.0.0.1:8000`; HSTS, ẩn bản nginx, giới hạn thân 45 MB, chờ agent tối đa 300 giây (POST tải design lúc nhận, `/v1/instant-classifications` có AI chạy trong request).
+Đã chốt 12/12/2026: **vẫn dùng HTTPS, nhưng nginx không giữ SSL**. HTTPS do lớp đứng trước lo (vd. Cloudflare, load balancer của nhà cung cấp); lớp đó chuyển vào nginx bằng HTTP cổng 80, nginx chuyển vào agent ở `127.0.0.1:8000`.
 
-Cần: tên miền (vd. `agent.example.com`) trỏ về máy, tường lửa mở 80 và 443.
+```
+InkMotion ──HTTPS──► lớp đứng trước (giữ chứng chỉ) ──HTTP :80──► nginx ──► agent 127.0.0.1:8000
+```
+
+File mẫu: [`deploy/debian/nginx-design-agent.conf`](../../deploy/debian/nginx-design-agent.conf): ẩn bản nginx, giới hạn thân 45 MB, chờ agent tối đa 300 giây (POST tải design lúc nhận, `/v1/instant-classifications` có AI chạy trong request).
 
 ```bash
-sudo apt install -y nginx certbot
-# 1. Lấy chứng chỉ Let's Encrypt (nginx mặc định của Debian đang phục vụ /var/www/html ở cổng 80)
-sudo certbot certonly --webroot -w /var/www/html -d agent.example.com
-# 2. Chép file mẫu, thay MỌI chỗ agent.example.com bằng tên miền thật; agent không chạy cổng 8000 thì sửa dòng upstream
+sudo apt install -y nginx
+# 1. Chép file mẫu, thay agent.example.com bằng tên miền thật; agent không chạy cổng 8000 thì sửa dòng upstream
 sudo cp /opt/design-agent/deploy/debian/nginx-design-agent.conf /etc/nginx/sites-available/design-agent
 sudo sed -i 's/agent.example.com/<tên miền thật>/g' /etc/nginx/sites-available/design-agent
 sudo ln -s /etc/nginx/sites-available/design-agent /etc/nginx/sites-enabled/design-agent
-# 3. Kiểm rồi nạp lại (không làm gián đoạn các site khác trên máy)
+# 2. Kiểm rồi nạp lại (không làm gián đoạn các site khác trên máy)
 sudo nginx -t && sudo systemctl reload nginx
-# 4. Certbot tự gia hạn; nạp lại nginx sau mỗi lần gia hạn
-echo 'systemctl reload nginx' | sudo tee /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh && sudo chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
-curl -s https://<tên miền thật>/health
+curl -s https://<tên miền thật>/health      # đi qua lớp HTTPS đứng trước
 ```
 
-- `AGENT_URL` của agent đặt `https://<tên miền thật>`; InkMotion đặt cùng giá trị cho `DESIGN_CLASSIFIER_URL`.
-- Máy chủ đã có nginx cho dự án khác: chỉ thêm file site này; tên `upstream design_agent` và cache SSL `design_agent_ssl` riêng, không đụng site khác.
+- `AGENT_URL` của agent đặt `https://<tên miền thật>` (địa chỉ bên ngoài); InkMotion đặt cùng giá trị cho `DESIGN_CLASSIFIER_URL`. Đặt `http://` tới tên miền thì agent từ chối chạy.
+- **Cổng 80 chỉ mở cho lớp HTTPS đứng trước** (tường lửa, vd. chỉ dải IP của Cloudflare). Mở cho mọi nơi thì ai cũng gọi thẳng HTTP được, khoá API đi qua mạng không mã hoá.
+- Máy chủ đã có nginx cho dự án khác: chỉ thêm file site này; tên `upstream design_agent` riêng, không đụng site khác.
 - Log nginx của agent: `/var/log/nginx/design-agent.{access,error}.log`.
 
 ## 6. Phía InkMotion
@@ -291,7 +292,7 @@ curl -s https://<tên miền thật>/health
   - So khớp thời gian hằng (`hmac.compare_digest`); thiếu khoá, sai kiểu hay sai khoá đều trả cùng một 401.
   - Khoá ngắn hơn 32 ký tự thì server không chạy. Đặt khoá thì không được dùng `--no-auth`; không khoá thì chỉ chạy `--no-auth` trên 127.0.0.1.
 - **Bề mặt lộ ra:** `/docs` và `/openapi.json` tắt mặc định (`AGENT_DOCS`), ReDoc luôn tắt. Response có `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`; không gửi header `Server`. Lỗi nội bộ chỉ trả "Lỗi nội bộ của agent", không lộ chi tiết.
-- **Mạng:** server chỉ nghe 127.0.0.1 (Docker: cổng publish ở 127.0.0.1); HTTPS và HSTS do nginx; nginx giới hạn thân request 45 MB, agent tự giới hạn file tải lên 40 MB.
+- **Mạng:** server chỉ nghe 127.0.0.1 (Docker: cổng publish ở 127.0.0.1); HTTPS do lớp đứng trước nginx (mục 5.4), cổng 80 chỉ mở cho lớp đó; nginx giới hạn thân request 45 MB, agent tự giới hạn file tải lên 40 MB.
 - **Container:** người dùng không phải root, hệ thống file chỉ đọc trừ volume dữ liệu, bỏ mọi quyền hệ thống, `no-new-privileges`, giới hạn RAM/CPU.
 - **Chưa có:** giới hạn số request theo IP (khoá 32 ký tự ngẫu nhiên nên dò khoá không khả thi; cần thì thêm ở reverse proxy).
 - **Gửi cho OpenAI:** chỉ ảnh ghép (design trên nền màu áo) và lời dặn; không link, không tên shop, không id nội bộ. `store: false`.
@@ -309,7 +310,7 @@ curl -s https://<tên miền thật>/health
 | 4 | Adapter `ai-design-classifier` + mock | inkmotion | Test trên mock: gửi, hỏi lại, lỗi | |
 | 5 | `design_classifications` + RLS + pgTAP + quyền ghi riêng | inkmotion | Thử ghi bảng khác bị chặn | |
 | 6 | Task `classify-design` + gọi khi có file mới | inkmotion | Chạy với agent trên máy (`pnpm dev:trigger`); chạy lại không trùng dòng; file đổi giữa chừng không ghi kết quả cũ | |
-| 7 | Máy Debian + tên miền + HTTPS; Staging gọi được | hạ tầng | `GET /health` qua HTTPS; lượt phân loại từ Staging xong | Chờ chốt máy |
+| 7 | Máy Debian + nginx, HTTPS ở lớp đứng trước; Staging gọi được | hạ tầng | `GET /health` qua HTTPS; lượt phân loại từ Staging xong | Chờ chốt máy |
 | 8 | Chạy nền trên Staging một thời gian, chỉ ghi bảng | inkmotion | Đo thời gian, tỷ lệ gửi GPT, tỷ lệ lỗi, chi phí; người xem mẫu kết quả | |
 | 9 | UI chip (task riêng) | inkmotion | Chỉ làm sau khi agent đạt nghiệm thu và Tan chốt cách hiển thị | |
 

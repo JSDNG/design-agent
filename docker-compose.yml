@@ -1,7 +1,7 @@
 # Chạy server agent bằng Docker, tách khỏi các dự án khác trên cùng máy chủ.
 #   cp .env.example .env    # điền AGENT_API_KEY, OPENAI_API_KEY, chmod 600 .env
 #   docker compose up -d --build
-# Cổng chỉ mở trên 127.0.0.1 của máy chủ: nginx (deploy/debian/nginx-design-agent.conf) chuyển HTTPS vào đây.
+# Cổng chỉ mở trên 127.0.0.1 của máy chủ: nginx (deploy/debian/nginx-design-agent.conf) chuyển request vào đây.
 # Đổi cổng nếu 8000 đã có dự án khác dùng: AGENT_PORT=8010 trong .env.
 
 name: design-color-agent
