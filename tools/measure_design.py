@@ -1,7 +1,6 @@
-"""Nhập tay một design: đo, áp luật nháp, ca khó thì gửi GPT nếu có --send. Ngưỡng chưa duyệt.
+"""Nhập tay một design: đo, áp luật, ca khó thì gửi GPT nếu có --send.
 
 Chạy từ gốc repo:
-    python -m tools.measure_design --case r00012                 # một dòng của ca_hop.csv, tải file lúc này
     python -m tools.measure_design --design a.png --style G18500 --color BLACK --color WHITE
     python -m tools.measure_design --url "https://..." --style G18500 --color BLACK   # tải về data/designs, không in link
     python -m tools.measure_design --design a.png --style G18500 --color BLACK --send   # gửi ảnh tới OpenAI
@@ -13,11 +12,16 @@ from pathlib import Path
 
 from agents.color_classifier.workflow import OUT_DIR, RUNS, add_vision, previews, record_run
 from agents.color_classifier.workflow import measure as run
+from app.core import colors, download
+from app.core.checks import DESIGNS_DIR
 from providers import openai_api
-from training.datasets import build_case_list, design_store, hex_table, standard_colors
 
 
-def design_source(design, url, download=design_store.from_url):
+def _download(url):
+    return download.save(url, DESIGNS_DIR, download.DEFAULT_HOSTS)
+
+
+def design_source(design, url, download=_download):
     """(file design, nguồn "file" | "url"). Chỉ một trong hai; link không được giữ lại trong kết quả."""
     if design and url:
         raise ValueError("Chỉ dùng một trong --design hoặc --url")
@@ -49,7 +53,6 @@ def summary(result, images):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--case", help="case_id trong ca_hop.csv; tự tải file và lấy loại áo, màu")
     parser.add_argument("--design", type=Path, help="PNG đem in")
     parser.add_argument("--url", help="link PNG đem in (https, máy chủ ảnh design của team); tải về data/designs")
     parser.add_argument("--style", help="mã kiểu áo trong bảng màu chuẩn, vd. G5000, G18500, G5000L")
@@ -62,28 +65,12 @@ def main():
     parser.add_argument("--verdict", choices=("hop", "can_nhac", "khong_hop"), help="đánh giá của người thử")
     parser.add_argument("--note", help="lý do ngắn của người thử")
     args = parser.parse_args()
-    if args.case and (args.design or args.url):
-        parser.error("--case không dùng chung với --design hoặc --url")
-    if args.case:
-        try:
-            case, paths = build_case_list.fetch_row(args.case)
-        except (ValueError, OSError) as error:
-            parser.error(str(error))
-        if not paths:
-            parser.error("Không tải được file design của dòng này")
-        args.side = args.side if args.side in paths else next(iter(paths))
-        args.design, args.style = paths[args.side], standard_colors.code_for(case["product_style"])
-        if not args.style:
-            parser.error(f"Loại áo {case['product_style']} của dòng này không ứng với đúng một mã kiểu áo")
-        args.color = args.color or [case["color_name"]]
-    source = "case" if args.case else "file"
-    if not args.case:
-        try:
-            args.design, source = design_source(args.design, args.url)
-        except (ValueError, OSError) as error:
-            parser.error(str(error))
+    try:
+        args.design, source = design_source(args.design, args.url)
+    except (ValueError, OSError) as error:
+        parser.error(str(error))
     if not (args.design and args.style and args.color):
-        parser.error("Cần --case, hoặc đủ --design (hoặc --url), --style, --color")
+        parser.error("Cần --design (hoặc --url), --style, --color")
 
     if args.mockup and not args.mockup.is_file():
         parser.error(f"Không thấy mockup: {args.mockup}")
@@ -92,8 +79,9 @@ def main():
     if args.send and not openai_api.available():
         parser.error(f"Chưa đặt {openai_api.KEY_ENV}")
     try:
-        references = hex_table.load(args.style)
-        result = run(args.design, args.style, args.color, hex_table.scope(), references)
+        table = colors.load()
+        references = colors.references(table, args.style)
+        result = run(args.design, args.style, args.color, colors.scope(table), references)
         images = previews(args.design, result, references)
     except (ValueError, OSError) as error:
         parser.error(str(error))

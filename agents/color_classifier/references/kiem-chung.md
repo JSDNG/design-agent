@@ -1,4 +1,4 @@
-<!-- Sinh tự động bởi `python -m tools.release --write`. Không sửa tay. -->
+<!-- Bản chép từ nhánh training `feat/agent-v0.3` (sinh bằng `python -m tools.release --write` ở đó). Đổi luật thì sinh lại ở nhánh đó rồi chép sang. -->
 
 # Kết quả kiểm chứng
 

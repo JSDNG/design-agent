@@ -1,7 +1,9 @@
-# Dữ liệu thật và ảnh design: không commit
+# Dữ liệu chạy (hàng đợi job, file design, nhật ký): không commit
 /data/
+# Khoá thật
+.env
 __pycache__/
+.venv/
 .DS_Store
-.playwright-mcp/
-training/datasets/sql/
 /dist/
+.playwright-mcp/

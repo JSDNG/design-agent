@@ -38,7 +38,7 @@ Kèm mã lý do và câu lý do tiếng Việt (ca Hợp để trống), nguồn
 ## Cách chạy
 Cần Python 3.12+ và uv; gọi GPT thì cần biến môi trường `OPENAI_API_KEY` (OpenAI Responses API, model `gpt-6.2-sol`).
 ```bash
-unzip design-color-agent-v<phiên bản>.zip && cd design-color-agent-v<phiên bản>
+git clone -b feat/agent-server <repo> design-agent && cd design-agent
 uv sync --frozen --no-dev
 .venv/bin/python -m tools.measure_design --design a.png --style G18500 --color BLACK --color WHITE [--send]
 AGENT_API_KEY=… .venv/bin/python -m app.api.main   # server nhận job trên 127.0.0.1:8000, thử ở /docs

@@ -10,12 +10,12 @@ from pathlib import Path
 from PIL import Image, UnidentifiedImageError
 
 from agents.color_classifier import workflow
+from app.core import colors, download
 from providers import openai_api
-from training.datasets import build_hop_samples as hop
-from training.datasets import design_store, hex_table
 
 # File design hiện lớn nhất khoảng 11 MB; giới hạn để một request không làm đầy ổ đĩa.
 MAX_UPLOAD_BYTES = 40 * 1024 * 1024
+DESIGNS_DIR = Path(__file__).resolve().parents[2] / "data/designs"  # file design theo sha256; data/ không commit
 
 
 class InputError(ValueError):
@@ -38,7 +38,7 @@ class CheckService:
     download: Callable[[str], Path]
     gpt_available: Callable[[], bool]
     out_dir: Path = workflow.OUT_DIR
-    designs_dir: Path = design_store.DESIGNS
+    designs_dir: Path = DESIGNS_DIR
     measure: Callable = field(default=workflow.measure)
     extra_hosts: frozenset = frozenset()  # máy chủ tải design thêm, vd. R2 của InkMotion (AGENT_DESIGN_HOSTS)
 
@@ -50,11 +50,11 @@ class CheckService:
         return {style: sorted(colors) for style, colors in sorted(table.items())}
 
     def hosts(self):
-        return hop.ALLOWED_HOSTS | self.extra_hosts
+        return download.DEFAULT_HOSTS | self.extra_hosts
 
     def check_url(self, url):
         """Link lạ bị từ chối trước khi tải; câu lỗi không chứa link."""
-        if not hop.allowed_url(url, self.hosts()):
+        if not download.allowed(url, self.hosts()):
             raise InputError(f"Link không được nhận: chỉ https từ {', '.join(sorted(self.hosts()))}")
 
     def check_gpt(self, use_gpt):
@@ -100,9 +100,12 @@ class CheckService:
 
 
 def default_service(extra_hosts=frozenset()):
-    """Dịch vụ dùng dữ liệu thật: bảng màu chuẩn (mọi kiểu áo × màu), GPT qua OpenAI API."""
-    return CheckService(scope=hex_table.scope(), references=hex_table.load, ask=openai_api.ask,
-                        # Server không ghi link xuống đĩa: link R2 có chữ ký và có hạn.
-                        download=partial(design_store.from_url, hosts=hop.ALLOWED_HOSTS | frozenset(extra_hosts),
-                                         remember=False),
+    """Dịch vụ dùng dữ liệu thật: bảng màu chuẩn (configs/colors), GPT qua OpenAI API.
+
+    Không ghi link xuống đĩa: link R2 có chữ ký và có hạn.
+    """
+    table = colors.load()
+    hosts = download.DEFAULT_HOSTS | frozenset(extra_hosts)
+    return CheckService(scope=colors.scope(table), references=partial(colors.references, table), ask=openai_api.ask,
+                        download=partial(download.save, folder=DESIGNS_DIR, hosts=hosts),
                         gpt_available=openai_api.available, extra_hosts=frozenset(extra_hosts))

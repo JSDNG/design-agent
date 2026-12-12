@@ -12,7 +12,7 @@ from tools import measure_design  # noqa: E402
 
 
 def result():
-    base = {"sample_id": "s", "design_id": "d", "design_version": "sha", "product_style": "Hoodie", "rule_version": "v0",
+    base = {"sample_id": "s", "design_id": "d", "design_version": "sha", "product_style": "Hoodie", "rule_version": "v4.2",
             "reason_codes": [], "reasons": [], "metrics": {"delta_e": 15.0, "submerged_area_percent": 50.0,
                                                           "has_opaque_background": False, "lightness_close_percent": 40.0,
                                                           "lightness_submerged_by_delta": {"15": 45.0}}}

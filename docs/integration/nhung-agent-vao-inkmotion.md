@@ -1,9 +1,9 @@
 # Nhúng agent phân loại design × màu áo vào InkMotion
 
 > **Đề xuất, chờ Tan duyệt.** Lập 12/12/2026 sau khi đọc repo `inkmotion-platform` (nhánh `develop`, commit `6a3f7028`).
-> Sửa cùng ngày: theo Bước 7 của [yêu cầu gốc](../requirements/quy-trinh-agent-phan-loai-design.md), **agent chạy thành
+> Sửa cùng ngày: theo Bước 7 của yêu cầu gốc (`docs/requirements/quy-trinh-agent-phan-loai-design.md` ở nhánh training `feat/agent-v0.3`), **agent chạy thành
 > server riêng, nhận job qua API**. Tạm thời máy của người triển khai là server; sau chuyển lên một máy Debian.
-> Thuộc [P10 — System Integration](../phases/phase-10-system-integration.md). Duyệt xong thì phần thay đổi phía InkMotion
+> Thuộc P10 — System Integration. Nhánh này (`feat/agent-server`) chỉ giữ server agent và phần cần để chạy; training, bộ test chấm, kế hoạch và báo cáo ở nhánh `feat/agent-v0.3`. Duyệt xong thì phần thay đổi phía InkMotion
 > ghi thành một ADR trong `inkmotion-platform/docs/adr/`.
 
 ## 0. Đối chiếu với Bước 7 của yêu cầu gốc
@@ -50,7 +50,7 @@ Lỗi đã biết và giới hạn: [`agents/color_classifier/references/kiem-ch
 | ADR-0001 | Việc nền của InkMotion là task Trigger.dev, không dựng worker riêng | Hàng đợi phía InkMotion là task Trigger.dev. Agent là **dịch vụ bên ngoài**, như API của xưởng hay TikTok |
 | `CLAUDE.md` §3 | Mọi lời gọi API ngoài đi qua `packages/integrations`, có mock | Adapter `packages/integrations/src/ai-color-check/` gọi HTTP tới agent, có `*.mock.ts` |
 | ADR-0003 | AI chỉ đề xuất; kết quả ghi bảng gợi ý kèm `model`, `prompt_version`, `needs_review` | Kết quả agent có `rule_version`, `prompt_version`, `decision_source`; InkMotion ghi vào `design_color_checks` |
-| ADR-0003 | Prompt lưu trong repo, có version | Lời dặn nằm trong repo `design-agent` (`agents/color_classifier/vision.py`, `training/rules/loi-dan-gpt-p6.md`), có số bản trả kèm kết quả. **Khác:** không nằm trong repo InkMotion |
+| ADR-0003 | Prompt lưu trong repo, có version | Lời dặn nằm trong repo `design-agent` (`agents/color_classifier/vision.py`, `agents/color_classifier/references/loi-dan-gpt-p6.md`), có số bản trả kèm kết quả. **Khác:** không nằm trong repo InkMotion |
 | `.claude/rules/database.md` | Bảng mới: migration kèm RLS, pgTAP, sinh lại `db:types` / `db:modules` / `db:schema` | Một bảng `design_color_checks` |
 | `trigger/README.md` | Task phải chịu được chạy lại | Agent chống trùng theo `Idempotency-Key`; InkMotion ghi bằng upsert |
 | `docs/modules/design/contract.md` | File design ở R2: `design_files (design_id, side, r2_key, sha256, …)`. Design dùng được hỏi qua `design_usable_ids` | Mỗi mặt in là một job; khoá chống trùng dựa trên `sha256` |
@@ -167,21 +167,26 @@ export AGENT_API_KEY=… OPENAI_API_KEY=…
 Cần: Debian 12+, quyền sudo, một tên miền trỏ về máy, mở cổng 80 và 443.
 
 ```bash
-sudo adduser --system --group --home /opt/design-agent design-agent
-sudo -u design-agent bash -c 'cd /opt/design-agent && unzip /tmp/design-color-agent-v0.3.0.zip && …'
-curl -LsSf https://astral.sh/uv/install.sh | sudo -u design-agent sh   # uv, rồi uv sync --frozen --no-dev
-sudo install -d -m 700 /etc/design-agent && sudo cp .env.example /etc/design-agent/agent.env   # điền khoá, chmod 600
-sudo cp deploy/debian/design-color-agent.service /etc/systemd/system/
+sudo apt install -y git curl caddy
+sudo adduser --system --group --home /var/lib/design-agent design-agent
+sudo install -d -o design-agent -g design-agent /opt/design-agent
+sudo -u design-agent git clone -b feat/agent-server <repo> /opt/design-agent
+sudo -u design-agent sh -c 'curl -LsSf https://astral.sh/uv/install.sh | sh'      # uv vào /var/lib/design-agent/.local/bin
+sudo -u design-agent sh -c 'cd /opt/design-agent && ~/.local/bin/uv sync --frozen --no-dev'
+sudo -u design-agent mkdir -p /opt/design-agent/data                              # systemd chỉ cho ghi thư mục này
+sudo install -d -m 700 /etc/design-agent
+sudo install -m 600 /opt/design-agent/.env.example /etc/design-agent/agent.env     # rồi điền khoá
+sudo cp /opt/design-agent/deploy/debian/design-color-agent.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now design-color-agent
-sudo apt install caddy && sudo cp deploy/debian/Caddyfile.example /etc/caddy/Caddyfile   # sửa tên miền
+sudo cp /opt/design-agent/deploy/debian/Caddyfile.example /etc/caddy/Caddyfile      # sửa tên miền
 sudo systemctl reload caddy
 ```
 
 - File systemd: [`deploy/debian/design-color-agent.service`](../../deploy/debian/design-color-agent.service). Server chỉ nghe 127.0.0.1:8000, tự chạy lại khi lỗi, chỉ ghi được `/opt/design-agent/data`.
 - HTTPS do Caddy: [`deploy/debian/Caddyfile.example`](../../deploy/debian/Caddyfile.example).
 - Tường lửa chỉ mở 22, 80, 443.
-- **Cài bản mới:** giải nén bản mới, `uv sync`, `systemctl restart`. Job đang dở được xếp lại hàng.
-- **Quay lui:** giữ thư mục bản cũ, trỏ lại rồi restart.
+- **Cài bản mới:** `git pull`, `uv sync --frozen --no-dev`, `sudo systemctl restart design-color-agent`. Job đang dở được xếp lại hàng.
+- **Quay lui:** `git checkout <commit cũ>`, `uv sync`, restart.
 
 ## 6. Phía InkMotion
 

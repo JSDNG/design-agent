@@ -1,0 +1,9 @@
+{
+  "Gildan": {
+    "file": "gildan.csv",
+    "source": "FlashPOD_Variant ID - Variant ID - Gildan.csv",
+    "raw_sha256": "ce8f79b377cbbabf349c5565d2fefc94f1e288dc78680f271ef9bd97c037520d",
+    "rows": 276,
+    "note": "Bảng màu chuẩn FlashPOD, quét 11/12/2026; chưa được Tan duyệt"
+  }
+}

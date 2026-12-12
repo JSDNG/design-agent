@@ -14,7 +14,7 @@ from tools.color_analysis import garment_hex
 from tools.contrast_analysis import metrics
 from tools.image_analysis import load_design
 
-OUT_DIR = Path(__file__).resolve().parents[2] / "data/evaluation/manual"
+OUT_DIR = Path(__file__).resolve().parents[2] / "data/runs"
 # Mỗi lượt ghi nối một dòng; không ghi đè lượt cũ.
 RUNS = OUT_DIR / "runs.jsonl"
 

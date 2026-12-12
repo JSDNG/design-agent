@@ -11,7 +11,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from agents.color_classifier import contract, decision  # noqa: E402
 
-RULES = decision.load_rules(decision.RULES_DIR / "rules-v0.json")
+# Luật cũ (v0–v4.1) chỉ còn làm dữ liệu mẫu: bộ máy quyết định vẫn đọc được các dạng đó.
+FIXTURES = Path(__file__).resolve().parent / "fixtures/rules"
+RULES = decision.load_rules(FIXTURES / "rules-v0.json")
 WHITE, BLACK, CLEAR = (255, 255, 255, 255), (0, 0, 0, 255), (0, 0, 0, 0)
 
 
@@ -54,7 +56,7 @@ class DecisionTest(unittest.TestCase):
             self.assertEqual(result["metrics"]["threshold_version"], "v0")
 
 
-V2 = decision.load_rules(decision.RULES_DIR / "rules-v2.json")
+V2 = decision.load_rules(FIXTURES / "rules-v2.json")
 
 
 def classify_v2(rows, *hexes):
@@ -87,7 +89,7 @@ class DecisionV2Test(unittest.TestCase):
         self.assertEqual(result["status"], "needs_vision")
 
 
-V3 = decision.load_rules(decision.RULES_DIR / "rules-v3.json")
+V3 = decision.load_rules(FIXTURES / "rules-v3.json")
 
 
 def classify_v3(rows, *hexes):
@@ -114,7 +116,7 @@ class DecisionV3Test(unittest.TestCase):
         self.assertEqual((result["label"], result["reason_codes"]), ("khong_hop", ["chim_net_chinh"]))
 
 
-V4 = decision.load_rules(decision.RULES_DIR / "rules-v4.json")
+V4 = decision.load_rules(FIXTURES / "rules-v4.json")
 DIM = (0x40, 0x40, 0x40, 255)  # ΔE khoảng 17,6 so với áo đen: gần nhưng không trùng
 OUTLINED_FILL = [[BLACK] * 5] + [[BLACK, WHITE, WHITE, WHITE, BLACK]] * 3 + [[BLACK] * 5]
 
@@ -137,12 +139,12 @@ def hex_measures(s10, s20, s30, e20, e30, exposed=0.0):
 
 class DecisionV4Test(unittest.TestCase):
     def test_v4_1_rules_still_load_by_version(self):
-        self.assertEqual(decision.rules_for("v4.1")["version"], "v4.1")
+        self.assertEqual(decision.load_rules(FIXTURES / "rules-v4.1.json")["version"], "v4.1")
 
     def test_v4_1_sends_an_enclosed_fill_that_matches_the_shirt_exactly_to_vision(self):
         case = decision.identity("s41", "d", "sha", "Hoodie", "WHITE")
         rgba = np.array(OUTLINED_FILL, dtype=np.uint8)
-        self.assertEqual(decision.classify(rgba, case, ["#ffffff"], decision.rules_for("v4.1"))["status"], "needs_vision")
+        self.assertEqual(decision.classify(rgba, case, ["#ffffff"], decision.load_rules(FIXTURES / "rules-v4.1.json"))["status"], "needs_vision")
 
     def test_fill_in_shirt_colour_enclosed_by_an_outline_is_hop(self):
         result = classify_v4(OUTLINED_FILL, "#ffffff")

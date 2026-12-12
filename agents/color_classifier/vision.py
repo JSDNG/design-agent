@@ -13,7 +13,7 @@ MAX_REASONS = contract.MAX_REASONS
 # Không hợp; nhãn phải khớp câu lý do.
 # p5: chấm gắt theo định nghĩa nhãn 11/12/2026 (thử trên dữ liệu tìm luật: hạ 94/104 ca Hợp, không duyệt).
 # p6: p5 nới cho mảng tối của nhân vật trên áo tối, phối màu theo áo, chữ tô hoạ tiết, viền trùng màu áo; báo thêm phần
-# in gần cùng độ sáng với áo. Duyệt 12/12/2026: training/rules/loi-dan-gpt-p6.md.
+# in gần cùng độ sáng với áo. Duyệt 12/12/2026: references/loi-dan-gpt-p6.md.
 PROMPT_VERSION = "p6"
 GUARD_SCORE = 5
 LIGHTNESS_DELTA = "15"  # như decision.PROMPT_LIGHTNESS_DELTA; vision không nhập decision
@@ -31,7 +31,7 @@ SCHEMA = {
 }
 
 
-# Nguyên văn khối lời dặn trong training/rules/loi-dan-gpt-p6.md; {…} do code điền.
+# Nguyên văn khối lời dặn trong references/loi-dan-gpt-p6.md; {…} do code điền.
 PROMPT_TEMPLATE = """Ảnh là một design in đặt trên nền màu áo {color_id} (loại áo {product_style}).
 Câu hỏi duy nhất: nhìn từ khoảng cách bình thường khi người ta mặc áo, design có nổi rõ và trọn vẹn trên màu áo này
 không. Không xét đẹp xấu hay có bán được không.
