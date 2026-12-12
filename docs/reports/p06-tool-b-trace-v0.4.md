@@ -27,3 +27,5 @@ Tool A tự quyết 50 ca, GPT chấm 57 ca (một ca treo do lỗi gọi Codex,
 - Trên dữ liệu tìm luật p6 chỉ có 1/37 lỗi nặng; trên bộ test 10/34 ca Không hợp GPT chấm. Chênh lớn; chưa rõ do nhãn
   bộ test chấm gắt hơn nhãn dữ liệu tìm luật hay do các đoạn nới của p6. Phiên chạy này đã xem bộ test nên không sửa
   luật hay lời dặn theo kết quả này.
+
+**Người quyết (12/12/2026):** giữ lời dặn p6 sau khi xem 10 ca GPT để lọt; không mở vòng 3. Bước tiếp: B5 chấm mù.
