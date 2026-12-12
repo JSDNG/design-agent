@@ -4,6 +4,19 @@
 > Thuộc [P10 — System Integration](../phases/phase-10-system-integration.md) / Bước 7 của [yêu cầu gốc](../requirements/quy-trinh-agent-phan-loai-design.md).
 > Duyệt xong thì chép phần quyết định thành một ADR trong `inkmotion-platform/docs/adr/` (InkMotion bắt buộc ADR cho thay đổi kiến trúc).
 
+## 0. Đối chiếu với Bước 7 của yêu cầu gốc
+
+| Bước 7 ghi | Đề xuất này | Khác? |
+|---|---|---|
+| 1. Thêm bảng `design_color_checks` và cột/bảng hex màu áo vào InkMotion, theo ADR-0003 | Như vậy (mục 5) | Không |
+| 2. **Codex** chạy nền trên **máy không màn hình hoặc VPS** (CẦN CHỐT), nhận job qua API | **Không dùng Codex, không VPS.** Task Trigger.dev cloud (hạ tầng InkMotion đang dùng); GPT gọi thẳng OpenAI API | **Có**, cần Tan duyệt. Lý do: InkMotion không có server riêng (ADR-0001); Codex cần đăng nhập ChatGPT cá nhân, có giới hạn lượt, và tốn token hơn |
+| 2. Nhận job khi design sang `ready`, khi seller mở form listing, và chạy lại cả kho theo lịch | Khi có file mới và design dùng được, cộng lịch chạy lại; form listing để giai đoạn sau | Một phần |
+| 3. UI: chip xanh/vàng/đỏ; trên form listing màu Không hợp **tắt sẵn**; nút "Dùng gợi ý" | Để sau khi đạt nghiệm thu. Đề xuất **không tắt sẵn**, vì mâu thuẫn với quyền cấp 1 (P10-T04 ghi cần Tan chốt) | **Có**, cần Tan chốt |
+| Nghiệm thu: có gợi ý trong thời gian chốt ở Bước 5 | Thời gian mục tiêu chưa chốt (câu hỏi mở ở mục 10 yêu cầu gốc). Đo trên Staging ở bước 7 của mục 8 | Chờ chốt |
+| Nghiệm thu: form listing không chậm rõ rệt | Task chạy nền, form không gọi agent | Không |
+| Nghiệm thu: **tài khoản agent chỉ ghi được bảng gợi ý**, thử ghi bảng khác phải bị chặn | Role Postgres riêng, không dùng service role; pgTAP thử ghi bảng khác (mục 7) | Không |
+| (Thứ tự) Bước 7 làm sau khi Bước 5, 6 đạt | Bước 5 chưa đạt (V2.1: 8,4), Bước 6 chưa làm. Chỉ chuẩn bị và chạy nền ghi gợi ý, không hiện cho seller | **Làm trước mốc**, theo quyết định của người triển khai 12/12/2026, chờ Tan đồng ý |
+
 ## 1. Tóm tắt
 
 - Agent chấm **mỗi màu áo** của một design: **Hợp / Cân nhắc / Không hợp**, điểm 0–10, tối đa 3 lý do tiếng Việt.
@@ -137,7 +150,7 @@ Tài liệu gốc muốn GPT xem **mockup thật**. InkMotion đã có task `ren
 
 - Khoá duy nhất `(design_file_id, file_sha256, style_id, color, rule_version, prompt_version)`. Task ghi bằng upsert, nên chạy lại không sinh dòng trùng.
 - **Kết quả cũ không đè kết quả mới:** chỉ ghi khi `file_sha256` vẫn là sha256 hiện tại của `design_files`, kiểm trong cùng câu lệnh.
-- **RLS:** ai đọc được design thì đọc được gợi ý (dùng lại luật đọc của `designs`). Không vai người dùng nào được ghi. Chỉ task ghi, bằng service role trong Trigger.dev (như các task design hiện có).
+- **RLS:** ai đọc được design thì đọc được gợi ý (dùng lại luật đọc của `designs`). Không vai người dùng nào được ghi. Chỉ task ghi, bằng role riêng chỉ ghi được bảng này (mục 7).
 - **Kết quả theo cả design:** mỗi màu lấy mức xấu nhất trong các mặt in. Tính bằng view hoặc hàm đọc, không lưu thêm.
 
 ## 6. Luồng job
@@ -156,7 +169,12 @@ Tài liệu gốc muốn GPT xem **mockup thật**. InkMotion đã có task `ren
 
 - Chỉ gửi cho OpenAI **ảnh ghép và lời dặn**: không link R2, không tên shop, không id nội bộ. `store: false`.
 - Key OpenAI nằm trong biến môi trường của Trigger.dev, như adapter AI hiện có. Không đặt trên Vercel.
-- Task dùng service role theo nếp các task design hiện có. Bảng gợi ý không có policy ghi cho người dùng. pgTAP kiểm: seller, leader và designer không ghi, sửa hay xoá được `design_color_checks`, và chỉ đọc được gợi ý của design mình thấy.
+- **Task không dùng service role.** Nghiệm thu Bước 7 yêu cầu "tài khoản/quyền của agent chỉ ghi được bảng gợi ý", và P10-T03 ghi "không dùng service role rộng quyền". Các task design hiện có dùng service role, nên task này phải làm khác nếp đó. Đề xuất (cần PoC trên Staging):
+  - Một role Postgres riêng, vd. `design_color_agent`. Role này chỉ được đọc các cột cần dùng của `design_files`, `designs`, `design_sets`, `standard_styles`, `garment_color_hexes`, và chỉ được ghi `design_color_checks`, qua một hàm `record_design_color_check(...)` kiểm `file_sha256` còn hiện hành. Không có quyền xoá.
+  - Task kết nối bằng mật khẩu của role này, đặt trong biến môi trường Trigger.dev, không dùng `SUPABASE_SERVICE_ROLE_KEY`.
+  - Đọc R2 bằng khoá chỉ đọc. Nếu R2 không giới hạn được theo thư mục design thì ghi rõ là giới hạn còn lại.
+  - pgTAP kiểm role này: ghi `designs`, `listings`, bảng tiền… đều **phải bị chặn**; không xoá được `design_color_checks`.
+- Bảng gợi ý không có policy ghi cho người dùng. pgTAP kiểm: seller, leader và designer không ghi, sửa hay xoá được `design_color_checks`, và chỉ đọc được gợi ý của design mình thấy.
 - Log không chứa ảnh, link hay key.
 
 ## 8. Các bước triển khai
@@ -171,7 +189,7 @@ Mỗi bước một PR vào `develop`, theo quy trình của InkMotion: `pnpm li
 | 3 | `garment_color_hexes` + nạp bảng Gildan | inkmotion | Migration, RLS, pgTAP, 276 dòng |
 | 4 | `packages/media/design-color-check`: đo + luật + test đối chiếu | inkmotion | Mọi ca cùng quyết định với bản Python |
 | 5 | Adapter `ai-color-check` + mock + `prompts/p6.md` | inkmotion | Test trên mock, kiểm câu trả lời, chốt chặn |
-| 6 | `design_color_checks` + task `check-design-colors` + gọi task khi có file mới | inkmotion | Chạy trên Staging, chạy lại không trùng dòng, file đổi giữa chừng không ghi kết quả cũ |
+| 6 | `design_color_checks` + role `design_color_agent` + task `check-design-colors` + gọi task khi có file mới | inkmotion | Chạy trên Staging, chạy lại không trùng dòng, file đổi giữa chừng không ghi kết quả cũ, role thử ghi bảng khác bị chặn |
 | 7 | Chạy nền trên Staging với design thật một thời gian, chỉ ghi bảng | inkmotion | Đo thời gian, tỷ lệ gửi GPT, tỷ lệ lỗi; người xem mẫu kết quả |
 | 8 | UI chip (task riêng) | inkmotion | Chỉ làm sau khi agent đạt nghiệm thu và Tan chốt cách hiển thị |
 
