@@ -1,0 +1,199 @@
+"""Hàng đợi job của server agent: lưu trên đĩa (SQLite) để tắt máy không mất job, xử lý bằng vài luồng nền.
+
+Trạng thái: queued → running → completed | failed. Job đang chạy dở khi server tắt được xếp lại hàng khi mở lại.
+Chống trùng: cùng Idempotency-Key và cùng request trả lại job cũ; cùng khoá mà khác request là xung đột.
+"""
+
+import datetime
+import json
+import logging
+import sqlite3
+import threading
+import uuid
+from collections.abc import Callable
+from pathlib import Path
+
+from app.core import checks
+
+log = logging.getLogger("agent.jobs")
+# Lỗi đã biết → mã lỗi trả cho bên gửi; lỗi khác là internal_error, không lộ chi tiết nội bộ.
+ERROR_CODES = {checks.InputError: "input_error", checks.DownloadError: "download_error",
+               checks.GptUnavailable: "gpt_unavailable"}
+INTERNAL_MESSAGE = "Lỗi nội bộ của agent"
+
+SCHEMA = """
+create table if not exists jobs (
+  id text primary key,
+  idempotency_key text unique,
+  status text not null check (status in ('queued', 'running', 'completed', 'failed')),
+  request text not null,
+  result text,
+  error_code text,
+  error_message text,
+  created_at text not null,
+  started_at text,
+  finished_at text
+);
+create index if not exists jobs_status_created on jobs (status, created_at);
+"""
+
+
+class IdempotencyConflict(ValueError):
+    """Idempotency-Key đã dùng cho một request khác."""
+
+
+def _now():
+    return datetime.datetime.now(datetime.UTC).isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+
+def _canonical(request):
+    return json.dumps(request, ensure_ascii=False, sort_keys=True)
+
+
+class JobStore:
+    def __init__(self, path):
+        Path(path).parent.mkdir(parents=True, exist_ok=True)
+        self._db = sqlite3.connect(path, check_same_thread=False, isolation_level=None)
+        self._db.row_factory = sqlite3.Row
+        self._lock = threading.Lock()
+        with self._lock:
+            self._db.execute("pragma journal_mode=wal")
+            self._db.executescript(SCHEMA)
+
+    def _row(self, row):
+        if row is None:
+            return None
+        error = {"code": row["error_code"], "message": row["error_message"]} if row["error_code"] else None
+        return {"job_id": row["id"], "status": row["status"], "request": json.loads(row["request"]),
+                "result": json.loads(row["result"]) if row["result"] else None, "error": error,
+                "created_at": row["created_at"], "started_at": row["started_at"], "finished_at": row["finished_at"]}
+
+    def create(self, request, idempotency_key=None):
+        """(job, True) khi tạo mới; (job cũ, False) khi khoá đã có với cùng request."""
+        text = _canonical(request)
+        with self._lock:
+            if idempotency_key:
+                old = self._db.execute("select * from jobs where idempotency_key = ?", (idempotency_key,)).fetchone()
+                if old:
+                    if old["request"] != text:
+                        raise IdempotencyConflict("Idempotency-Key đã dùng cho request khác")
+                    return self._row(old), False
+            job_id = uuid.uuid4().hex
+            self._db.execute("insert into jobs (id, idempotency_key, status, request, created_at) values (?, ?, 'queued', ?, ?)",
+                             (job_id, idempotency_key, text, _now()))
+            return self._row(self._db.execute("select * from jobs where id = ?", (job_id,)).fetchone()), True
+
+    def get(self, job_id):
+        with self._lock:
+            return self._row(self._db.execute("select * from jobs where id = ?", (job_id,)).fetchone())
+
+    def claim_next(self):
+        """Lấy job xếp hàng lâu nhất và đánh dấu running; None khi hết."""
+        with self._lock:
+            row = self._db.execute("update jobs set status = 'running', started_at = ? where id = ("
+                                   "select id from jobs where status = 'queued' order by created_at, rowid limit 1) "
+                                   "returning *", (_now(),)).fetchone()
+            return self._row(row)
+
+    def finish(self, job_id, result):
+        with self._lock:
+            self._db.execute("update jobs set status = 'completed', result = ?, finished_at = ? where id = ?",
+                             (json.dumps(result, ensure_ascii=False), _now(), job_id))
+
+    def fail(self, job_id, code, message):
+        with self._lock:
+            self._db.execute("update jobs set status = 'failed', error_code = ?, error_message = ?, finished_at = ? "
+                             "where id = ?", (code, message, _now(), job_id))
+
+    def requeue_running(self):
+        with self._lock:
+            return self._db.execute("update jobs set status = 'queued', started_at = null "
+                                    "where status = 'running'").rowcount
+
+    def close(self):
+        with self._lock:
+            self._db.close()
+
+    def count(self, status):
+        with self._lock:
+            return self._db.execute("select count(*) from jobs where status = ?", (status,)).fetchone()[0]
+
+
+class JobRunner:
+    """Chạy job đang xếp hàng. `process(request) -> result`; `notify(job)` gọi sau mỗi job xong hay lỗi."""
+
+    def __init__(self, store: JobStore, process: Callable[[dict], dict], workers: int,
+                 notify: Callable[[dict], None] | None = None):
+        self.store, self.process, self.workers, self.notify = store, process, workers, notify
+        self._wake = threading.Event()
+        self._stop = threading.Event()
+        self._busy = 0
+        self._busy_lock = threading.Lock()
+        self._threads = []
+
+    def run_one(self):
+        job = self.store.claim_next()
+        if job is None:
+            return False
+        with self._busy_lock:
+            self._busy += 1
+        try:
+            try:
+                self.store.finish(job["job_id"], self.process(job["request"]))
+            except Exception as error:  # job lỗi không được làm chết luồng
+                code = next((c for kind, c in ERROR_CODES.items() if isinstance(error, kind)), "internal_error")
+                message = str(error) if code != "internal_error" else INTERNAL_MESSAGE
+                if code == "internal_error":
+                    log.exception("Job %s lỗi nội bộ", job["job_id"])
+                self.store.fail(job["job_id"], code, message)
+            if self.notify:
+                try:
+                    self.notify(self.store.get(job["job_id"]))
+                except Exception:
+                    log.exception("Báo kết quả job %s lỗi", job["job_id"])
+        finally:
+            with self._busy_lock:
+                self._busy -= 1
+        return True
+
+    def run_pending(self):
+        """Chạy hết hàng đợi ngay trên luồng gọi (dùng cho test và chạy tay)."""
+        while self.run_one():
+            pass
+
+    def _loop(self):
+        while not self._stop.is_set():
+            if not self.run_one():
+                self._wake.wait(timeout=1)
+                self._wake.clear()
+
+    def start(self):
+        requeued = self.store.requeue_running()
+        if requeued:
+            log.info("Xếp lại %s job đang chạy dở", requeued)
+        for number in range(self.workers):
+            thread = threading.Thread(target=self._loop, name=f"agent-job-{number}", daemon=True)
+            thread.start()
+            self._threads.append(thread)
+
+    def wake(self):
+        self._wake.set()
+
+    def wait_idle(self, timeout):
+        """True khi hàng đợi trống và không job nào đang chạy trong `timeout` giây."""
+        stop_at = threading.Event()
+        deadline = datetime.datetime.now() + datetime.timedelta(seconds=timeout)
+        while datetime.datetime.now() < deadline:
+            with self._busy_lock:
+                busy = self._busy
+            if busy == 0 and self.store.count("queued") == 0:
+                return True
+            stop_at.wait(0.05)
+        return False
+
+    def stop(self):
+        self._stop.set()
+        self._wake.set()
+        for thread in self._threads:
+            thread.join(timeout=5)
+        self._threads.clear()

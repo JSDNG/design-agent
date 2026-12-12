@@ -1,0 +1,7 @@
+# /etc/caddy/Caddyfile: Caddy tự lấy chứng chỉ HTTPS cho tên miền (cần DNS trỏ về máy và mở cổng 80, 443).
+agent.example.com {
+	reverse_proxy 127.0.0.1:8000
+	request_body {
+		max_size 50MB
+	}
+}

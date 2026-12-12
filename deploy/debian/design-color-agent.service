@@ -1,0 +1,25 @@
+# systemd: /etc/systemd/system/design-color-agent.service
+# Server chỉ nghe 127.0.0.1; Caddy (Caddyfile.example) nhận HTTPS từ ngoài rồi chuyển vào.
+[Unit]
+Description=Design Color Agent (server nhận job kiểm design x màu áo)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=design-agent
+Group=design-agent
+WorkingDirectory=/opt/design-agent
+EnvironmentFile=/etc/design-agent/agent.env
+ExecStart=/opt/design-agent/.venv/bin/python -m app.api.main --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=5
+# Khoá quyền: chỉ ghi được thư mục data/ của agent.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/design-agent/data
+
+[Install]
+WantedBy=multi-user.target

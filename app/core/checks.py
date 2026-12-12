@@ -4,6 +4,7 @@ import hashlib
 import io
 from collections.abc import Callable
 from dataclasses import dataclass, field
+from functools import partial
 from pathlib import Path
 
 from PIL import Image, UnidentifiedImageError
@@ -39,6 +40,7 @@ class CheckService:
     out_dir: Path = workflow.OUT_DIR
     designs_dir: Path = design_store.DESIGNS
     measure: Callable = field(default=workflow.measure)
+    extra_hosts: frozenset = frozenset()  # máy chủ tải design thêm, vd. R2 của InkMotion (AGENT_DESIGN_HOSTS)
 
     def styles(self):
         """{loại áo: [màu]} kiểm tra được."""
@@ -47,10 +49,21 @@ class CheckService:
             table.setdefault(style, []).append(color)
         return {style: sorted(colors) for style, colors in sorted(table.items())}
 
+    def hosts(self):
+        return hop.ALLOWED_HOSTS | self.extra_hosts
+
+    def check_url(self, url):
+        """Link lạ bị từ chối trước khi tải; câu lỗi không chứa link."""
+        if not hop.allowed_url(url, self.hosts()):
+            raise InputError(f"Link không được nhận: chỉ https từ {', '.join(sorted(self.hosts()))}")
+
+    def check_gpt(self, use_gpt):
+        if use_gpt and not self.gpt_available():
+            raise GptUnavailable("Máy chạy API chưa đặt OPENAI_API_KEY nên chưa gọi được GPT")
+
     def fetch(self, url):
-        """Tải design từ link. Link lạ bị từ chối trước khi tải; lỗi không chứa link."""
-        if not hop.allowed_url(url):
-            raise InputError(f"Link không được nhận: chỉ https từ {', '.join(sorted(hop.ALLOWED_HOSTS))}")
+        """Tải design từ link đã kiểm."""
+        self.check_url(url)
         try:
             return self.download(url)
         except (ValueError, OSError) as error:
@@ -74,8 +87,7 @@ class CheckService:
 
     def check(self, design, style, colors, use_gpt, source):
         """Đo, áp luật; ca khó gửi GPT khi use_gpt; ghi nối nhật ký với kênh api."""
-        if use_gpt and not self.gpt_available():
-            raise GptUnavailable("Máy chạy API chưa đặt OPENAI_API_KEY nên chưa gọi được GPT")
+        self.check_gpt(use_gpt)
         try:
             result = self.measure(design, style, colors, self.scope, self.references(style))
         except ValueError as error:
@@ -87,7 +99,10 @@ class CheckService:
         return workflow.record_run(result, Path(self.out_dir) / "runs.jsonl", channel="api")
 
 
-def default_service():
+def default_service(extra_hosts=frozenset()):
     """Dịch vụ dùng dữ liệu thật: bảng màu chuẩn (mọi kiểu áo × màu), GPT qua OpenAI API."""
     return CheckService(scope=hex_table.scope(), references=hex_table.load, ask=openai_api.ask,
-                        download=design_store.from_url, gpt_available=openai_api.available)
+                        # Server không ghi link xuống đĩa: link R2 có chữ ký và có hạn.
+                        download=partial(design_store.from_url, hosts=hop.ALLOWED_HOSTS | frozenset(extra_hosts),
+                                         remember=False),
+                        gpt_available=openai_api.available, extra_hosts=frozenset(extra_hosts))

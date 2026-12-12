@@ -1,218 +1,266 @@
 # Nhúng agent phân loại design × màu áo vào InkMotion
 
 > **Đề xuất, chờ Tan duyệt.** Lập 12/12/2026 sau khi đọc repo `inkmotion-platform` (nhánh `develop`, commit `6a3f7028`).
-> Thuộc [P10 — System Integration](../phases/phase-10-system-integration.md) / Bước 7 của [yêu cầu gốc](../requirements/quy-trinh-agent-phan-loai-design.md).
-> Duyệt xong thì chép phần quyết định thành một ADR trong `inkmotion-platform/docs/adr/` (InkMotion bắt buộc ADR cho thay đổi kiến trúc).
+> Sửa cùng ngày: theo Bước 7 của [yêu cầu gốc](../requirements/quy-trinh-agent-phan-loai-design.md), **agent chạy thành
+> server riêng, nhận job qua API**. Tạm thời máy của người triển khai là server; sau chuyển lên một máy Debian.
+> Thuộc [P10 — System Integration](../phases/phase-10-system-integration.md). Duyệt xong thì phần thay đổi phía InkMotion
+> ghi thành một ADR trong `inkmotion-platform/docs/adr/`.
 
 ## 0. Đối chiếu với Bước 7 của yêu cầu gốc
 
 | Bước 7 ghi | Đề xuất này | Khác? |
 |---|---|---|
-| 1. Thêm bảng `design_color_checks` và cột/bảng hex màu áo vào InkMotion, theo ADR-0003 | Như vậy (mục 5) | Không |
-| 2. **Codex** chạy nền trên **máy không màn hình hoặc VPS** (CẦN CHỐT), nhận job qua API | **Không dùng Codex, không VPS.** Task Trigger.dev cloud (hạ tầng InkMotion đang dùng); GPT gọi thẳng OpenAI API | **Có**, cần Tan duyệt. Lý do: InkMotion không có server riêng (ADR-0001); Codex cần đăng nhập ChatGPT cá nhân, có giới hạn lượt, và tốn token hơn |
-| 2. Nhận job khi design sang `ready`, khi seller mở form listing, và chạy lại cả kho theo lịch | Khi có file mới và design dùng được, cộng lịch chạy lại; form listing để giai đoạn sau | Một phần |
+| 1. Thêm bảng `design_color_checks` và cột/bảng hex màu áo vào InkMotion, theo ADR-0003 | `design_color_checks` ở InkMotion. Bảng hex nằm ở agent (bảng chuẩn Gildan), InkMotion chưa cần bảng hex riêng | Một phần: hex ở agent |
+| 2. Agent chạy nền trên **máy không màn hình hoặc VPS**, nhận job qua API | Như vậy: server riêng ([mục 4](#4-server-agent)). Tạm thời là máy người triển khai, sau đó là máy Debian | Không |
+| 2. Chạy bằng **Codex** | **Không dùng Codex**: GPT gọi thẳng OpenAI API ([lý do](#10-vì-sao-không-dùng-codex)) | **Có**, cần Tan duyệt |
+| 2. Nhận job khi design sang `ready`, khi seller mở form listing, và chạy lại cả kho theo lịch | InkMotion gửi job khi có file mới và design dùng được, cộng chạy lại theo lịch; form listing để giai đoạn sau | Một phần |
 | 3. UI: chip xanh/vàng/đỏ; trên form listing màu Không hợp **tắt sẵn**; nút "Dùng gợi ý" | Để sau khi đạt nghiệm thu. Đề xuất **không tắt sẵn**, vì mâu thuẫn với quyền cấp 1 (P10-T04 ghi cần Tan chốt) | **Có**, cần Tan chốt |
-| Nghiệm thu: có gợi ý trong thời gian chốt ở Bước 5 | Thời gian mục tiêu chưa chốt (câu hỏi mở ở mục 10 yêu cầu gốc). Đo trên Staging ở bước 7 của mục 8 | Chờ chốt |
+| Nghiệm thu: có gợi ý trong thời gian chốt ở Bước 5 | Thời gian mục tiêu chưa chốt. Đo khi chạy thử | Chờ chốt |
 | Nghiệm thu: form listing không chậm rõ rệt | Task chạy nền, form không gọi agent | Không |
-| Nghiệm thu: **tài khoản agent chỉ ghi được bảng gợi ý**, thử ghi bảng khác phải bị chặn | Role Postgres riêng, không dùng service role; pgTAP thử ghi bảng khác (mục 7) | Không |
-| (Thứ tự) Bước 7 làm sau khi Bước 5, 6 đạt | Bước 5 chưa đạt (V2.1: 8,4), Bước 6 chưa làm. Chỉ chuẩn bị và chạy nền ghi gợi ý, không hiện cho seller | **Làm trước mốc**, theo quyết định của người triển khai 12/12/2026, chờ Tan đồng ý |
+| Nghiệm thu: **tài khoản agent chỉ ghi được bảng gợi ý**, thử ghi bảng khác phải bị chặn | Agent **không có quyền nào vào database InkMotion**: chỉ trả kết quả qua API. Task InkMotion ghi bảng gợi ý bằng quyền chỉ ghi được bảng đó ([mục 7](#7-bảo-mật)) | Không |
+| (Thứ tự) Bước 7 làm sau khi Bước 5, 6 đạt | Bước 5 chưa đạt (V2.1: 8,4), Bước 6 chưa làm. Chỉ dựng khung và chạy nền ghi gợi ý, không hiện cho seller | **Làm trước mốc**, theo quyết định của người triển khai 12/12/2026, chờ Tan đồng ý |
 
 ## 1. Tóm tắt
 
-- Agent chấm **mỗi màu áo** của một design: **Hợp / Cân nhắc / Không hợp**, điểm 0–10, tối đa 3 lý do tiếng Việt.
-- Trong InkMotion, việc chấm là một **task Trigger.dev** chạy nền khi design sang `ready`. Kết quả ghi vào một **bảng gợi ý** `design_color_checks`. Không chặn form, không ghi vào bảng nào khác.
-- **Phần đo màu và luật** (khoảng 450 dòng Python) **viết lại bằng TypeScript** trong `packages/media`. Phải có test đối chiếu chứng minh cho cùng quyết định với bản Python.
-- **Phần GPT** đi qua adapter `ai-color-check` trong `packages/integrations`, gọi thẳng OpenAI Responses API bằng key InkMotion đang có. **Không dùng Codex.**
-- **Giai đoạn đầu chỉ ghi gợi ý, chưa hiện cho seller.** Agent chưa đạt nghiệm thu (chấm mù V2.1: điểm trung bình 8,4, mốc là 9).
+- **Agent là một server riêng** (Python, repo `design-agent`), nhận job qua HTTP:
+  - `POST /v1/jobs` gửi job: link PNG có hạn, mã kiểu áo, các màu;
+  - `GET /v1/jobs/{id}` hỏi lại kết quả: mỗi màu một nhãn **Hợp / Cân nhắc / Không hợp**, điểm 0–10, tối đa 3 lý do tiếng Việt.
+- **InkMotion giữ hàng đợi phía mình bằng Trigger.dev:** task `check-design-colors` gửi job, đợi kết quả, rồi ghi bảng gợi ý `design_color_checks`.
+- **Agent không có quyền vào database InkMotion,** không lưu link design, không ghi gì ngoài thư mục `data/` của nó.
+- **GPT** chấm ca khó qua OpenAI API (model `gpt-6.2-sol`). Key OpenAI nằm trên server agent.
+- Code đo màu và luật giữ **một bản Python**: sửa luật xong cài lại server là InkMotion dùng ngay, không phải viết lại bằng TypeScript.
+- **Giai đoạn đầu chỉ ghi gợi ý, chưa hiện cho seller.** Agent chưa đạt nghiệm thu.
 
 ## 2. Hiện trạng agent
 
 | | |
 |---|---|
-| Bản đã đóng gói | v0.2.0 "chạy thử, chưa đạt nghiệm thu": luật v4.2, lời dặn GPT p6, `dist/design-color-agent-v0.2.0.zip` |
-| Bản đang làm | v0.3 (nhánh `feat/agent-v0.3`): bỏ Codex, GPT gọi thẳng OpenAI API. **Chưa chạy lại bộ test qua API** |
-| Phạm vi màu | Bảng màu chuẩn Gildan (FlashPOD): 9 kiểu áo, 276 cặp kiểu áo × màu, mỗi cặp một hex. **Bảng chưa được Tan duyệt** |
-| Kết quả V2.1 (`trace-v0.4`, 107 ca) | Khớp đáp án 74/107. Còn 4 lỗi nặng thật: phần chính khác màu nhưng gần cùng độ sáng với áo sáng hoặc rực. Code tự quyết 50 ca, GPT chấm 57 ca |
-| Tốc độ | Code đo khoảng 1 giây mỗi màu. Mỗi ca gửi GPT mất khoảng 5–12 giây |
+| Bản đã đóng gói | v0.2.0 "chạy thử, chưa đạt nghiệm thu": luật v4.2, lời dặn GPT p6 |
+| Bản đang làm | v0.3 (nhánh `feat/agent-v0.3`): bỏ Codex, GPT gọi thẳng OpenAI API; **server nhận job** (mục 4). **Chưa chạy lại bộ test qua API** |
+| Phạm vi màu | Bảng màu chuẩn Gildan (FlashPOD): 9 kiểu áo, 276 cặp kiểu áo × màu. **Bảng chưa được Tan duyệt** |
+| Kết quả V2.1 (`trace-v0.4`, 107 ca) | Khớp đáp án 74/107. Còn 4 lỗi nặng thật: phần chính gần cùng độ sáng với áo sáng hoặc rực. Code tự quyết 50 ca, GPT chấm 57 ca |
+| Tốc độ | Một job 3 màu không gửi GPT xong trong khoảng 3 giây (gồm tải file). Mỗi ca gửi GPT mất khoảng 5–12 giây |
 
 Lỗi đã biết và giới hạn: [`agents/color_classifier/references/kiem-chung.md`](../../agents/color_classifier/references/kiem-chung.md).
 
 ## 3. Ràng buộc từ InkMotion
 
-| Nguồn | Ràng buộc | Hệ quả cho agent |
+| Nguồn | Ràng buộc | Cách đáp ứng |
 |---|---|---|
-| `CLAUDE.md` §2, ADR-0001 | Một app Next.js trên Vercel, việc nền chạy bằng **Trigger.dev cloud (Node 22)**. Không có server riêng (đã bỏ Fly.io/Hono) | Không dựng API Python riêng để InkMotion gọi sang |
-| ADR-0003, `.claude/rules/jobs-integrations.md` | Mọi lời gọi AI đi qua adapter `ai-*` trong `packages/integrations`, có mock, chạy trong task. Kết quả ghi bảng gợi ý kèm `model`, `prompt_version`, `needs_review`. Prompt lưu trong repo (`prompts/*.md`) | GPT viết bằng TypeScript. Lời dặn p6 chép vào repo InkMotion |
-| `CLAUDE.md` §3 | Gọi API ngoài chỉ qua `packages/integrations`. `packages/media` không biết gì về tiền | Phần đo nằm ở `packages/media` (hàm thuần, không gọi mạng) |
-| `.claude/rules/database.md` | Bảng mới phải có migration **kèm RLS trong cùng migration**. Sinh lại `db:types`, `db:modules`, `db:schema`. Luật quyền có test TS ↔ pgTAP | Hai bảng mới theo đúng quy trình này |
-| `trigger/README.md` | Task phải chịu được chạy lại: ghi DB bằng upsert hoặc khoá duy nhất. `idempotencyKey` chỉ chống tạo run trùng | Khoá duy nhất theo file, kiểu áo, màu, bản luật và bản lời dặn |
-| `docs/modules/design/contract.md` | Module khác hỏi design dùng được qua `design_usable_ids`, **không đọc `designs.status`**. File design ở R2: `design_files (design_id, side, r2_key, sha256, …)`, mỗi mặt một dòng | Chấm theo từng `design_files`; phiên bản file lấy từ `sha256` |
-| Hiện có | `color_tones` chỉ chia màu thành Sáng/Tối, **chưa có mã hex**. `standard_styles.code` dạng `TEE-G5000` | Cần bảng hex mới và cách nối mã kiểu áo |
-| Mẫu sẵn có | Task `check-ai-design-text` (đọc lại chữ trên ảnh AI): một lần chạy, `concurrencyKey` theo ảnh, adapter OpenAI có Structured Outputs | Làm theo mẫu này |
+| ADR-0001 | Việc nền của InkMotion là task Trigger.dev, không dựng worker riêng | Hàng đợi phía InkMotion là task Trigger.dev. Agent là **dịch vụ bên ngoài**, như API của xưởng hay TikTok |
+| `CLAUDE.md` §3 | Mọi lời gọi API ngoài đi qua `packages/integrations`, có mock | Adapter `packages/integrations/src/ai-color-check/` gọi HTTP tới agent, có `*.mock.ts` |
+| ADR-0003 | AI chỉ đề xuất; kết quả ghi bảng gợi ý kèm `model`, `prompt_version`, `needs_review` | Kết quả agent có `rule_version`, `prompt_version`, `decision_source`; InkMotion ghi vào `design_color_checks` |
+| ADR-0003 | Prompt lưu trong repo, có version | Lời dặn nằm trong repo `design-agent` (`agents/color_classifier/vision.py`, `training/rules/loi-dan-gpt-p6.md`), có số bản trả kèm kết quả. **Khác:** không nằm trong repo InkMotion |
+| `.claude/rules/database.md` | Bảng mới: migration kèm RLS, pgTAP, sinh lại `db:types` / `db:modules` / `db:schema` | Một bảng `design_color_checks` |
+| `trigger/README.md` | Task phải chịu được chạy lại | Agent chống trùng theo `Idempotency-Key`; InkMotion ghi bằng upsert |
+| `docs/modules/design/contract.md` | File design ở R2: `design_files (design_id, side, r2_key, sha256, …)`. Design dùng được hỏi qua `design_usable_ids` | Mỗi mặt in là một job; khoá chống trùng dựa trên `sha256` |
 
-## 4. Kiến trúc đề xuất
+## 4. Server agent
+
+### 4.1 Luồng
 
 ```mermaid
 flowchart TD
-  A[design_files có file mới, design sang ready] --> B[web: tasks.trigger check-design-colors<br/>design_id, idempotencyKey = sha256 + bản luật]
-  S[Lịch chạy lại khi đổi bản luật / bảng hex] --> B
-  B --> C[Task Trigger.dev check-design-colors]
-  C --> D[Tải PNG từ R2<br/>lấy các màu của kiểu áo kèm hex]
-  D --> E[packages/media: đo màu + áp luật<br/>mỗi màu: Hợp / Không hợp / cần xem ảnh]
-  E -->|rõ| G[upsert design_color_checks]
-  E -->|cần xem ảnh| F[ghép ảnh xem trước bằng sharp<br/>adapter ai-color-check → OpenAI, lời dặn p6]
-  F --> H[kiểm câu trả lời + chốt chặn]
-  H --> G
-  G -. sau khi đạt nghiệm thu .-> U[UI: chip xanh / vàng / đỏ, lý do]
+  A[InkMotion: design_files có file mới, design dùng được] --> B[task Trigger.dev check-design-colors]
+  S[InkMotion: lịch chạy lại khi agent đổi bản luật] --> B
+  B --> C[ký link R2 có hạn 15 phút]
+  C --> D[POST /v1/jobs  Idempotency-Key<br/>design_url, product_style, colors, use_gpt]
+  D --> E[(Server agent: hàng đợi SQLite)]
+  E --> F[luồng xử lý: tải PNG → đo + luật<br/>ca khó → GPT qua OpenAI API]
+  F --> G[job completed / failed]
+  B -. hỏi lại GET /v1/jobs/id .-> G
+  G -. hoặc gọi lại callback_url, ký HMAC .-> B
+  B --> H[ghi design_color_checks]
 ```
 
-### 4.1 Phần đo và luật: TypeScript, có test đối chiếu
+### 4.2 API
 
-- **Chỗ đặt:** `packages/media/src/design-color-check/`, gồm các hàm thuần:
-  - `measure(rgba, hex)`: đổi RGB sang Lab, tính ΔE CIEDE2000, |ΔL\*|, gom vùng liền nhau, tính mảng lộ ra nền áo và mảng chạm nền áo, đo nền đặc;
-  - `decide(metrics, rules)`: áp luật dòng 1a, 1b, 1c, 2a, 2b, 3;
-  - `scoreOf(...)`, `validateAnswer(...)`, `guard(...)`.
-- **Luật là dữ liệu:** `rules-v4.2.json` chép nguyên văn vào package. Đổi ngưỡng chỉ cần đổi file JSON; chỉ khi đổi cách đo mới phải sửa code.
-- **Đối chiếu với bản Python:**
-  - Repo `design-agent` xuất file đáp án: số đo và quyết định của mọi ca trong `trace-v0.4`, `trace-v0.5` và tập 311 ca dữ liệu luật. Ảnh lấy từ thư mục mẫu, không commit ảnh thật nếu không được phép.
-  - Test `design-color-check-parity.test.ts`: **mọi ca phải cùng quyết định**, và số đo chỉ được lệch trong mức cho phép (ví dụ ±0,5 điểm phần trăm).
-  - Ba chỗ dễ lệch: công thức đổi sRGB sang Lab (D65, gamma), cách tính CIEDE2000, và gom vùng theo 4 hay 8 hướng. Bản Python dùng `skimage.color.rgb2lab`, `deltaE_ciede2000` và `skimage.measure.label`.
-- **Đọc ảnh:** dùng `sharp`, đã có trong `packages/media` và trong `build.external` của Trigger. Làm giống bản Python (`tools/image_analysis/load_design.py`): đổi sang sRGB, rồi thu về cạnh dài 1024 px bằng nội suy **nearest** (không sinh màu trộn) trước khi đo. Đổi cách thu nhỏ sẽ làm lệch số đo.
+Mọi đường dẫn `/v1/*` cần header `Authorization: Bearer <AGENT_API_KEY>`. Sai hoặc thiếu khoá trả **401**. `GET /health` không cần khoá.
 
-> Phương án dự phòng: chạy thẳng code Python trong task bằng `pythonExtension` của Trigger.dev (`python.runScript`). Không phải viết lại code, nhưng thêm Python vào container, bản build nặng hơn (numpy, scikit-image) và lệch nếp một ngôn ngữ của repo. Chỉ dùng nếu bản TypeScript không đạt test đối chiếu.
-
-### 4.2 Phần GPT: adapter `ai-color-check`
-
-- **Chỗ đặt:** `packages/integrations/src/ai-color-check/`, gồm:
-  - `openai.ts`: gọi Responses API;
-  - `mock.ts`: bản giả để test;
-  - `prompts/p6.md`: chép nguyên văn từ `training/rules/loi-dan-gpt-p6.md` của design-agent;
-  - `schema.ts`.
-- **Tham số gọi:**
-  - model `gpt-6.2-sol`, `reasoning.effort = "none"`: đúng model Codex mặc định đã dùng ở V2.1;
-  - `text.format` kiểu `json_schema`, `strict: true`, `store: false`;
-  - ảnh gửi dạng data URL PNG.
-- **Kiểm câu trả lời** (như `vision.validate` của agent):
-  - nhãn phải có trong danh sách, điểm là số nguyên nằm trong dải của nhãn;
-  - mã lý do phải có trong danh sách chuẩn, tối đa 3;
-  - ca Hợp phải để trống lý do.
-
-  Câu trả lời sai thì ca ở trạng thái lỗi, **không gán nhãn**.
-- **Chốt chặn:** số đo đã ở mức Không hợp mà GPT vẫn cho Hợp thì hạ xuống Cân nhắc.
-- **Lỗi của OpenAI** (hết giờ, 429, 5xx) là lỗi kỹ thuật, ghi `status = error`, không phải nhãn Không hợp.
-- **Đếm lượt dùng:** theo luật `media_units`, chỉ đếm khi sinh ra ảnh, video hay listing. Chấm màu không sinh nội dung nên **không đếm** (cần chốt, mục 9).
-
-### 4.3 Ảnh gửi GPT
-
-Ảnh gửi GPT là ảnh phẳng: design đặt giữa nền màu hex, cạnh 640 px, lề 40 px, như `agents/color_classifier/preview.py`. Dựng bằng `sharp`, không lưu lên R2.
-
-Tài liệu gốc muốn GPT xem **mockup thật**. InkMotion đã có task `render-mockups`, nhưng mockup chỉ có cho màu đã dựng. Giai đoạn đầu dùng ảnh phẳng như lúc chấm bộ test. Đổi sang mockup là đổi đầu vào của GPT, nên phải chấm lại bộ test.
-
-## 5. Dữ liệu
-
-### 5.1 Bảng `garment_color_hexes` (mới, module m04 hoặc m05)
-
-| Cột | Kiểu | Ghi chú |
-|---|---|---|
-| `id` | uuid | |
-| `style_id` | uuid → `standard_styles` | kiểu áo |
-| `color` | text | màu đã chuẩn hoá bằng `app.catalog_normalize_color`, khớp màu của SKU |
-| `hex` | text | `^#[0-9a-f]{6}$` |
-| `source` | text | vd. `flashpod-gildan`, kèm sha256 của file gốc |
-| `table_version` | text | vd. `gildan-2026-12-11` |
-| `approved_by`, `approved_at` | | ai duyệt bảng |
-
-- Khoá duy nhất `(style_id, color)`.
-- RLS: mọi vai đã đăng nhập được đọc; chỉ `hk_admin` được ghi. Bật audit.
-- Nạp lần đầu từ `docs/data/bang-mau-chuan/gildan.csv` của design-agent: 276 dòng.
-- **Cần chốt cách nối mã kiểu áo:** agent dùng `G5000`, InkMotion dùng `TEE-G5000`.
-
-### 5.2 Bảng `design_color_checks` (mới, module m05)
-
-| Cột | Kiểu | Ghi chú |
-|---|---|---|
-| `id` | uuid | |
-| `design_file_id` | uuid → `design_files` | mỗi mặt in chấm riêng |
-| `file_sha256` | text | phiên bản file đã chấm; file đổi thì kết quả cũ thành cũ |
-| `style_id`, `color` | | |
-| `hex_used` | text[] | các hex đã đo |
-| `status` | text | `completed` / `needs_vision` / `error` |
-| `label` | text null | `hop` / `can_nhac` / `khong_hop`; null khi chưa chấm được |
-| `score` | numeric(3,1) null | 0–10 |
-| `reason_codes` | text[] | tối đa 3, trong danh sách chuẩn |
-| `reasons` | text[] | câu tiếng Việt cho từng mã |
-| `metrics` | jsonb | số đo, vài trăm byte (không phải ảnh hay payload thô) |
-| `decision_source` | text | `code` / `gpt_vision` |
-| `rule_version`, `metrics_version`, `prompt_version`, `model` | text | |
-| `needs_review` | boolean | true cho mọi ca giai đoạn đầu |
-| `error_note` | text null | lỗi kỹ thuật, không chứa link hay key |
-| `created_at` | timestamptz | |
-
-- Khoá duy nhất `(design_file_id, file_sha256, style_id, color, rule_version, prompt_version)`. Task ghi bằng upsert, nên chạy lại không sinh dòng trùng.
-- **Kết quả cũ không đè kết quả mới:** chỉ ghi khi `file_sha256` vẫn là sha256 hiện tại của `design_files`, kiểm trong cùng câu lệnh.
-- **RLS:** ai đọc được design thì đọc được gợi ý (dùng lại luật đọc của `designs`). Không vai người dùng nào được ghi. Chỉ task ghi, bằng role riêng chỉ ghi được bảng này (mục 7).
-- **Kết quả theo cả design:** mỗi màu lấy mức xấu nhất trong các mặt in. Tính bằng view hoặc hàm đọc, không lưu thêm.
-
-## 6. Luồng job
-
-| | |
+| Đường dẫn | Việc |
 |---|---|
-| Kích hoạt | (1) Sau khi một `design_files` có file mới (cùng chỗ đang gọi `render-design-thumbnail`) và design dùng được (`design_usable_ids`). (2) Lịch chạy lại khi đổi bản luật, lời dặn hoặc bảng hex: chỉ chạy các cặp chưa có kết quả ở bản mới. (3) Giai đoạn sau, khi seller mở form listing mà còn màu chưa có kết quả |
-| Payload | `{ design_file_id }`. Task tự đọc phần còn lại, không nhận link hay khoá R2 từ ngoài |
-| Chống chạy trùng | `idempotencyKey = design_file_id + sha256 + rule_version + prompt_version`; `concurrencyKey = design_file_id` |
-| Thử lại | Lỗi đo hoặc file hỏng: dừng hẳn (`AbortTaskRunError`). Lỗi OpenAI: để SDK thử lại, rồi ghi `status = error` cho màu đó; các màu khác vẫn ghi |
-| Màu cần chấm | Các màu có hex của các kiểu áo thuộc `design_sets.product_type`. **Cần chốt:** mọi màu của kiểu áo, hay chỉ màu đang có SKU hoặc listing |
-| Thời gian | Khoảng 30 màu mỗi kiểu áo × khoảng 1 giây đo, cộng các ca GPT chạy song song có giới hạn. `maxDuration` cần đo khi làm PoC |
-| Không làm | Không chặn form, không tự tắt màu, không ghi `designs` hay bảng listing |
+| `POST /v1/jobs` | Xếp hàng một job. Trả **202** kèm `job_id`. Có header `Idempotency-Key` mà đã gặp với cùng request thì trả **200** và job cũ; cùng khoá mà khác request thì **409** |
+| `GET /v1/jobs/{job_id}` | Trạng thái `queued` / `running` / `completed` / `failed`, kèm `result` hoặc `error`. Không có job thì **404** |
+| `GET /v1/styles` | Kiểu áo và màu agent kiểm được (theo bảng chuẩn) |
+| `GET /health` | `rule_version`, `prompt_version`, `metrics_version` đang chạy |
+| `POST /v1/checks`, `/v1/checks/upload` | Chấm ngay và đợi kết quả trong response; để thử tay, hệ thống nên dùng `/v1/jobs` |
+
+Request của `POST /v1/jobs`:
+
+```json
+{
+  "design_url": "https://<account>.r2.cloudflarestorage.com/…/front.png?X-Amz-Signature=…",
+  "product_style": "G5000",
+  "colors": ["BLACK", "WHITE", "SPORT GREY"],
+  "use_gpt": true,
+  "callback_url": null
+}
+```
+
+Job xong (`GET /v1/jobs/{id}`):
+
+```json
+{
+  "job_id": "70bfb46f…", "status": "completed",
+  "created_at": "…", "started_at": "…", "finished_at": "…",
+  "result": {
+    "run_id": "…", "design_id": "<sha256 rút gọn của file>", "product_style": "G5000", "rule_version": "v4.2",
+    "colors": [
+      {"color": "WHITE", "status": "completed", "label": "hop", "score": 9.9, "reason_codes": [], "reasons": [],
+       "decision_source": "code", "metrics": {"delta_e": …, "submerged_area_percent": 0.0, "exposed_percent": 0.0,
+       "has_opaque_background": false}, "gpt": null},
+      {"color": "BLACK", "status": "completed", "label": "can_nhac", "score": 5, "reason_codes": ["chim_vien_manh"],
+       "reasons": ["…"], "decision_source": "gpt_vision", "gpt": {"prompt_version": "p6", "latency_ms": 8000}}
+    ]
+  },
+  "error": null
+}
+```
+
+- **Lỗi của cả job:** `error.code` là `input_error` (kiểu áo hay màu không có, file không phải PNG), `download_error` hoặc `internal_error`. Câu lỗi không chứa link hay chi tiết nội bộ.
+- **Lỗi của một màu** (GPT lỗi, câu trả lời sai): màu đó có `status: "error"` và **không có nhãn**; các màu khác vẫn có kết quả.
+- `use_gpt: false` thì ca khó giữ `status: "needs_vision"`, không nhãn.
+
+**Kiểm ngay lúc nhận job, chưa xếp hàng:**
+- link phải là `https` tới máy chủ ảnh của team hoặc máy chủ trong `AGENT_DESIGN_HOSTS`; bị chuyển hướng ra máy chủ khác cũng bị từ chối;
+- `use_gpt` cần server có `OPENAI_API_KEY`, không có thì **503**;
+- `callback_url` phải là `https` tới máy chủ trong `AGENT_CALLBACK_HOSTS`;
+- 1–20 màu.
+
+### 4.3 Hàng đợi, chống trùng, gọi lại
+
+- Job lưu trong SQLite (`AGENT_DATA_DIR/jobs.sqlite`): server tắt hay khởi động lại **không mất job**, và job đang chạy dở được xếp lại hàng. Số job chạy cùng lúc đặt bằng `AGENT_WORKERS` (mặc định 2).
+- **Khoá chống trùng (đề xuất):** `Idempotency-Key = <design_file_id>:<sha256>:<danh sách màu>`. Gửi lại cùng khoá (task Trigger thử lại) thì nhận lại job cũ, không chấm lại, không tốn lượt GPT.
+- **Cách nhận kết quả:**
+  - **Hỏi lại** (mặc định): task Trigger gọi `GET /v1/jobs/{id}` cách nhau vài giây, dùng `wait.for` của Trigger.dev.
+  - **Gọi lại:** gửi `callback_url`, agent POST job đã xong tới đó. Header `X-Agent-Signature: sha256=<HMAC-SHA256 của thân request, khoá AGENT_API_KEY>`; thử 3 lần. Bên nhận phải kiểm chữ ký. Trigger.dev có thể dùng URL hoàn tất của waitpoint token làm `callback_url` (cần thử khi làm adapter).
+- Agent lưu file design theo sha256 trong `data/designs/` để đo, **không ghi link** (link R2 có chữ ký và có hạn).
+
+### 4.4 Cấu hình
+
+Đặt bằng biến môi trường, mẫu ở [`.env.example`](../../.env.example):
+
+| Biến | Ý nghĩa |
+|---|---|
+| `AGENT_API_KEY` | Khoá InkMotion gửi; cũng dùng ký callback. Không đặt thì server chỉ chạy được `--no-auth` trên 127.0.0.1 |
+| `OPENAI_API_KEY` | Để GPT chấm ca khó |
+| `AGENT_DESIGN_HOSTS` | Máy chủ được tải design thêm (R2 của InkMotion) |
+| `AGENT_CALLBACK_HOSTS` | Máy chủ được gọi lại |
+| `AGENT_WORKERS`, `AGENT_DATA_DIR` | Số job chạy cùng lúc, thư mục hàng đợi |
+
+## 5. Chạy server
+
+### 5.1 Tạm thời: máy của người triển khai
+
+```bash
+cd design-agent
+uv sync --frozen --no-dev
+export AGENT_API_KEY=… OPENAI_API_KEY=…
+.venv/bin/python -m app.api.main --port 8000          # chỉ máy này gọi được: http://127.0.0.1:8000/docs
+```
+
+- InkMotion chạy trên cùng máy (`pnpm dev` + `pnpm dev:trigger`) gọi `http://127.0.0.1:8000`.
+- **Trigger.dev cloud (Staging) không gọi được vào máy cá nhân.** Muốn thử từ Staging thì phải mở đường hầm HTTPS (vd. Cloudflare Tunnel) có tên miền, và chỉ để tạm. Máy cá nhân tắt hay ngủ thì job đợi; task Trigger thử lại sau.
+
+### 5.2 Máy Debian
+
+Cần: Debian 12+, quyền sudo, một tên miền trỏ về máy, mở cổng 80 và 443.
+
+```bash
+sudo adduser --system --group --home /opt/design-agent design-agent
+sudo -u design-agent bash -c 'cd /opt/design-agent && unzip /tmp/design-color-agent-v0.3.0.zip && …'
+curl -LsSf https://astral.sh/uv/install.sh | sudo -u design-agent sh   # uv, rồi uv sync --frozen --no-dev
+sudo install -d -m 700 /etc/design-agent && sudo cp .env.example /etc/design-agent/agent.env   # điền khoá, chmod 600
+sudo cp deploy/debian/design-color-agent.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now design-color-agent
+sudo apt install caddy && sudo cp deploy/debian/Caddyfile.example /etc/caddy/Caddyfile   # sửa tên miền
+sudo systemctl reload caddy
+```
+
+- File systemd: [`deploy/debian/design-color-agent.service`](../../deploy/debian/design-color-agent.service). Server chỉ nghe 127.0.0.1:8000, tự chạy lại khi lỗi, chỉ ghi được `/opt/design-agent/data`.
+- HTTPS do Caddy: [`deploy/debian/Caddyfile.example`](../../deploy/debian/Caddyfile.example).
+- Tường lửa chỉ mở 22, 80, 443.
+- **Cài bản mới:** giải nén bản mới, `uv sync`, `systemctl restart`. Job đang dở được xếp lại hàng.
+- **Quay lui:** giữ thư mục bản cũ, trỏ lại rồi restart.
+
+## 6. Phía InkMotion
+
+| Việc | Chỗ |
+|---|---|
+| Adapter gọi agent: `submitJob`, `getJob`, kiểm chữ ký callback; `*.mock.ts` | `packages/integrations/src/ai-color-check/` |
+| Biến môi trường `COLOR_AGENT_URL`, `COLOR_AGENT_KEY` (thêm vào `trigger/.env.example`, đặt trên dashboard từng môi trường) | `trigger/` |
+| Task `check-design-colors`: đọc `design_files`, ký link R2 15 phút, chọn màu, gửi job, đợi, ghi kết quả | `trigger/src/trigger/` |
+| Gọi task khi một mặt in có file mới và design dùng được | cùng chỗ đang gọi `render-design-thumbnail` |
+| Bảng `design_color_checks` + RLS + pgTAP | `infra/supabase/migrations/` |
+| Nối mã kiểu áo: InkMotion `TEE-G5000` ↔ agent `G5000` | cần chốt (mục 9) |
+
+**Bảng `design_color_checks`** (module m05):
+
+| Cột | Ghi chú |
+|---|---|
+| `design_file_id` → `design_files`, `file_sha256` | mỗi mặt in chấm riêng; file đổi thì kết quả cũ thành cũ |
+| `style_code`, `color` | |
+| `status`, `label`, `score`, `reason_codes`, `reasons`, `metrics` (jsonb, vài trăm byte) | theo kết quả agent |
+| `decision_source`, `rule_version`, `metrics_version`, `prompt_version`, `agent_job_id` | |
+| `needs_review` | true cho mọi ca giai đoạn đầu |
+
+- Khoá duy nhất `(design_file_id, file_sha256, style_code, color, rule_version, prompt_version)`; ghi bằng upsert.
+- Chỉ ghi khi `file_sha256` vẫn là sha256 hiện tại của `design_files`, để kết quả cũ không đè kết quả mới.
+- **Kết quả theo cả design:** mỗi màu lấy mức xấu nhất trong các mặt in, tính bằng view.
+
+**Màu gửi chấm:** các màu của kiểu áo thuộc `design_sets.product_type` mà agent có trong `GET /v1/styles`. Cần chốt (mục 9): mọi màu, hay chỉ màu đang có SKU.
 
 ## 7. Bảo mật
 
-- Chỉ gửi cho OpenAI **ảnh ghép và lời dặn**: không link R2, không tên shop, không id nội bộ. `store: false`.
-- Key OpenAI nằm trong biến môi trường của Trigger.dev, như adapter AI hiện có. Không đặt trên Vercel.
-- **Task không dùng service role.** Nghiệm thu Bước 7 yêu cầu "tài khoản/quyền của agent chỉ ghi được bảng gợi ý", và P10-T03 ghi "không dùng service role rộng quyền". Các task design hiện có dùng service role, nên task này phải làm khác nếp đó. Đề xuất (cần PoC trên Staging):
-  - Một role Postgres riêng, vd. `design_color_agent`. Role này chỉ được đọc các cột cần dùng của `design_files`, `designs`, `design_sets`, `standard_styles`, `garment_color_hexes`, và chỉ được ghi `design_color_checks`, qua một hàm `record_design_color_check(...)` kiểm `file_sha256` còn hiện hành. Không có quyền xoá.
-  - Task kết nối bằng mật khẩu của role này, đặt trong biến môi trường Trigger.dev, không dùng `SUPABASE_SERVICE_ROLE_KEY`.
-  - Đọc R2 bằng khoá chỉ đọc. Nếu R2 không giới hạn được theo thư mục design thì ghi rõ là giới hạn còn lại.
-  - pgTAP kiểm role này: ghi `designs`, `listings`, bảng tiền… đều **phải bị chặn**; không xoá được `design_color_checks`.
-- Bảng gợi ý không có policy ghi cho người dùng. pgTAP kiểm: seller, leader và designer không ghi, sửa hay xoá được `design_color_checks`, và chỉ đọc được gợi ý của design mình thấy.
-- Log không chứa ảnh, link hay key.
+- **Agent:** không có khoá hay quyền nào vào Supabase hoặc R2 của InkMotion. Chỉ tải đúng link có hạn InkMotion gửi. Không lưu hay log link. Khoá API so sánh bằng `hmac.compare_digest`. Chỉ nghe 127.0.0.1, HTTPS do Caddy.
+- **Gửi cho OpenAI:** chỉ ảnh ghép (design trên nền màu áo) và lời dặn; không link, không tên shop, không id nội bộ. `store: false`.
+- **InkMotion ghi bảng gợi ý:** nghiệm thu Bước 7 và P10-T03 yêu cầu quyền chỉ ghi được bảng gợi ý, không dùng service role rộng quyền. Đề xuất (cần PoC): một role Postgres riêng chỉ đọc các cột cần và chỉ ghi `design_color_checks` qua một hàm. pgTAP thử ghi `designs`, `listings`, bảng tiền phải bị chặn. Nếu InkMotion giữ service role như các task design hiện có thì phải ghi rõ là **chưa đạt** tiêu chí này.
+- **Người dùng:** ai đọc được design thì đọc được gợi ý; không vai nào ghi, sửa hay xoá được.
+- **Khoá:** `AGENT_API_KEY` và `OPENAI_API_KEY` nằm trong `/etc/design-agent/agent.env` (chmod 600). Đổi khoá thì đổi cả hai bên.
 
 ## 8. Các bước triển khai
 
-Mỗi bước một PR vào `develop`, theo quy trình của InkMotion: `pnpm lint && pnpm typecheck && pnpm test` xanh, migration kèm RLS và pgTAP, cập nhật `docs/modules/`.
-
-| # | Việc | Repo | Xong khi |
-|---|---|---|---|
-| 0 | Chạy lại `trace-v0.4` qua OpenAI API (57 ca GPT), so với V2.1 | design-agent | Nhãn giữ như V2.1, hoặc biết lệch bao nhiêu và người duyệt chấp nhận |
-| 1 | Xuất file đáp án đối chiếu | design-agent | File JSON có số đo và quyết định của mọi ca |
-| 2 | ADR + spec module (bản duyệt của tài liệu này) | inkmotion | Tan duyệt |
-| 3 | `garment_color_hexes` + nạp bảng Gildan | inkmotion | Migration, RLS, pgTAP, 276 dòng |
-| 4 | `packages/media/design-color-check`: đo + luật + test đối chiếu | inkmotion | Mọi ca cùng quyết định với bản Python |
-| 5 | Adapter `ai-color-check` + mock + `prompts/p6.md` | inkmotion | Test trên mock, kiểm câu trả lời, chốt chặn |
-| 6 | `design_color_checks` + role `design_color_agent` + task `check-design-colors` + gọi task khi có file mới | inkmotion | Chạy trên Staging, chạy lại không trùng dòng, file đổi giữa chừng không ghi kết quả cũ, role thử ghi bảng khác bị chặn |
-| 7 | Chạy nền trên Staging với design thật một thời gian, chỉ ghi bảng | inkmotion | Đo thời gian, tỷ lệ gửi GPT, tỷ lệ lỗi; người xem mẫu kết quả |
-| 8 | UI chip (task riêng) | inkmotion | Chỉ làm sau khi agent đạt nghiệm thu và Tan chốt cách hiển thị |
-
-Bước 0, 1 làm được ngay. Bước 3–6 chờ bước 2.
+| # | Việc | Repo | Xong khi | Trạng thái |
+|---|---|---|---|---|
+| 1 | Server nhận job: hàng đợi, chống trùng, khoá API, gọi lại, chạy trên máy, file systemd và Caddy | design-agent | Test qua; chạy thật trên máy với design thật | **Xong 12/12/2026** (388 test; job 3 màu xong khoảng 3 giây) |
+| 2 | Chạy lại `trace-v0.4` qua OpenAI API (57 ca GPT), so với V2.1 | design-agent | Biết nhãn có lệch không và người duyệt chấp nhận | Chờ OpenAI key |
+| 3 | Tan duyệt tài liệu này | — | Duyệt các điểm ở mục 0 và mục 9 | Chờ |
+| 4 | Adapter `ai-color-check` + mock | inkmotion | Test trên mock: gửi, hỏi lại, lỗi, chữ ký callback | |
+| 5 | `design_color_checks` + RLS + pgTAP + quyền ghi riêng | inkmotion | Thử ghi bảng khác bị chặn | |
+| 6 | Task `check-design-colors` + gọi khi có file mới | inkmotion | Chạy với agent trên máy (`pnpm dev:trigger`); chạy lại không trùng dòng; file đổi giữa chừng không ghi kết quả cũ | |
+| 7 | Máy Debian + tên miền + HTTPS; Staging gọi được | hạ tầng | `GET /health` qua HTTPS; job từ Staging xong | Chờ chốt máy |
+| 8 | Chạy nền trên Staging một thời gian, chỉ ghi bảng | inkmotion | Đo thời gian, tỷ lệ gửi GPT, tỷ lệ lỗi, chi phí; người xem mẫu kết quả | |
+| 9 | UI chip (task riêng) | inkmotion | Chỉ làm sau khi agent đạt nghiệm thu và Tan chốt cách hiển thị | |
 
 ## 9. Điểm cần chốt
 
 | # | Câu hỏi | Đề xuất |
 |---|---|---|
-| 1 | Phạm vi màu: cả bảng chuẩn hay chỉ màu bán chạy (tài liệu gốc) | Cả bảng chuẩn của các kiểu áo thuộc loại sản phẩm của design; chưa có hex thì không chấm |
-| 2 | Bảng hex Gildan (FlashPOD) có dùng làm chuẩn không; ai duyệt; hex của SPORT GREY, SAND, ORANGE | Tan duyệt bảng trước bước 3 |
-| 3 | Nối mã kiểu áo `G5000` ↔ `TEE-G5000` | Thêm cột mã hãng vào `garment_color_hexes`, hoặc ánh xạ theo phần sau dấu `-` |
-| 4 | GPT xem ảnh phẳng hay mockup | Ảnh phẳng giai đoạn đầu (bộ test chấm bằng ảnh phẳng) |
-| 5 | Mặt in, kiểu in DTG/DTF, tone designer khai | Không dùng trong luật (hiện không tham gia quyết định); mỗi mặt chấm riêng, gộp theo mức xấu nhất |
-| 6 | Khi nào hiện cho seller; có tắt sẵn màu Không hợp không (mâu thuẫn với quyền cấp 1 trong tài liệu) | Chưa hiện cho tới khi đạt nghiệm thu; khi hiện thì chỉ gợi ý, không tự tắt |
-| 7 | Chi phí OpenAI: khoảng nửa số cặp design × màu cần một lượt gọi có ảnh | Đo ở bước 7 trên Staging trước khi bật Production |
-| 8 | Có đếm lượt chấm vào `media_units` không | Không (không sinh nội dung) |
-| 9 | Chấm lúc nào: chỉ khi có file mới, hay cả khi mở form listing | Khi có file mới, cộng chạy lại theo lịch khi đổi bản luật |
+| 1 | Máy chạy server: VPS nào, ai đứng tên (InkMotion để hạ tầng đứng tên công ty HK), ai theo dõi khi sập | Một máy Debian nhỏ đứng tên công ty; tạm thời máy người triển khai |
+| 2 | Bỏ Codex, dùng OpenAI API key; key của ai, giới hạn chi phí | Key riêng cho agent, đặt giới hạn chi tiêu trên OpenAI |
+| 3 | Phạm vi màu: cả bảng chuẩn hay chỉ màu bán chạy (tài liệu gốc) | Cả bảng chuẩn; chưa có hex thì không chấm |
+| 4 | Bảng hex Gildan (FlashPOD) làm chuẩn; hex SPORT GREY, SAND, ORANGE | Tan duyệt |
+| 5 | Nối mã kiểu áo `TEE-G5000` ↔ `G5000` | Adapter bỏ phần trước dấu `-`, kèm bảng ánh xạ cho ngoại lệ |
+| 6 | GPT xem ảnh phẳng hay mockup | Ảnh phẳng giai đoạn đầu (bộ test chấm bằng ảnh phẳng) |
+| 7 | Mặt in, kiểu in DTG/DTF, tone designer khai | Không dùng trong luật; mỗi mặt chấm riêng, gộp theo mức xấu nhất |
+| 8 | Khi nào hiện cho seller; có tắt sẵn màu Không hợp không | Chưa hiện cho tới khi đạt nghiệm thu; khi hiện thì chỉ gợi ý, không tự tắt |
+| 9 | Thời gian mục tiêu mỗi design (Bước 5 của yêu cầu gốc) | Đo ở bước 8 rồi chốt |
+| 10 | Hỏi lại hay gọi lại | Hỏi lại trước (đơn giản); gọi lại khi đã có HTTPS hai chiều |
 
-## 10. Rủi ro
+## 10. Vì sao không dùng Codex
+
+- Codex với đăng nhập ChatGPT là tài khoản cá nhân, có giới hạn lượt: ngày 11–12/12/2026 gói đã hết lượt sau khoảng 400 ảnh và chặn mấy tiếng.
+- Codex là agent lập trình: một câu trả lời "ok" tốn 16.860 token vì lời dặn hệ thống của nó. Gọi thẳng API không có phần này.
+- Cùng model (`gpt-6.2-sol`, suy luận `none`) gọi qua API thì cùng cách chấm; bước 2 ở mục 8 kiểm điều đó.
+
+## 11. Rủi ro
 
 - **Agent chưa đạt nghiệm thu.** Còn lỗi nặng nhóm "gần cùng độ sáng". Ghi gợi ý trước, chưa hiện cho seller.
-- **Đổi sang OpenAI API** có thể làm nhãn GPT khác Codex dù cùng model. Bước 0 đo việc này.
-- **Hai bản code (Python để training, TypeScript để chạy thật) có thể lệch nhau.** File luật dùng chung; mỗi lần đổi luật chạy lại test đối chiếu trên cả hai bản.
-- **Nền đặc:** code đo được nhưng luật v4.2 không dùng. Khoảng 2% design (14/708) có nền đặc; nếu ca đó không có điểm nào gần màu áo thì code có thể cho Hợp mà không gửi GPT. Đã ghi nhận, chưa sửa (người quyết 12/12/2026).
+- **Một server, một máy:** máy sập thì không có gợi ý mới. Job phía InkMotion thử lại và không ảnh hưởng form. Máy cá nhân chỉ dùng tạm.
+- **Đổi sang OpenAI API** có thể làm nhãn GPT khác Codex dù cùng model (bước 2).
+- **Nền đặc:** code đo được nhưng luật v4.2 không dùng. Khoảng 2% design (14/708) có nền đặc; ca nền đặc không có điểm nào gần màu áo thì code có thể cho Hợp mà không gửi GPT. Đã ghi nhận, chưa sửa (người quyết 12/12/2026).
 - **Bảng hex sai** thì mọi số đo sai theo. Bảng phải được duyệt và có phiên bản.
+
+### Phương án phụ: nhúng code vào InkMotion
+
+Viết lại phần đo và luật (khoảng 450 dòng) bằng TypeScript trong `packages/media`, có test đối chiếu với bản Python; GPT qua adapter OpenAI của InkMotion. Không phải nuôi server, nhưng phải giữ hai bản code khớp nhau mỗi lần đổi luật. Chỉ cân nhắc khi luật đã ổn định và không muốn nuôi server riêng.

@@ -48,8 +48,12 @@ FILES = [
     ("agents/color_classifier/references/bang-mau-hex.md", "huong_dan"),
     ("agents/color_classifier/references/kiem-chung.md", "huong_dan"),
     ("app/api/main.py", "chay"),
+    ("app/core/callbacks.py", "chay"),
     ("app/core/checks.py", "chay"),
+    ("app/core/config.py", "chay"),
+    ("app/core/jobs.py", "chay"),
     ("app/schemas/checks.py", "chay"),
+    ("app/schemas/jobs.py", "chay"),
     ("tools/measure_design.py", "chay"),
     ("providers/openai_api.py", "chay"),
     ("training/datasets/base_source.py", "chay"),
@@ -63,6 +67,9 @@ FILES = [
     ("training/datasets/standard_colors.py", "chay"),
     ("pyproject.toml", "moi_truong"),
     ("uv.lock", "moi_truong"),
+    (".env.example", "moi_truong"),
+    ("deploy/debian/design-color-agent.service", "moi_truong"),
+    ("deploy/debian/Caddyfile.example", "moi_truong"),
 ]
 # Bảng màu chuẩn của từng hãng: lấy theo sổ trạng thái, thêm hãng không phải sửa ở đây.
 FILES += [(source.snapshot.relative_to(ROOT).as_posix(), "quyet_dinh") for source in standard_colors.sources()]

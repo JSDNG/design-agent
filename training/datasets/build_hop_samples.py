@@ -42,9 +42,9 @@ class Candidate(NamedTuple):
     orders: int  # qty_ff: số đơn đã fulfill
 
 
-def allowed_url(url):
+def allowed_url(url, hosts=ALLOWED_HOSTS):
     parts = urllib.parse.urlparse(url)
-    return parts.scheme == "https" and parts.hostname in ALLOWED_HOSTS
+    return parts.scheme == "https" and (parts.hostname or "").lower() in hosts
 
 
 def select(candidates, target):
@@ -82,12 +82,12 @@ def load_candidates():
             yield Candidate(url, group, color, count)
 
 
-def fetch(url):
-    """(nội dung, None) hoặc (None, lý do)."""
+def fetch(url, hosts=ALLOWED_HOSTS):
+    """(nội dung, None) hoặc (None, lý do). Bị chuyển hướng ra máy chủ ngoài `hosts` thì từ chối."""
     try:
         request = urllib.request.Request(url, headers={"User-Agent": "design-agent"})
         with urllib.request.urlopen(request, timeout=90) as response:
-            if not allowed_url(response.geturl()):
+            if not allowed_url(response.geturl(), hosts):
                 return None, "redirect_host"
             body = response.read(MAX_BYTES + 1)
     except (OSError, http.client.HTTPException) as error:

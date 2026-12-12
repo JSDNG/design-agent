@@ -50,8 +50,8 @@
       "chi_tiet_manh_mat_khi_in"
     ]
   },
-  "built_from_commit": "a530cd1",
-  "built_at": "2026-12-12T01:03:13Z",
+  "built_from_commit": "692ba41",
+  "built_at": "2026-12-12T01:36:22Z",
   "files": [
     {
       "path": "configs/rules-v4.2.json",
@@ -126,7 +126,7 @@
     {
       "path": "agents/color_classifier/SKILL.md",
       "role": "huong_dan",
-      "sha256": "58cd59409880ab4d285f3fe424fd42d972ac02200f0482df1ebcf3f4969d9d59"
+      "sha256": "39331142ef0d865673136659b440cddbe5c9a674b65234dd626b0bc3fef6118c"
     },
     {
       "path": "agents/color_classifier/references/luat.md",
@@ -151,17 +151,37 @@
     {
       "path": "app/api/main.py",
       "role": "chay",
-      "sha256": "7a2f58e70fe2c0a5fadbad442b3a17b3cf29e1b2d277bebaf7c24c59db531883"
+      "sha256": "2230199ee0caeab9e75263bcb0c6bfcdd7090a202e6d50db4513fb4a748b99f3"
+    },
+    {
+      "path": "app/core/callbacks.py",
+      "role": "chay",
+      "sha256": "abdf6aa69e9c8c005eb37184f8f99e2e1f279fb2705b59ff8dcee28729717d51"
     },
     {
       "path": "app/core/checks.py",
       "role": "chay",
-      "sha256": "9bda3bf64b628e2411afb08cd42e104f08c5d512c03a97d9c583dba67d18a096"
+      "sha256": "e464f1e4c84663867f2d78b5c2c09b8e2af65ec4dc328d9132e2d7c732dfd911"
+    },
+    {
+      "path": "app/core/config.py",
+      "role": "chay",
+      "sha256": "31171bfe55a138310713ed084038c1a43a17dabe2e44792612cb578a1cd01e37"
+    },
+    {
+      "path": "app/core/jobs.py",
+      "role": "chay",
+      "sha256": "a4b1ee864f0b578db5685d68c5cd14207bce7fbb7a56cc7e7bb324c1d56757cc"
     },
     {
       "path": "app/schemas/checks.py",
       "role": "chay",
       "sha256": "013138f8a87c71f56842c4c1b7829cfd3c1d4d6badfff963bf42aba8cbc4f178"
+    },
+    {
+      "path": "app/schemas/jobs.py",
+      "role": "chay",
+      "sha256": "f7f566cb1985dfcd893014c17b8571d726800677b53aae1559fe7ae6c4155d6b"
     },
     {
       "path": "tools/measure_design.py",
@@ -171,7 +191,7 @@
     {
       "path": "providers/openai_api.py",
       "role": "chay",
-      "sha256": "e2f8336fd195d007bcfde50948a91635001101ca458c30166289eeb95aca9324"
+      "sha256": "139af0f424f114bb0fb9222875217e3d41a7c78c67d087bfb81b88c73f6622b2"
     },
     {
       "path": "training/datasets/base_source.py",
@@ -186,7 +206,7 @@
     {
       "path": "training/datasets/build_hop_samples.py",
       "role": "chay",
-      "sha256": "b0e21bf94916bcb14f1777ebf56bc600b2384eb2157309e083dfc4fd4d378bde"
+      "sha256": "b7835c2f11fb180c7894c29d10b030e8bc47c4c19ee6f8d5c96eaef9dc6f6935"
     },
     {
       "path": "training/datasets/build_popular_colors.py",
@@ -201,7 +221,7 @@
     {
       "path": "training/datasets/design_store.py",
       "role": "chay",
-      "sha256": "6a6aa0f53607037637e51859486cd3f5b466dd15c43c0cafab47652cf749aa14"
+      "sha256": "0adc631db9dcd6fd8143021d0a24bec70d13acbf2b338171addedb14e7c5381c"
     },
     {
       "path": "training/datasets/hex_table.py",
@@ -227,6 +247,21 @@
       "path": "uv.lock",
       "role": "moi_truong",
       "sha256": "e23d317783db972fff53bb0b62e3c4ba8087ecd99043d4dda33a7770086a0dad"
+    },
+    {
+      "path": ".env.example",
+      "role": "moi_truong",
+      "sha256": "1a76113261ef3be33ec4b003ff948b61f7d214c99a66b6b77a14279ee2420671"
+    },
+    {
+      "path": "deploy/debian/design-color-agent.service",
+      "role": "moi_truong",
+      "sha256": "5291f6488f47d412e131681bbf0b80fd555af03330085accb8e7b112dd7f559d"
+    },
+    {
+      "path": "deploy/debian/Caddyfile.example",
+      "role": "moi_truong",
+      "sha256": "47230ec4a6be494adb4e4dbde25486dd1a80d6f8e2dc08e8d117f137c1481dca"
     },
     {
       "path": "docs/data/bang-mau-chuan/gildan.csv",

@@ -6,6 +6,7 @@ Bảng nguồn có link nên chỉ nằm trên máy (data/ không vào git). Kh�
 import csv
 import hashlib
 import sys
+from functools import partial
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))  # các script cũ import theo tên file
@@ -40,13 +41,15 @@ def _fetch_with_retry(url, fetch):
     return None, error
 
 
-def from_url(url, folder=DESIGNS, table=SOURCES, fetch=hop.fetch):
-    """Tải một design từ link (chỉ https, máy chủ trong hop.ALLOWED_HOSTS), lưu theo sha256, nhớ nguồn để tải lại.
+def from_url(url, folder=DESIGNS, table=SOURCES, fetch=None, hosts=hop.ALLOWED_HOSTS, remember=True):
+    """Tải một design từ link (chỉ https, máy chủ trong `hosts`), lưu theo sha256; `remember` thì nhớ nguồn để tải lại.
 
+    Link có chữ ký, có hạn (vd. R2 của InkMotion) thì remember=False: không ghi link xuống đĩa.
     Lỗi không chứa link, để link không lọt ra màn hình hay log.
     """
-    if not hop.allowed_url(url):
-        raise ValueError(f"Link không được nhận: chỉ https từ {', '.join(sorted(hop.ALLOWED_HOSTS))}")
+    if not hop.allowed_url(url, hosts):
+        raise ValueError(f"Link không được nhận: chỉ https từ {', '.join(sorted(hosts))}")
+    fetch = fetch or partial(hop.fetch, hosts=hosts)
     body, error = _fetch_with_retry(url, fetch)
     if error:
         raise ValueError(f"Tải design lỗi: {error}")
@@ -54,7 +57,8 @@ def from_url(url, folder=DESIGNS, table=SOURCES, fetch=hop.fetch):
     path = Path(folder) / f"{sha}.png"
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_bytes(body)
-    record(sha, url, table)
+    if remember:
+        record(sha, url, table)
     return path
 
 
