@@ -27,6 +27,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from agents.color_classifier import decision, vision
 from app.core import classifier, jobs
 from app.core.config import MIN_KEY_LENGTH, VERSION, Settings
+from app.core.joblog import JobLog, JobLogHandler
 from app.schemas.classifications import (MAX_COLORS, ClassificationRequest, ClassificationResult, DesignClassification,
                                           ErrorBody, Health)
 from tools.contrast_analysis import metrics
@@ -57,16 +58,19 @@ def processor(service):
 def get_runner():
     settings = get_settings()
     store = jobs.JobStore(settings.queue_path)
-    return jobs.JobRunner(store, processor(get_service()), settings.workers)
+    return jobs.JobRunner(store, processor(get_service()), settings.workers, JobLog(settings.logs_dir))
 
 
 @contextlib.asynccontextmanager
 async def lifespan(app):
     runner = get_runner()
+    capture = JobLogHandler(runner.journal)  # log trong lúc xử lý một lượt → logs/<id>.jsonl
+    logging.getLogger().addHandler(capture)
     runner.start()
-    log.info("Server agent sẵn sàng: %s luồng xử lý job", runner.workers)
+    log.info("Server agent sẵn sàng: %s luồng xử lý job, nhật ký theo id ở %s", runner.workers, runner.journal.folder)
     yield
     runner.stop()
+    logging.getLogger().removeHandler(capture)
 
 
 def docs_urls(settings):
@@ -133,6 +137,8 @@ def error_response(status_code, code, message, details=None, headers=None):
 
 def _domain_handler(status_code, code):
     async def handle(request: Request, error: Exception):
+        # Bị từ chối lúc gửi thì chưa có id: ghi vào log chung của server. Câu lỗi không chứa link.
+        log.warning("Từ chối %s %s: %s %s", request.method, request.url.path, code, error)
         return error_response(status_code, code, str(error))
     return handle
 
@@ -198,6 +204,8 @@ def create_classification(request: ClassificationRequest, service: Service, runn
     queued = {"design_sha256": design.stem, "style_code": request.style_code,
               "colors": classifier.color_names(request.colors), "ai_review": request.ai_review}
     job, created = runner.store.create(queued, idempotency_key)
+    runner.record(job["job_id"], "received" if created else "repeated", request=queued,
+                  idempotency_key=idempotency_key)
     if created:
         runner.wake()
     else:

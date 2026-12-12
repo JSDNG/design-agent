@@ -163,7 +163,7 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 | `OPENAI_API_KEY` | Để GPT chấm ca khó |
 | `OPENAI_MODEL` | Model GPT, bỏ trống là `gpt-6.2-sol`. Lời dặn p6 kiểm với model này: đổi model thì chấm lại bộ test trước khi tin kết quả |
 | `AGENT_WORKERS` | Số lượt phân loại xử lý cùng lúc (mặc định 2) |
-| `AGENT_DATA_DIR` | Thư mục duy nhất server ghi: `queue.sqlite` (hàng đợi), `designs/` (file design theo sha256), `runs/` (nhật ký, ảnh ghép). Mặc định `data/` của repo; image Docker đặt `/app/data`. Không tự xoá: đĩa đầy thì xoá file cũ trong `designs/` và `runs/images/` |
+| `AGENT_DATA_DIR` | Thư mục duy nhất server ghi: `queue.sqlite` (hàng đợi), `designs/` (file design theo sha256), `runs/` (nhật ký, ảnh ghép), `logs/` (nhật ký theo id lượt phân loại). Mặc định `data/` của repo; image Docker đặt `/app/data`. Không tự xoá: đĩa đầy thì xoá file cũ trong `designs/` và `runs/images/` |
 | `AGENT_PORT` | Chỉ cho Docker: cổng trên máy chủ, mở ở 127.0.0.1 (mặc định 8000) |
 | `AGENT_DOCS` | `true` thì bật trang thử `/docs` (nút **Authorize**, dán khoá) và `/openapi.json`. Mặc định tắt; máy chủ thật để tắt |
 
@@ -202,7 +202,8 @@ Reverse proxy chuyển tên miền của agent vào `127.0.0.1:<AGENT_PORT>`; v�
 
 - **Cài bản mới:** `git pull && docker compose up -d --build`. Lượt đang dở nằm trên volume, được xếp lại hàng khi container mới chạy.
 - **Quay lui:** `git checkout <commit cũ> && docker compose up -d --build`.
-- **Xem log:** `docker compose logs -f agent`. **Sao lưu hàng đợi:** volume `design-color-agent_agent-data`.
+- **Xem log chung:** `docker compose logs -f agent` (gồm các request bị từ chối lúc gửi, chưa có id). **Sao lưu hàng đợi:** volume `design-color-agent_agent-data`.
+- **Xem log một lượt phân loại** (khi lượt lỗi hay màu có `status: "error"`): `docker exec design-color-agent cat /app/data/logs/<id>.jsonl`. Mỗi dòng một sự kiện: `received`, `started`, `completed` (kết quả đầy đủ) hoặc `failed` (mã, câu lỗi), và `log` (câu lỗi đầy đủ của OpenAI, traceback lỗi nội bộ). Không có link design.
 - **Không** chạy `docker compose down -v`: lệnh này xoá volume, mất hàng đợi.
 
 ### 5.3 Máy Debian không dùng Docker

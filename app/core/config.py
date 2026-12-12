@@ -36,6 +36,10 @@ class Settings:
     def runs_dir(self):
         return self.data_dir / "runs"
 
+    @property
+    def logs_dir(self):
+        return self.data_dir / "logs"
+
     @classmethod
     def from_env(cls, env=os.environ):
         return cls(api_key=env.get("AGENT_API_KEY") or None,

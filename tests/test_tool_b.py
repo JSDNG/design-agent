@@ -83,9 +83,10 @@ class OpenAIApiTest(unittest.TestCase):
         request = httpx2.Request("POST", "https://api.openai.com/v1/responses")
         body = {"code": "unsupported_value", "message": "Unsupported value: 'none'", "param": "reasoning.effort"}
         error = openai.BadRequestError("bad", response=httpx2.Response(400, request=request), body=body)
-        with self.assertRaises(openai_api.ProviderError) as caught:
+        with self.assertRaises(openai_api.ProviderError) as caught, self.assertLogs("agent.openai", "WARNING") as logs:
             openai_api.ask(self.image, "x", {}, client=fake_client(error=error))
         self.assertEqual(str(caught.exception), "BadRequestError 400 unsupported_value")
+        self.assertIn("Unsupported value: 'none'", logs.output[0])
 
     def test_reasoning_effort_is_one_the_api_accepts(self):
         # gpt-6.2-sol qua API trả 400 với "none" (kiểm 12/12/2026): chỉ nhận low, medium, high, xhigh, max.

@@ -4,16 +4,19 @@ Trạng thái: queued → running → completed | failed. Job đang chạy dở 
 Chống trùng: cùng Idempotency-Key và cùng request trả lại job cũ; cùng khoá mà khác request là xung đột.
 """
 
+import contextlib
 import datetime
 import json
 import logging
 import sqlite3
 import threading
+import time
 import uuid
 from collections.abc import Callable
 from pathlib import Path
 
 from app.core import classifier
+from app.core.joblog import JobLog
 
 log = logging.getLogger("agent.jobs")
 # Lỗi đã biết → mã lỗi trả cho bên gửi; lỗi khác là internal_error, không lộ chi tiết nội bộ.
@@ -121,10 +124,10 @@ class JobStore:
 
 
 class JobRunner:
-    """Chạy job đang xếp hàng. `process(request) -> result`."""
+    """Chạy job đang xếp hàng. `process(request) -> result`. Có `journal` thì ghi nhật ký theo id từng job."""
 
-    def __init__(self, store: JobStore, process: Callable[[dict], dict], workers: int):
-        self.store, self.process, self.workers = store, process, workers
+    def __init__(self, store: JobStore, process: Callable[[dict], dict], workers: int, journal: JobLog | None = None):
+        self.store, self.process, self.workers, self.journal = store, process, workers, journal
         self._wake = threading.Event()
         self._stop = threading.Event()
         self._busy = 0
@@ -137,18 +140,41 @@ class JobRunner:
             return False
         with self._busy_lock:
             self._busy += 1
+        job_id = job["job_id"]
         try:
-            self.store.finish(job["job_id"], self.process(job["request"]))
-        except Exception as error:  # job lỗi không được làm chết luồng
-            code = next((c for kind, c in ERROR_CODES.items() if isinstance(error, kind)), "internal_error")
-            message = str(error) if code != "internal_error" else INTERNAL_MESSAGE
-            if code == "internal_error":
-                log.exception("Job %s lỗi nội bộ", job["job_id"])
-            self.store.fail(job["job_id"], code, message)
+            with self._bound(job_id):
+                self._record(job_id, "started")
+                start = time.monotonic()
+                try:
+                    result = self.process(job["request"])
+                except Exception as error:  # job lỗi không được làm chết luồng
+                    code = next((c for kind, c in ERROR_CODES.items() if isinstance(error, kind)), "internal_error")
+                    if code == "internal_error":
+                        log.exception("Job %s lỗi nội bộ", job_id)  # traceback vào nhật ký của job
+                    self._record(job_id, "failed", code=code, message=str(error),
+                                 duration_s=round(time.monotonic() - start, 3))
+                    self.store.fail(job_id, code, str(error) if code != "internal_error" else INTERNAL_MESSAGE)
+                else:
+                    self._record(job_id, "completed", duration_s=round(time.monotonic() - start, 3), result=result)
+                    self.store.finish(job_id, result)
         finally:
             with self._busy_lock:
                 self._busy -= 1
         return True
+
+    def record(self, job_id, event, **fields):
+        """Ghi một sự kiện vào nhật ký của job (vd. lúc API nhận request)."""
+        self._record(job_id, event, **fields)
+
+    def _record(self, job_id, event, **fields):
+        if self.journal:
+            try:
+                self.journal.write(job_id, event, **fields)
+            except OSError:  # đĩa đầy hay lỗi ghi: không được làm hỏng job
+                log.warning("Không ghi được nhật ký job %s", job_id, exc_info=True)
+
+    def _bound(self, job_id):
+        return self.journal.bind(job_id) if self.journal else contextlib.nullcontext()
 
     def run_pending(self):
         """Chạy hết hàng đợi ngay trên luồng gọi (dùng cho test và chạy tay)."""

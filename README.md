@@ -80,4 +80,4 @@ Kiểm tự động trong `tests/test_conventions.py`.
 | `deploy/debian/` | systemd, Caddy (khi không dùng Docker) |
 | `tests/` | `.venv/bin/python -m unittest discover -s tests` (dùng `uv sync` có nhóm dev) |
 
-Server chỉ ghi trong `AGENT_DATA_DIR` (mặc định `data/`, không commit): `queue.sqlite`, `designs/` (file design theo sha256), `runs/` (nhật ký, ảnh ghép). Không tự xoá: đĩa đầy thì xoá file cũ trong `designs/` và `runs/images/`.
+Server chỉ ghi trong `AGENT_DATA_DIR` (mặc định `data/`, không commit): `queue.sqlite`, `designs/` (file design theo sha256), `runs/` (nhật ký, ảnh ghép), `logs/<id>.jsonl` (nhật ký từng lượt phân loại theo id: nhận, bắt đầu, kết quả đầy đủ hay lỗi, câu lỗi OpenAI, traceback). Không tự xoá: đĩa đầy thì xoá file cũ trong `designs/`, `runs/images/` và `logs/`.

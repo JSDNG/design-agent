@@ -21,6 +21,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from agents.color_classifier import workflow  # noqa: E402
 from app.api import main  # noqa: E402
 from app.core import classifier, download, jobs  # noqa: E402
+from app.core.joblog import JobLog  # noqa: E402
 from app.core.config import Settings  # noqa: E402
 
 URL = "https://zipimgs.com/supover/designs/a.png"
@@ -76,7 +77,8 @@ class ApiTest(unittest.TestCase):
             ai_available=lambda: True, out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision,
             ai_model="gpt-thu")
         self.store = jobs.JobStore(root / "jobs.sqlite")
-        self.runner = jobs.JobRunner(self.store, lambda request: main.processor(self.service)(request), workers=1)
+        self.runner = jobs.JobRunner(self.store, lambda request: main.processor(self.service)(request), workers=1,
+                                     journal=JobLog(root / "logs"))
         main.app.dependency_overrides.update({main.get_service: lambda: self.service, main.get_runner: lambda: self.runner,
                                               main.get_settings: lambda: Settings(api_key=None, ai_model="gpt-thu")})
         self.client = TestClient(main.app)
@@ -173,6 +175,16 @@ class ApiTest(unittest.TestCase):
         response = self.submit(colors=["BLACK"])
         self.assertEqual((response.status_code, response.json()["error"]["code"]), (400, "invalid_input"))
         self.assertIsNone(self.store.claim_next())
+
+    def test_each_classification_has_a_log_by_id_without_the_link(self):
+        accepted = self.submit(design_url="https://cdn.example.com/a.png?sig=bimat", colors=["BLACK", "SAND"],
+                               ai_review=True)
+        self.runner.run_pending()
+        classification_id = accepted.json()["id"]
+        lines = self.runner.journal.read(classification_id)
+        self.assertEqual([line["event"] for line in lines if line["event"] != "log"], ["received", "started", "completed"])
+        self.assertEqual(lines[0]["request"]["design_sha256"], hashlib.sha256(png_bytes()).hexdigest())
+        self.assertNotIn("bimat", self.runner.journal.path(classification_id).read_text(encoding="utf-8"))
 
     def test_queue_keeps_the_file_hash_not_the_link(self):
         self.submit(design_url="https://cdn.example.com/a.png?sig=bimat", colors=["sand"])
