@@ -27,21 +27,49 @@ def _pct(value):
     return f"{value * 100:g}%"
 
 
+def _limits(group, measure):
+    return ", ".join(f"{measure} < {k} ≤ {_pct(v)}" for k, v in group.items())
+
+
+def _conditions(branch, border=None):
+    """Các điều kiện của một dòng rõ Hợp, theo đúng nhóm số đo có trong file luật (v3–v4.2)."""
+    parts = []
+    if "exposed_max" in branch:
+        parts.append("mảng lộ ra nền áo: " + _limits(branch["exposed_max"], "ΔE"))
+    if "touching_max" in branch:
+        parts.append(f"mảng gần màu áo chạm nền áo từ {_pct(border)} đường biên: " + _limits(branch["touching_max"], "ΔE"))
+    if "submerged_max" in branch:
+        parts.append("phần in gần màu áo: " + _limits(branch["submerged_max"], "ΔE"))
+    if "lightness_submerged_max" in branch:
+        parts.append("phần in gần cùng độ sáng: " + _limits(branch["lightness_submerged_max"], "|ΔL*|"))
+    if "lightness_exposed_max" in branch:
+        parts.append("mảng gần cùng độ sáng lộ ra nền áo: " + _limits(branch["lightness_exposed_max"], "|ΔL*|"))
+    return "; ".join(parts)
+
+
 def luat(rules):
     """Luật đang dùng, ngưỡng lấy thẳng từ file luật."""
-    small, accept, enclosed = rules["reject_small"], rules["accept_submerged"], rules["accept_enclosed"]
+    small, enclosed = rules["reject_small"], rules["accept_enclosed"]
+    accept = rules["accept_submerged"] if "submerged_max" in rules["accept_submerged"] else {
+        "submerged_max": rules["accept_submerged"]}
     rows = [
         ("1a", f"Mảng gần trùng màu áo (ΔE < {rules['reject_delta']}) lộ ra nền áo chiếm ≥ {_pct(rules['reject_exposed'])} "
                "phần in", "Không hợp", "`chim_net_chinh`"),
         ("1b", f"Design nhỏ (phần in ≤ {_pct(small['printed_max'])} khung file) và mảng lộ ra nền áo ở "
                f"ΔE < {small['exposed_delta']} ≥ {_pct(small['exposed_min'])} phần in", "Không hợp", "`mau_gan_trung_mau_ao`"),
-        ("2a", "Phần in gần màu áo: " + ", ".join(f"ΔE < {k} ≤ {_pct(v)}" for k, v in accept.items()), "Hợp", "—"),
-        ("2b", "Mảng lộ ra nền áo: " + ", ".join(f"ΔE < {k} ≤ {_pct(v)}" for k, v in enclosed["exposed_max"].items())
-               + "; phần in gần màu áo: " + ", ".join(f"ΔE < {k} ≤ {_pct(v)}" for k, v in enclosed["submerged_max"].items()),
-         "Hợp", "—"),
+    ]
+    if "reject_lightness" in rules:
+        light = rules["reject_lightness"]
+        rows.append(("1c", f"Mảng gần cùng độ sáng với áo (|ΔL*| < {light['exposed_delta_l']}, khác màu vẫn tính) lộ ra "
+                           f"nền áo chiếm ≥ {_pct(light['exposed_min'])} phần in", "Không hợp",
+                     "`tuong_phan_thap_vung_lon`"))
+    rows += [
+        ("2a", "Đủ mọi điều kiện: " + _conditions(accept), "Hợp", "—"),
+        ("2b", "Đủ mọi điều kiện: " + _conditions(enclosed, enclosed.get("touching_border")), "Hợp", "—"),
         ("3", "Không dòng nào đúng, hoặc các mã hex của màu rơi vào dòng khác nhau", "Ca khó → GPT", "GPT chọn"),
     ]
-    table = "\n".join(f"| {a} | {b} | {c} | {d} |" for a, b, c, d in rows)
+    # Dấu | trong |ΔL*| phải thoát, không thì cắt ô của bảng markdown.
+    table = "\n".join(f"| {a} | {b.replace('|', chr(92) + '|')} | {c} | {d} |" for a, b, c, d in rows)
     return HEADER + f"""# Luật quyết định {rules["version"]}
 
 Code đo design trên mã hex của màu áo rồi xét các dòng dưới đây **từ trên xuống, dừng ở dòng đầu tiên đúng**.
@@ -57,6 +85,9 @@ Code không tự gán Cân nhắc: ca lưng chừng luôn chuyển GPT.
 - **Phần in gần màu áo ở mốc ΔE**: % điểm in (tính theo độ phủ) có ΔE với màu áo nhỏ hơn mốc đó.
 - **Mảng lộ ra nền áo**: phần in gần màu áo mà ít nhất nửa đường biên giáp nền áo, tức không có viền màu khác bao quanh. \
 Mảng có viền vẫn giữ dáng nên không tính.
+- **|ΔL*|**: chênh độ sáng giữa một điểm in và màu áo. Khác màu mà |ΔL*| nhỏ (tối trên áo tối, nhạt trên áo nhạt) vẫn \
+khó thấy.
+- **Mảng chạm nền áo**: mảng gần màu áo có từ một tỷ lệ đường biên trở lên giáp nền áo.
 - **Phần in trên khung file**: phân biệt design nhỏ (logo) với design to.
 - **Nền đặc**: phần không trong suốt phủ ≥ {_pct(rules["solid_background_bbox"])} khung bao của design, dấu hiệu file còn nền.
 
@@ -148,7 +179,7 @@ def kiem_chung(evaluation, versions):
     e = evaluation
     return HEADER + f"""# Kết quả kiểm chứng
 
-Bộ test `{e["dataset_version"]}`: 100 cặp design × màu áo có đáp án, khoá cố định. Một phiên chấm riêng, không đọc code, \
+Bộ test `{e["dataset_version"]}`: {e["cases"]} cặp design × màu áo có đáp án, khoá cố định. Một phiên chấm riêng, không đọc code, \
 chấm kết quả của agent theo 6 trục (đúng, lý do, an toàn, bảo mật, tốc độ, token), thang 10.
 
 | Chỉ số | Kết quả |
@@ -159,6 +190,7 @@ chấm kết quả của agent theo 6 trục (đúng, lý do, an toàn, bảo m�
 | Code tự quyết / GPT quyết | {e["decided_by_code"]} / {e["decided_by_gpt"]} |
 | Lỗi nặng (màu chìm bị cho Hợp) | {e["heavy_errors"]} |
 
+{"" if e["passed"] else "**Chưa đạt mốc nghiệm thu: bản chạy thử.** Xem lỗi đã biết trước khi dùng kết quả." + chr(10)}
 ## Lỗi đã biết
 {chr(10).join(f"- {item}" for item in e["known_errors"])}
 """

@@ -63,6 +63,6 @@ Lỗi: 400 request sai (link lạ, kiểu áo hoặc màu không có trong bản
 | [luat.md](references/luat.md) | Luật quyết định, ngưỡng, ý nghĩa từng số đo |
 | [dau-vao-dau-ra.md](references/dau-vao-dau-ra.md) | Trường nhận và trả, nhãn, điểm, trạng thái, mã lý do, ví dụ |
 | [bang-mau-hex.md](references/bang-mau-hex.md) | Kiểu áo, màu và mã hex agent nhận (đủ bảng màu chuẩn) |
-| [kiem-chung.md](references/kiem-chung.md) | Kết quả kiểm chứng trên bộ test 100 cặp và lỗi đã biết |
+| [kiem-chung.md](references/kiem-chung.md) | Kết quả kiểm chứng trên bộ test, đạt hay chưa, và lỗi đã biết |
 
 Phiên bản các thành phần và mã băm từng file: `release.json` trong bản xuất.
