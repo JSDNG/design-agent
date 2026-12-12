@@ -241,14 +241,13 @@ InkMotion ──HTTPS──► lớp đứng trước (giữ chứng chỉ) ─�
 
 File mẫu: [`deploy/debian/nginx-design-agent.conf`](../../deploy/debian/nginx-design-agent.conf): ẩn bản nginx, giới hạn thân 45 MB, chờ agent tối đa 300 giây (POST tải design lúc nhận, `/v1/instant-classifications` có AI chạy trong request).
 
+Chạy bằng root, nginx đã có sẵn trên máy (chi tiết từng bước, sửa, gỡ: ngay trong đầu file mẫu):
+
 ```bash
-sudo apt install -y nginx
-# 1. Chép file mẫu, thay agent.example.com bằng tên miền thật; agent không chạy cổng 8000 thì sửa dòng upstream
-sudo cp /opt/design-agent/deploy/debian/nginx-design-agent.conf /etc/nginx/sites-available/design-agent
-sudo sed -i 's/agent.example.com/<tên miền thật>/g' /etc/nginx/sites-available/design-agent
-sudo ln -s /etc/nginx/sites-available/design-agent /etc/nginx/sites-enabled/design-agent
-# 2. Kiểm rồi nạp lại (không làm gián đoạn các site khác trên máy)
-sudo nginx -t && sudo systemctl reload nginx
+cp /opt/design-agent/deploy/debian/nginx-design-agent.conf /etc/nginx/sites-available/design-agent
+sed -i 's/agent.example.com/<tên miền thật>/g' /etc/nginx/sites-available/design-agent   # agent không ở cổng 8000 thì sửa dòng upstream
+ln -s /etc/nginx/sites-available/design-agent /etc/nginx/sites-enabled/design-agent
+nginx -t && systemctl reload nginx          # reload không làm gián đoạn các site khác
 curl -s https://<tên miền thật>/health      # đi qua lớp HTTPS đứng trước
 ```
 
