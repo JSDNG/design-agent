@@ -36,10 +36,10 @@ curl -s "$DESIGN_CLASSIFIER_URL/health"
 ```
 
 ```json
-{"status": "ok", "version": "0.3.0", "rule_version": "v4.2", "prompt_version": "p6", "ai_model": "gpt-6.2-sol", "metrics_version": "m2"}
+{"status": "ok", "version": "0.3.0", "rule_version": "v4.2", "prompt_version": "p6", "ai_model": "gpt-6.2-sol", "ai_provider": "openai", "metrics_version": "m2"}
 ```
 
-Ghi `rule_version` và `prompt_version` cùng kết quả: hai số này đổi nghĩa là agent đổi luật hoặc lời dặn AI, nên chấm lại. `ai_model` là model GPT agent dùng cho ca khó; mỗi màu AI đã xem cũng ghi model trong `ai_review.model`.
+Ghi `rule_version` và `prompt_version` cùng kết quả: hai số này đổi nghĩa là agent đổi luật hoặc lời dặn AI, nên chấm lại. `ai_model` là model GPT agent dùng cho ca khó, `ai_provider` là đường gọi (`openai` hoặc `codex`); mỗi màu AI đã xem cũng ghi model trong `ai_review.model`.
 
 ## 2. Kiểu áo và màu kiểm được
 

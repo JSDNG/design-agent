@@ -15,7 +15,7 @@ from agents.color_classifier.workflow import OUT_DIR, RUNS, add_vision, previews
 from agents.color_classifier.workflow import measure as run
 from app.core import colors, download
 from app.core.classifier import DESIGNS_DIR
-from providers import openai_api
+from providers import ai, openai_api
 
 
 def _download(url):
@@ -62,7 +62,7 @@ def main():
     parser.add_argument("--print-method", choices=("DTG", "DTF"))
     parser.add_argument("--tone", choices=("light", "dark", "all"))
     parser.add_argument("--mockup", type=Path, help="ảnh mockup của đúng một màu; gửi GPT thay cho ảnh phẳng")
-    parser.add_argument("--ai-review", action="store_true", help="ca khó: gửi ảnh ghép cho AI xem (OpenAI API, cần OPENAI_API_KEY)")
+    parser.add_argument("--ai-review", action="store_true", help="ca khó: gửi ảnh ghép cho AI xem theo AGENT_AI_PROVIDER (openai: cần OPENAI_API_KEY; codex: Codex CLI đã đăng nhập)")
     parser.add_argument("--verdict", choices=("hop", "can_nhac", "khong_hop"), help="đánh giá của người thử")
     parser.add_argument("--note", help="lý do ngắn của người thử")
     args = parser.parse_args()
@@ -77,8 +77,12 @@ def main():
         parser.error(f"Không thấy mockup: {args.mockup}")
     if args.mockup and len(args.color) > 1:
         parser.error("--mockup chỉ dùng khi nhập một màu")
-    if args.ai_review and not openai_api.available():
-        parser.error(f"Chưa đặt {openai_api.KEY_ENV}")
+    try:
+        provider = ai.get(ai.provider_name())
+    except ValueError as error:
+        parser.error(str(error))
+    if args.ai_review and not provider.available():
+        parser.error(provider.UNAVAILABLE)
     try:
         table = colors.load()
         references = colors.references(table, args.style_code)
@@ -94,7 +98,7 @@ def main():
     if args.ai_review:
         sent = {name: args.mockup for name in images} if args.mockup else images
         model = openai_api.model_name()
-        add_vision(result, sent, partial(openai_api.ask, model=model), model=model)
+        add_vision(result, sent, partial(provider.ask, model=model), model=model)
     record_run(result)
     out = OUT_DIR / f"{result['design_id']}-{args.style_code.replace(' ', '_')}.json"
     text = json.dumps(result, ensure_ascii=False, indent=2) + "\n"

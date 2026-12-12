@@ -1,7 +1,7 @@
 """Tool B: gửi ca khó cho GPT xem ảnh, kiểm câu trả lời trước khi nhận. Chỉ tính toán, không ghi gì."""
 
 from agents.color_classifier import contract
-from providers.openai_api import ProviderError
+from providers.errors import ProviderError
 
 LABELS = contract.LABELS
 REASON_CODES = contract.REASON_CODES

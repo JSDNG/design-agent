@@ -12,7 +12,7 @@
 |---|---|---|
 | 1. Thêm bảng `design_classifications` và cột/bảng hex màu áo vào InkMotion, theo ADR-0003 | `design_classifications` ở InkMotion. Bảng hex nằm ở agent (bảng chuẩn Gildan), InkMotion chưa cần bảng hex riêng | Một phần: hex ở agent |
 | 2. Agent chạy nền trên **máy không màn hình hoặc VPS**, nhận job qua API | Như vậy: server riêng ([mục 4](#4-server-agent)). Tạm thời là máy người triển khai, sau đó là máy Debian | Không |
-| 2. Chạy bằng **Codex** | **Không dùng Codex**: GPT gọi thẳng OpenAI API ([lý do](#10-vì-sao-không-dùng-codex)) | **Có**, cần Tan duyệt |
+| 2. Chạy bằng **Codex** | Mặc định GPT gọi thẳng OpenAI API; Codex chọn được bằng `AGENT_AI_PROVIDER=codex` ([so sánh](#10-codex-hay-openai-api)) | **Có**, cần Tan duyệt |
 | 2. Nhận job khi design sang `ready`, khi seller mở form listing, và chạy lại cả kho theo lịch | InkMotion gửi lượt phân loại khi có file mới và design dùng được, cộng chạy lại theo lịch; form listing để giai đoạn sau | Một phần |
 | 3. UI: chip xanh/vàng/đỏ; trên form listing màu Không hợp **tắt sẵn**; nút "Dùng gợi ý" | Để sau khi đạt nghiệm thu. Đề xuất **không tắt sẵn**, vì mâu thuẫn với quyền cấp 1 (P10-T04 ghi cần Tan chốt) | **Có**, cần Tan chốt |
 | Nghiệm thu: có gợi ý trong thời gian chốt ở Bước 5 | Thời gian mục tiêu chưa chốt. Đo khi chạy thử | Chờ chốt |
@@ -81,7 +81,7 @@ Mọi đường dẫn `/v1/*` cần header `Authorization: Bearer <AGENT_API_KEY
 | `POST /v1/design-classifications` | Nhận một lượt phân loại, xử lý nền. Trả **202** kèm bản ghi trạng thái có `id`. Có header `Idempotency-Key` mà đã gặp với cùng request thì trả **200** và lượt phân loại cũ; cùng khoá mà khác request thì **409** |
 | `GET /v1/design-classifications/{classification_id}` | Trạng thái `queued` / `running` / `completed` / `failed`, kèm `result` hoặc `error`. Không có thì **404** |
 | `GET /v1/styles` | Mã kiểu áo → tên màu agent kiểm được (theo bảng chuẩn) |
-| `GET /health` | `version` của server, `rule_version`, `prompt_version`, `ai_model`, `metrics_version` đang chạy |
+| `GET /health` | `version` của server, `rule_version`, `prompt_version`, `ai_model`, `ai_provider`, `metrics_version` đang chạy |
 | `POST /v1/instant-classifications` | **Chỉ để người thử:** tải file PNG lên (multipart), đợi kết quả ngay trong response. Hệ thống gọi dùng `/v1/design-classifications` |
 
 Request của `POST /v1/design-classifications`:
@@ -135,14 +135,14 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 | 404 | `not_found` | Không có lượt phân loại này hoặc sai đường dẫn |
 | 409 | `idempotency_conflict` | `Idempotency-Key` đã dùng cho request khác |
 | 422 | `invalid_input` | Thiếu trường, sai kiểu; `details[].target` là trường sai, không nhắc lại giá trị gửi lên |
-| 503 | `ai_unavailable` | `ai_review: true` mà máy agent chưa đặt `OPENAI_API_KEY` |
+| 503 | `ai_unavailable` | `ai_review: true` mà máy agent chưa sẵn sàng: chưa đặt `OPENAI_API_KEY` (openai) hoặc không có lệnh `codex` (codex) |
 | 500 | `internal_error` | Lỗi nội bộ, không lộ chi tiết |
 
 **Kiểm ngay lúc nhận, chưa xếp hàng:**
 - link `https` bất kỳ, trừ địa chỉ mạng nội bộ (localhost, 10.x, 192.168.x, 169.254.169.254…), kể cả khi bị chuyển hướng vào đó: chặn để không ai dùng agent đọc dịch vụ nội bộ của máy chủ (SSRF);
 - **agent tải design ngay** và kiểm là PNG đủ; không tải được thì **502**, không xếp hàng. Hàng đợi chỉ giữ sha256 của file, không giữ link;
 - kiểu áo và màu phải có trong bảng chuẩn (`GET /v1/styles`); tên màu không phân biệt hoa thường;
-- `ai_review` cần server có `OPENAI_API_KEY`, không có thì **503**;
+- `ai_review` cần server có `OPENAI_API_KEY` (hoặc Codex khi `AGENT_AI_PROVIDER=codex`), không có thì **503**;
 - 1–20 màu.
 
 ### 4.3 Hàng đợi, chống trùng, nhận kết quả
@@ -161,8 +161,9 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 |---|---|
 | `AGENT_URL` | Địa chỉ bên ngoài gọi vào agent. Máy thử `http://127.0.0.1:8000`; deploy đổi thành `https://<tên miền agent>` (không phải https thì agent không chạy). InkMotion đặt cùng giá trị cho `DESIGN_CLASSIFIER_URL` |
 | `AGENT_API_KEY` | Khoá InkMotion gửi. Ít nhất 32 ký tự. Không đặt thì server chỉ chạy được `--no-auth` trên 127.0.0.1 |
-| `OPENAI_API_KEY` | Để GPT chấm ca khó |
-| `OPENAI_MODEL` | Model GPT, bỏ trống là `gpt-6.2-sol`. Lời dặn p6 kiểm với model này: đổi model thì chấm lại bộ test trước khi tin kết quả |
+| `AGENT_AI_PROVIDER` | GPT xem ca khó gọi qua đâu: `openai` (mặc định, OpenAI API) hoặc `codex` (Codex CLI đăng nhập tài khoản ChatGPT trên máy, mục 5.5). Giá trị khác thì agent không chạy |
+| `OPENAI_API_KEY` | Để GPT chấm ca khó khi `AGENT_AI_PROVIDER=openai` |
+| `OPENAI_MODEL` | Model GPT (cả openai và codex), bỏ trống là `gpt-6.2-sol`. Lời dặn p6 kiểm với model này: đổi model thì chấm lại bộ test trước khi tin kết quả |
 | `AGENT_WORKERS` | Số lượt phân loại xử lý cùng lúc (mặc định 2) |
 | `AGENT_DATA_DIR` | Thư mục duy nhất server ghi: `queue.sqlite` (hàng đợi), `designs/` (file design theo sha256), `runs/` (nhật ký, ảnh ghép), `logs/` (nhật ký theo id lượt phân loại). Mặc định `data/` của repo; image Docker đặt `/app/data`. Không tự xoá: đĩa đầy thì xoá file cũ trong `designs/` và `runs/images/` |
 | `AGENT_PORT` | Chỉ cho Docker: cổng trên máy chủ, mở ở 127.0.0.1 (mặc định 8000) |
@@ -189,7 +190,7 @@ Máy chủ chạy nhiều dự án thì đóng gói agent thành container riên
 - [`Dockerfile`](../../Dockerfile): hai tầng. Tầng dựng cài thư viện bằng `uv sync --locked` theo `uv.lock`; tầng chạy là `python:3.13-slim`, chỉ có `.venv` và mã chạy (không có test, docs, uv). Chạy bằng người dùng không phải root (uid 999), có kiểm `/health`.
 - [`docker-compose.yml`](../../docker-compose.yml): cổng chỉ mở ở `127.0.0.1:${AGENT_PORT:-8000}`; volume `agent-data` gắn vào `/app/data` (hàng đợi, file design, nhật ký); phần còn lại chỉ đọc; bỏ hết quyền hệ thống; giới hạn 2 GB RAM, 2 CPU; log xoay vòng 3 × 10 MB; tự chạy lại trừ khi bị dừng tay.
 
-Cần: Docker Engine có Compose v2, nginx trên máy chủ (mục 5.4).
+Cần: Docker Engine có Compose v2, nginx trên máy chủ (mục 5.4). Image không có Codex: chạy Docker thì để `AGENT_AI_PROVIDER=openai`.
 
 ```bash
 git clone -b feat/agent-server <repo> /opt/design-agent && cd /opt/design-agent
@@ -328,7 +329,28 @@ curl -s https://<tên miền thật>/health      # đi qua lớp HTTPS đứng t
 | 9 | Thời gian mục tiêu mỗi design (Bước 5 của yêu cầu gốc) | Đo ở bước 8 rồi chốt |
 | 10 | Hỏi lại hay gọi lại | **Đã chốt 12/12/2026: chỉ hỏi lại.** Agent không gọi ngược vào InkMotion |
 
-## 10. Vì sao không dùng Codex
+### 5.5 Dùng Codex thay OpenAI API (tuỳ chọn, chỉ khi chạy systemd)
+
+Đặt `AGENT_AI_PROVIDER=codex` thì ca khó gửi qua `codex exec` bằng tài khoản ChatGPT đã đăng nhập trên máy, không cần `OPENAI_API_KEY`. Lời dặn p6 và model như cũ. Cân nhắc trước ở mục 10.
+
+```bash
+sudo apt install -y nodejs npm bubblewrap                     # Codex chạy sandbox chỉ đọc bằng bubblewrap
+sudo npm install -g @openai/codex
+sudo -u design-agent -H codex login --device-auth             # mở link trên máy khác, nhập mã; lưu ở /var/lib/design-agent/.codex
+sudo -u design-agent -H codex exec --skip-git-repo-check --sandbox read-only "ok"   # phải trả lời được
+# /etc/design-agent/agent.env: AGENT_AI_PROVIDER=codex
+sudo systemctl restart design-color-agent
+curl -s http://127.0.0.1:8000/health                          # ai_provider phải là codex
+```
+
+- File systemd cho ghi `/var/lib/design-agent/.codex` để Codex tự làm mới đăng nhập. Đăng nhập hỏng (hết hạn, đổi mật khẩu) thì ca khó trả `status: "error"`, không gán nhãn, tới khi chạy lại `codex login --device-auth`.
+- Không có lệnh `codex` trong PATH thì request `ai_review: true` nhận **503**, và log lúc khởi động báo trước.
+- Lệnh thử báo lỗi user namespace thì kernel chưa cho tạo namespace; bật lại rồi thử lại.
+
+## 10. Codex hay OpenAI API
+
+Mặc định dùng OpenAI API. Codex vẫn chọn được (mục 5.5) nhưng có các hạn chế:
+
 
 - Codex với đăng nhập ChatGPT là tài khoản cá nhân, có giới hạn lượt: ngày 11–12/12/2026 gói đã hết lượt sau khoảng 400 ảnh và chặn mấy tiếng.
 - Codex là agent lập trình: một câu trả lời "ok" tốn 16.860 token vì lời dặn hệ thống của nó. Gọi thẳng API không có phần này.
@@ -339,6 +361,7 @@ curl -s https://<tên miền thật>/health      # đi qua lớp HTTPS đứng t
 - **Agent chưa đạt nghiệm thu.** Còn lỗi nặng nhóm "gần cùng độ sáng". Ghi gợi ý trước, chưa hiện cho seller.
 - **Một server, một máy:** máy sập thì không có gợi ý mới. Task phía InkMotion thử lại và không ảnh hưởng form. Máy cá nhân chỉ dùng tạm.
 - **Đổi sang OpenAI API** có thể làm nhãn GPT khác Codex dù cùng model (bước 2).
+- **Chạy bằng Codex** thì phụ thuộc một tài khoản ChatGPT cá nhân: hết lượt hay đăng nhập hỏng là mọi ca khó lỗi tới khi có người xử lý.
 - **Nền đặc:** code đo được nhưng luật v4.2 không dùng. Khoảng 2% design (14/708) có nền đặc; ca nền đặc không có điểm nào gần màu áo thì code có thể cho Hợp mà không gửi GPT. Đã ghi nhận, chưa sửa (người quyết 12/12/2026).
 - **Bảng hex sai** thì mọi số đo sai theo. Bảng phải được duyệt và có phiên bản.
 

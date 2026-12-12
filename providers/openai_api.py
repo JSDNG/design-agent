@@ -11,8 +11,11 @@ from pathlib import Path
 
 import openai
 
+from providers.errors import ProviderError
+
 log = logging.getLogger("agent.openai")
 KEY_ENV = "OPENAI_API_KEY"
+UNAVAILABLE = f"Máy chạy agent chưa đặt {KEY_ENV} nên chưa gửi AI xem được"
 MODEL_ENV = "OPENAI_MODEL"
 # Model mà Codex dùng mặc định khi chấm V2.1 (kiểm bằng `codex exec` ngày 12/12/2026).
 # Lời dặn p6 được kiểm với model này; đổi OPENAI_MODEL thì phải chấm lại bộ test trước khi tin kết quả.
@@ -24,10 +27,6 @@ TIMEOUT = 120
 MAX_RETRIES = 2  # SDK tự thử lại lỗi mạng, 429, 5xx
 # Gắn vào tên file kết quả và run_id: kết quả qua API nằm riêng, không lẫn với kết quả qua Codex trước 12/12/2026.
 RESULT_TAG = "api"
-
-
-class ProviderError(Exception):
-    """Lỗi kỹ thuật khi gọi GPT; không phải nhận xét về design."""
 
 
 def available(env=os.environ):

@@ -11,7 +11,7 @@ from PIL import Image, UnidentifiedImageError
 
 from agents.color_classifier import workflow
 from app.core import colors, download
-from providers import openai_api
+from providers import ai
 
 # File design hiện lớn nhất khoảng 11 MB; giới hạn để một request không làm đầy ổ đĩa.
 MAX_UPLOAD_BYTES = 40 * 1024 * 1024
@@ -32,7 +32,7 @@ class DownloadError(RuntimeError):
 
 
 class AiUnavailable(RuntimeError):
-    """Request muốn AI xem ca khó nhưng máy chưa đặt OPENAI_API_KEY: trả 503."""
+    """Request muốn AI xem ca khó nhưng máy chưa sẵn sàng (chưa đặt OPENAI_API_KEY, chưa cài codex): trả 503."""
 
 
 @dataclass(frozen=True)
@@ -48,6 +48,7 @@ class ClassificationService:
     designs_dir: Path = DESIGNS_DIR
     measure: Callable = field(default=workflow.measure)
     ai_model: str | None = None  # chỉ để ghi vào kết quả; model thật gửi đi nằm trong `ask`
+    ai_unavailable: str = ai.get(ai.DEFAULT).UNAVAILABLE  # câu báo 503 khi ai_available() sai
 
     def styles(self):
         """{loại áo: [màu]} kiểm tra được."""
@@ -58,7 +59,7 @@ class ClassificationService:
 
     def validate_ai_review(self, ai_review):
         if ai_review and not self.ai_available():
-            raise AiUnavailable("Máy chạy agent chưa đặt OPENAI_API_KEY nên chưa gửi AI xem được")
+            raise AiUnavailable(self.ai_unavailable)
 
     def validate_scope(self, style, colors):
         """Kiểu áo và màu phải có trong bảng màu chuẩn; kiểm lúc nhận request, trước khi tải design."""
@@ -117,12 +118,13 @@ class ClassificationService:
 
 
 def default_service(settings):
-    """Dịch vụ dùng dữ liệu thật: bảng màu chuẩn (configs/colors), AI là GPT qua OpenAI API.
+    """Dịch vụ dùng dữ liệu thật: bảng màu chuẩn (configs/colors), AI theo AGENT_AI_PROVIDER (OpenAI API hoặc Codex).
 
     File design và nhật ký ghi trong AGENT_DATA_DIR. Không ghi link xuống đĩa: link R2 có chữ ký và có hạn.
     """
     table = colors.load()
+    provider = ai.get(settings.ai_provider)
     return ClassificationService(
-        scope=colors.scope(table), references=partial(colors.references, table), ask=partial(openai_api.ask, model=settings.ai_model), ai_model=settings.ai_model,
-        download=partial(download.save, folder=settings.designs_dir), ai_available=openai_api.available,
+        scope=colors.scope(table), references=partial(colors.references, table), ask=partial(provider.ask, model=settings.ai_model), ai_model=settings.ai_model,
+        download=partial(download.save, folder=settings.designs_dir), ai_available=provider.available, ai_unavailable=provider.UNAVAILABLE,
         out_dir=settings.runs_dir, designs_dir=settings.designs_dir)

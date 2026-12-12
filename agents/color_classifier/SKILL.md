@@ -36,7 +36,7 @@ Kèm mã lý do và câu lý do tiếng Việt (ca Hợp để trống), nguồn
 - Chấm đúng như ảnh đang thấy, không suy đoán chuyện in nhỏ hay in mờ. Nhãn phải khớp với câu lý do.
 
 ## Cách chạy
-Cần Python 3.12+ và uv; gọi GPT thì cần biến môi trường `OPENAI_API_KEY` (OpenAI Responses API, model `gpt-6.2-sol`).
+Cần Python 3.12+ và uv; gọi GPT thì cần biến môi trường `OPENAI_API_KEY` (OpenAI Responses API, model `gpt-6.2-sol`), hoặc đặt `AGENT_AI_PROVIDER=codex` để gọi qua Codex CLI đã đăng nhập.
 ```bash
 git clone -b feat/agent-server <repo> design-agent && cd design-agent
 uv sync --frozen --no-dev
@@ -53,7 +53,7 @@ Server cấu hình bằng biến môi trường (`.env.example`); chạy trên D
 | `GET /v1/design-classifications/{classification_id}` | `queued` / `running` / `completed` / `failed`, kèm kết quả hoặc lỗi |
 | `POST /v1/instant-classifications` | Chỉ để thử tay: tải PNG lên, đợi kết quả ngay trong response |
 
-Lỗi cùng một dạng `{"error": {"code", "message", "details"?}}`: 400 `invalid_input` (link không nhận được, kiểu áo hoặc màu không có trong bảng chuẩn, file không phải PNG), 401 `unauthorized`, 404 `not_found`, 409 `idempotency_conflict`, 422 `invalid_input` (thiếu trường), 503 `ai_unavailable` (muốn AI xem mà máy chưa đặt `OPENAI_API_KEY`), 500 `internal_error`. Lượt phân loại hỏng khi tải design: `status: failed`, `error.code: download_failed`. Trong API `decision_source` của ca AI quyết là `ai_review` (hợp đồng nội bộ ghi `gpt_vision`). Chi tiết: `docs/integration/nhung-agent-vao-inkmotion.md` trong repo nguồn.
+Lỗi cùng một dạng `{"error": {"code", "message", "details"?}}`: 400 `invalid_input` (link không nhận được, kiểu áo hoặc màu không có trong bảng chuẩn, file không phải PNG), 401 `unauthorized`, 404 `not_found`, 409 `idempotency_conflict`, 422 `invalid_input` (thiếu trường), 503 `ai_unavailable` (muốn AI xem mà máy chưa sẵn sàng: chưa đặt `OPENAI_API_KEY`, hoặc không có lệnh `codex` khi `AGENT_AI_PROVIDER=codex`), 500 `internal_error`. Lượt phân loại hỏng khi tải design: `status: failed`, `error.code: download_failed`. Trong API `decision_source` của ca AI quyết là `ai_review` (hợp đồng nội bộ ghi `gpt_vision`). Chi tiết: `docs/integration/nhung-agent-vao-inkmotion.md` trong repo nguồn.
 
 ## Phạm vi và an toàn
 - Chỉ ghi file kết quả, nhật ký và hàng đợi trên máy (`AGENT_DATA_DIR`, mặc định `data/`). Không ghi database của hệ thống gọi; không sửa design, listing, file in hay dữ liệu tài chính.

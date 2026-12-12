@@ -128,6 +128,7 @@ class Health(BaseModel):
     rule_version: str
     prompt_version: str
     ai_model: str = Field(description="Model GPT dùng khi ai_review (OPENAI_MODEL)")
+    ai_provider: Literal["openai", "codex"] = Field(description="Đường gọi AI xem ca khó (AGENT_AI_PROVIDER)")
     metrics_version: str
 
 

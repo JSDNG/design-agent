@@ -9,7 +9,7 @@ Code đo màu và áp luật cho ca rõ; ca khó gửi GPT xem ảnh. Chạy th�
 | | |
 |---|---|
 | Luật | v4.2 (`configs/rules-v4.2.json`) |
-| Lời dặn GPT | p6, model `gpt-6.2-sol` qua OpenAI Responses API |
+| Lời dặn GPT | p6, model `gpt-6.2-sol` qua OpenAI Responses API, hoặc qua Codex khi `AGENT_AI_PROVIDER=codex` |
 | Bảng màu | Gildan (FlashPOD), 9 kiểu áo, 276 màu (`configs/colors/`), chưa được Tan duyệt |
 
 ## Chạy
@@ -72,7 +72,7 @@ Kiểm tự động trong `tests/test_conventions.py`.
 |---|---|
 | `agents/color_classifier/` | Lõi agent: hợp đồng kết quả, áp luật, GPT (lời dặn, kiểm câu trả lời), ảnh ghép; `SKILL.md` và `references/` |
 | `tools/{image,contrast,color}_analysis/` | Đọc ảnh, đo ΔE / độ sáng / mảng lộ ra nền áo, hex màu áo |
-| `providers/openai_api.py` | Gọi OpenAI Responses API |
+| `providers/` | Gọi AI xem ca khó: `openai_api.py` (OpenAI Responses API, mặc định), `codex.py` (Codex CLI), chọn bằng `AGENT_AI_PROVIDER` (`ai.py`) |
 | `app/` | Server: API, hàng đợi (SQLite), khoá API, bảng màu, tải design |
 | `configs/` | Luật đang chạy và bảng màu chuẩn |
 | `tools/measure_design.py` | Lệnh nhập tay |

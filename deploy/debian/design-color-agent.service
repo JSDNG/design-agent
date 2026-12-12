@@ -14,12 +14,13 @@ EnvironmentFile=/etc/design-agent/agent.env
 ExecStart=/opt/design-agent/.venv/bin/python -m app.api.main --host 127.0.0.1 --port 8000
 Restart=on-failure
 RestartSec=5
-# Khoá quyền: chỉ ghi được thư mục data/ của agent.
+# Khoá quyền: chỉ ghi được thư mục data/ của agent, và ~/.codex của user design-agent khi AGENT_AI_PROVIDER=codex
+# (Codex tự làm mới đăng nhập, ghi lại auth.json). Dấu - : thư mục chưa có (không dùng Codex) thì bỏ qua.
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
-ReadWritePaths=/opt/design-agent/data
+ReadWritePaths=/opt/design-agent/data -/var/lib/design-agent/.codex
 
 [Install]
 WantedBy=multi-user.target

@@ -38,7 +38,10 @@ log = logging.getLogger("agent.server")
 
 @lru_cache
 def get_settings():
-    return Settings.from_env()
+    try:
+        return Settings.from_env()
+    except ValueError as error:  # vd. AGENT_AI_PROVIDER lạ: dừng ngay với một câu báo, không tự đổi giá trị
+        raise SystemExit(f"Cấu hình sai: {error}") from error
 
 
 @lru_cache
@@ -181,14 +184,14 @@ def _errors(*codes):
     described = {400: "Request sai: link không phải https hoặc trỏ vào mạng nội bộ, kiểu áo hay màu không có, file không phải PNG",
                  401: "Sai hoặc thiếu khoá API", 404: "Không có lượt phân loại này",
                  409: "Idempotency-Key đã dùng cho request khác", 422: "Request sai định dạng (thiếu trường, sai kiểu)",
-                 502: "Không tải được design từ link (máy chủ lỗi, hết giờ, file cụt hoặc không phải PNG)", 503: "Muốn AI xem mà máy agent chưa đặt OPENAI_API_KEY"}
+                 502: "Không tải được design từ link (máy chủ lỗi, hết giờ, file cụt hoặc không phải PNG)", 503: "Muốn AI xem mà máy agent chưa sẵn sàng (AGENT_AI_PROVIDER=openai: chưa đặt OPENAI_API_KEY; codex: chưa cài Codex CLI)"}
     return {code: {"model": ErrorBody, "description": described[code]} for code in codes}
 
 
 @app.get("/health", response_model=Health)
 def health(settings: SettingsDep):
     return Health(status="ok", version=VERSION, rule_version=decision.load_rules()["version"], prompt_version=vision.PROMPT_VERSION,
-                  ai_model=settings.ai_model, metrics_version=metrics.METRICS_VERSION)
+                  ai_model=settings.ai_model, ai_provider=settings.ai_provider, metrics_version=metrics.METRICS_VERSION)
 
 
 @app.get("/v1/styles", response_model=dict[str, list[str]], dependencies=Authorized, responses=_errors(401))
@@ -289,7 +292,11 @@ def parse_args(argv=None):
 def main():
     args = parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
-    check_startup(get_settings(), args.host, args.no_auth)
+    settings = get_settings()
+    check_startup(settings, args.host, args.no_auth)
+    if not get_service().ai_available():
+        log.warning("AI xem ca khó (%s) chưa sẵn sàng: %s. Request ai_review=true sẽ nhận 503.",
+                    settings.ai_provider, get_service().ai_unavailable)
     uvicorn.run(app, host=args.host, port=args.port, server_header=False)
 
 
