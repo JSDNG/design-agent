@@ -105,7 +105,8 @@ RULES = {"version": "v4.1", "reject_exposed": 0.5, "reject_delta": 12,
          "accept_submerged": {"10": 0.05, "20": 0.2, "30": 0.4},
          "accept_enclosed": {"exposed_max": {"20": 0.01, "30": 0.05}, "submerged_max": {"10": 0.15, "20": 0.4}},
          "solid_background_bbox": 0.95}
-EVALUATION = {"dataset_version": "trace-v0.2", "average": 9.2, "pass_threshold": 9, "matched": "81/100",
+EVALUATION = {"dataset_version": "trace-v0.2", "cases": 100, "passed": True, "average": 9.2, "pass_threshold": 9,
+              "matched": "81/100",
               "decided_by_code": 56, "decided_by_gpt": 44, "heavy_errors": 1, "known_errors": ["Ca 021"]}
 VERSIONS = {"rule_version": "v4.1", "prompt_version": "p4"}
 
@@ -134,6 +135,25 @@ class ReferenceDocsTest(unittest.TestCase):
         self.assertIn("ΔE < 10 ≤ 15%", docs()["luat.md"])
         changed = {**RULES, "reject_exposed": 0.6}
         self.assertIn("≥ 60% phần in", docs(changed)["luat.md"])
+
+    def test_v4_2_rules_describe_the_lightness_and_touching_lines(self):
+        import json
+        rules = json.loads((ROOT / "configs/rules-v4.2.json").read_text(encoding="utf-8"))
+        text = docs(rules)["luat.md"]
+        self.assertIn("# Luật quyết định v4.2", text)
+        self.assertIn("| 1c |", text)
+        self.assertIn("\\|ΔL*\\| < 15", text)
+        rows = [line for line in text.splitlines() if line.startswith("| 1c |")]
+        self.assertEqual(rows[0].replace("\\|", "").count("|"), 5)  # đúng 4 ô
+        self.assertIn("chạm nền áo từ 15% đường biên", text)
+        self.assertIn("ΔE < 10 ≤ 5%, ΔE < 20 ≤ 20%, ΔE < 30 ≤ 25%", text)
+
+    def test_verification_doc_says_whether_the_release_passed(self):
+        failed = {**EVALUATION, "cases": 107, "passed": False, "average": 8.4}
+        text = agent_references.kiem_chung(failed, VERSIONS)
+        self.assertIn("107 cặp", text)
+        self.assertIn("Chưa đạt mốc nghiệm thu", text)
+        self.assertNotIn("Chưa đạt", agent_references.kiem_chung(EVALUATION, VERSIONS))
 
     def test_hex_table_copies_every_style_and_colour_of_the_standard(self):
         text = docs()["bang-mau-hex.md"]

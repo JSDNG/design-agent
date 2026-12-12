@@ -1,10 +1,11 @@
 """Đóng gói bản phát hành agent: file phiên bản (release manifest), kiểm khớp, kiểm hồi quy, xuất zip.
 
 Chạy từ gốc repo:
-    python -m tools.release --write        # cập nhật phần tự sinh của releases/agent-v0.1.json (giữ phần ghi tay)
+    python -m tools.release --write        # cập nhật phần tự sinh của releases/agent-v0.2.json (giữ phần ghi tay)
     python -m tools.release --verify       # repo còn khớp bản phát hành không (mã băm từng file, phiên bản luật / lời dặn)
     python -m tools.release --regression   # chạy lại code trên bộ trace, so với lượt code của vòng chấm (cần data/ trên máy)
     python -m tools.release --export       # kiểm khớp, mọi hãng bảng màu chuẩn đã da_training, rồi xuất zip
+Bản cũ: thêm --manifest releases/agent-v0.1.json (vd. --verify; repo hiện tại không còn khớp v0.1).
 """
 
 import argparse
@@ -19,7 +20,7 @@ from pathlib import Path
 from training.datasets import standard_colors
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "releases/agent-v0.1.json"
+MANIFEST = ROOT / "releases/agent-v0.2.json"  # bản đang làm
 DIST = ROOT / "dist"
 REFERENCES_DIR = ROOT / "agents/color_classifier/references"
 # Tài liệu của agent, sinh từ đúng dữ liệu code đang dùng (tools/agent_references.py).
@@ -195,16 +196,18 @@ def main():
     action = parser.add_mutually_exclusive_group(required=True)
     for flag in ("--write", "--verify", "--regression", "--export"):
         action.add_argument(flag, action="store_true")
+    parser.add_argument("--manifest", type=Path, default=MANIFEST, help="file phiên bản (mặc định bản đang làm)")
     args = parser.parse_args()
-    manifest = load()
+    manifest_path = args.manifest if args.manifest.is_absolute() else ROOT / args.manifest
+    manifest = load(manifest_path)
 
     if args.write:
         versions = current_versions()
         write_references(REFERENCES_DIR, reference_docs(manifest, versions))
         manifest = refresh(manifest, ROOT, FILES, versions, git_commit(),
                            datetime.datetime.now(datetime.timezone.utc))
-        MANIFEST.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print(f"Đã ghi {MANIFEST.relative_to(ROOT)}: {len(manifest['files'])} file, {manifest['versions']['rule_version']}"
+        manifest_path.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        print(f"Đã ghi {manifest_path.relative_to(ROOT)}: {len(manifest['files'])} file, {manifest['versions']['rule_version']}"
               f" / {manifest['versions']['prompt_version']}")
         return
     if args.regression:
