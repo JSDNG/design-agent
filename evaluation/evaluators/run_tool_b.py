@@ -22,13 +22,18 @@ from providers import openai_api
 from training.backtracking import rating_pairs
 
 OUT = TRACE / "tool_b"
+# Bản lời dặn kèm nhà cung cấp: kết quả p6 qua Codex (V2.1) ở results-p6.jsonl, qua API ở results-p6-api.jsonl.
+RESULT_TAG = f"{vision.PROMPT_VERSION}-{openai_api.RESULT_TAG}"
 
 
-def report_path(version):
-    """Bộ trước v0.4 dùng chung báo cáo cũ (bằng chứng của agent v0.1); từ v0.4 mỗi bộ một file để không ghi đè."""
+def report_path(version, tag=openai_api.RESULT_TAG):
+    """Bộ trước v0.4 dùng chung báo cáo cũ (bằng chứng của agent v0.1); từ v0.4 mỗi bộ một file để không ghi đè.
+
+    Kết quả qua API thêm hậu tố tag, giữ nguyên báo cáo qua Codex.
+    """
     if version in ("trace-v0.2", "trace-v0.3"):
         return ROOT / "docs/reports/p06-tool-b-trace.md"
-    return ROOT / f"docs/reports/p06-tool-b-{version}.md"
+    return ROOT / f"docs/reports/p06-tool-b-{version}{'-' + tag if tag else ''}.md"
 
 
 REPORT = report_path(CURRENT)
@@ -70,7 +75,7 @@ def main():
     args = parser.parse_args()
 
     results = read_jsonl(TOOL_A / "results.jsonl")
-    out = results_path(vision.PROMPT_VERSION)
+    out = results_path(RESULT_TAG)
     done = {r["sample_id"]: r for r in read_jsonl(out) if r["status"] == "completed"} if out.exists() else {}
     todo = pending(results, done)[:args.limit]
     if not args.send:
@@ -84,7 +89,7 @@ def main():
     model = args.model or openai_api.MODEL
     ask = partial(openai_api.ask, model=model)
     OUT.mkdir(parents=True, exist_ok=True)
-    run_id = trace_log.new_run_id("tool_b", run_label(todo[0]["rule_version"] if todo else "none", vision.PROMPT_VERSION))
+    run_id = trace_log.new_run_id("tool_b", run_label(todo[0]["rule_version"] if todo else "none", RESULT_TAG))
     for number, result in enumerate(todo, start=1):
         case_id = result["sample_id"]
         image = TOOL_A / "images" / f"{case_id}.png"

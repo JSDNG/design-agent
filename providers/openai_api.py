@@ -17,6 +17,8 @@ REASONING = "none"
 IMAGE_DETAIL = "auto"  # mặc định của API
 TIMEOUT = 120
 MAX_RETRIES = 2  # SDK tự thử lại lỗi mạng, 429, 5xx
+# Gắn vào tên file kết quả và run_id: kết quả qua API nằm riêng, không lẫn với kết quả qua Codex trước 12/12/2026.
+RESULT_TAG = "api"
 
 
 class ProviderError(Exception):

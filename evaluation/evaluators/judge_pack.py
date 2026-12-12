@@ -10,9 +10,8 @@ import argparse
 import json
 import statistics
 
-from agents.color_classifier import vision
 from evaluation.evaluators.run_tool_a import RUNS, TRACE, dataset_version, read_jsonl
-from evaluation.evaluators.run_tool_b import results_path
+from evaluation.evaluators.run_tool_b import RESULT_TAG, results_path
 from training.backtracking import rating_pairs
 
 JUDGE = TRACE / "judge"
@@ -132,7 +131,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--round", required=True, help="tên vòng chấm, ví dụ V1.2")
     args = parser.parse_args()
-    dataset, prompt = dataset_version(), vision.PROMPT_VERSION
+    dataset, prompt = dataset_version(), RESULT_TAG
     results = {r["sample_id"]: r for r in read_jsonl(results_path(prompt))}
     rule = {r["rule_version"] for r in results.values()}
     if len(rule) != 1:

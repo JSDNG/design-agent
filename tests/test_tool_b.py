@@ -192,12 +192,14 @@ class PromptVersionTest(unittest.TestCase):
         from evaluation.evaluators import run_tool_b
         self.assertEqual(vision.PROMPT_VERSION, "p6")
         self.assertEqual(run_tool_b.results_path("p2").name, "results-p2.jsonl")
+        self.assertEqual(run_tool_b.RESULT_TAG, f"{vision.PROMPT_VERSION}-api")
         self.assertEqual(run_tool_b.run_label("v3", "p2"), "v3-p2")
 
     def test_report_from_trace_v0_4_has_its_own_file(self):
         from evaluation.evaluators import run_tool_b
         self.assertEqual(run_tool_b.report_path("trace-v0.3").name, "p06-tool-b-trace.md")
-        self.assertEqual(run_tool_b.report_path("trace-v0.4").name, "p06-tool-b-trace-v0.4.md")
+        self.assertEqual(run_tool_b.report_path("trace-v0.4", tag=None).name, "p06-tool-b-trace-v0.4.md")
+        self.assertEqual(run_tool_b.report_path("trace-v0.4").name, "p06-tool-b-trace-v0.4-api.md")
 
 
 if __name__ == "__main__":
