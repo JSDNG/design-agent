@@ -190,7 +190,7 @@ Máy chủ chạy nhiều dự án thì đóng gói agent thành container riên
 - [`Dockerfile`](../../Dockerfile): hai tầng. Tầng dựng cài thư viện bằng `uv sync --locked` theo `uv.lock`; tầng chạy là `python:3.13-slim`, chỉ có `.venv` và mã chạy (không có test, docs, uv). Chạy bằng người dùng không phải root (uid 999), có kiểm `/health`.
 - [`docker-compose.yml`](../../docker-compose.yml): cổng chỉ mở ở `127.0.0.1:${AGENT_PORT:-8000}`; volume `agent-data` gắn vào `/app/data` (hàng đợi, file design, nhật ký); phần còn lại chỉ đọc; bỏ hết quyền hệ thống; giới hạn 2 GB RAM, 2 CPU; log xoay vòng 3 × 10 MB; tự chạy lại trừ khi bị dừng tay.
 
-Cần: Docker Engine có Compose v2, nginx trên máy chủ (mục 5.4). Image không có Codex: chạy Docker thì để `AGENT_AI_PROVIDER=openai`.
+Cần: Docker Engine có Compose v2, nginx trên máy chủ (mục 5.4). Dùng Codex thay OpenAI API: mục 5.5.
 
 ```bash
 git clone -b feat/agent-server <repo> /opt/design-agent && cd /opt/design-agent
@@ -329,9 +329,23 @@ curl -s https://<tên miền thật>/health      # đi qua lớp HTTPS đứng t
 | 9 | Thời gian mục tiêu mỗi design (Bước 5 của yêu cầu gốc) | Đo ở bước 8 rồi chốt |
 | 10 | Hỏi lại hay gọi lại | **Đã chốt 12/12/2026: chỉ hỏi lại.** Agent không gọi ngược vào InkMotion |
 
-### 5.5 Dùng Codex thay OpenAI API (tuỳ chọn, chỉ khi chạy systemd)
+### 5.5 Dùng Codex thay OpenAI API (tuỳ chọn)
 
-Đặt `AGENT_AI_PROVIDER=codex` thì ca khó gửi qua `codex exec` bằng tài khoản ChatGPT đã đăng nhập trên máy, không cần `OPENAI_API_KEY`. Lời dặn p6 và model như cũ. Cân nhắc trước ở mục 10.
+Đặt `AGENT_AI_PROVIDER=codex` thì ca khó gửi qua `codex exec` bằng tài khoản ChatGPT đã đăng nhập, không cần `OPENAI_API_KEY`. Lời dặn p6 và model như cũ. Cân nhắc trước ở mục 10.
+
+**Docker:** build đọc `AGENT_AI_PROVIDER` trong `.env`; là `codex` thì image cài thêm Node và Codex CLI (bản ghim ở `CODEX_VERSION` trong `Dockerfile`). Đăng nhập lưu ở volume `codex-home` (`CODEX_HOME=/app/codex-home`), build lại không mất.
+
+```bash
+# .env: AGENT_AI_PROVIDER=codex
+docker compose up -d --build
+docker compose exec agent codex login --device-auth           # mở link trên máy khác, nhập mã
+docker compose exec agent codex login status                  # phải báo đã đăng nhập
+curl -s http://127.0.0.1:8000/health                           # ai_provider phải là codex
+```
+
+Đăng nhập riêng cho container, không chép `auth.json` từ máy khác: hai nơi cùng làm mới một đăng nhập có thể làm nơi kia bị đăng xuất. Không chạy `docker compose down -v` (xoá cả đăng nhập lẫn hàng đợi).
+
+**systemd:**
 
 ```bash
 sudo apt install -y nodejs npm bubblewrap                     # Codex chạy sandbox chỉ đọc bằng bubblewrap

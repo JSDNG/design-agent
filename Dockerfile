@@ -27,19 +27,33 @@ FROM python:3.13-slim-trixie
 RUN groupadd --system --gid 999 agent \
     && useradd --system --gid 999 --uid 999 --no-create-home agent
 
+# Codex CLI chỉ cài khi AGENT_AI_PROVIDER=codex (docker-compose.yml lấy từ .env); openai thì image không có Node.
+# Ghim bản Codex để build lại ra cùng image; nâng bản thì đổi CODEX_VERSION rồi thử lại một ca khó.
+ARG AGENT_AI_PROVIDER=openai
+ARG CODEX_VERSION=0.174.0
+RUN if [ "$AGENT_AI_PROVIDER" = "codex" ]; then \
+        apt-get update \
+        && apt-get install -y --no-install-recommends nodejs npm ca-certificates \
+        && npm install -g "@openai/codex@${CODEX_VERSION}" \
+        && npm cache clean --force \
+        && rm -rf /var/lib/apt/lists/*; \
+    fi
+
 COPY --from=builder --chown=agent:agent /app /app
-# Thư mục duy nhất server ghi (AGENT_DATA_DIR): queue.sqlite, designs/, runs/, logs/. Gắn volume vào đây.
-RUN install -d -o agent -g agent /app/data
+# Thư mục server ghi: /app/data (AGENT_DATA_DIR: queue.sqlite, designs/, runs/, logs/) và /app/codex-home
+# (CODEX_HOME: đăng nhập Codex, Codex tự làm mới auth.json). Gắn volume vào cả hai.
+RUN install -d -o agent -g agent /app/data /app/codex-home
 
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
-    AGENT_DATA_DIR=/app/data
+    AGENT_DATA_DIR=/app/data \
+    CODEX_HOME=/app/codex-home
 
 USER agent
 WORKDIR /app
 EXPOSE 8000
-VOLUME ["/app/data"]
+VOLUME ["/app/data", "/app/codex-home"]
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]

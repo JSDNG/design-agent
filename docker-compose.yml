@@ -1,6 +1,8 @@
 # Chạy server agent bằng Docker, tách khỏi các dự án khác trên cùng máy chủ.
 #   cp .env.example .env    # điền AGENT_API_KEY, OPENAI_API_KEY, chmod 600 .env
 #   docker compose up -d --build
+# AGENT_AI_PROVIDER=codex trong .env: image cài thêm Codex CLI. Đăng nhập một lần (lưu trong volume codex-home):
+#   docker compose exec agent codex login --device-auth
 # Cổng chỉ mở trên 127.0.0.1 của máy chủ: nginx (deploy/debian/nginx-design-agent.conf) chuyển request vào đây.
 # Đổi cổng nếu 8000 đã có dự án khác dùng: AGENT_PORT=8010 trong .env.
 
@@ -8,7 +10,10 @@ name: design-color-agent
 
 services:
   agent:
-    build: .
+    build:
+      context: .
+      args:
+        AGENT_AI_PROVIDER: ${AGENT_AI_PROVIDER:-openai}
     image: design-color-agent:0.3.0
     container_name: design-color-agent
     restart: unless-stopped
@@ -17,7 +22,8 @@ services:
       - "127.0.0.1:${AGENT_PORT:-8000}:8000"
     volumes:
       - agent-data:/app/data
-    # Chỉ ghi được /app/data (volume) và /tmp; không thêm quyền hệ thống nào.
+      - codex-home:/app/codex-home
+    # Chỉ ghi được /app/data, /app/codex-home (volume) và /tmp; không thêm quyền hệ thống nào.
     read_only: true
     tmpfs:
       - /tmp
@@ -36,3 +42,4 @@ services:
 
 volumes:
   agent-data:
+  codex-home:
