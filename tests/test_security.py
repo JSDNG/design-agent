@@ -78,6 +78,21 @@ class SettingsSecurityTest(unittest.TestCase):
         with self.assertRaises(SystemExit):
             main.check_startup(Settings(api_key=KEY), host="127.0.0.1", no_auth=True)
 
+    def test_public_url_must_be_https_unless_it_is_this_machine(self):
+        for url in ("https://agent.example.com", "http://127.0.0.1:8000", "http://localhost:8000", None):
+            main.check_startup(Settings(api_key=KEY, public_url=url), host="0.0.0.0", no_auth=False)
+        for url in ("http://agent.example.com", "ftp://agent.example.com", "agent.example.com", "https://"):
+            with self.assertRaises(SystemExit, msg=url):
+                main.check_startup(Settings(api_key=KEY, public_url=url), host="0.0.0.0", no_auth=False)
+
+    def test_public_url_is_read_without_a_trailing_slash_and_shown_in_openapi(self):
+        self.assertEqual(Settings.from_env({"AGENT_URL": " https://agent.example.com/ "}).public_url,
+                         "https://agent.example.com")
+        self.assertIsNone(Settings.from_env({"AGENT_URL": ""}).public_url)
+        self.assertEqual(main.openapi_servers(Settings(api_key=KEY, public_url="https://agent.example.com")),
+                         {"servers": [{"url": "https://agent.example.com"}]})
+        self.assertEqual(main.openapi_servers(Settings(api_key=KEY)), {})
+
     def test_docs_are_off_unless_turned_on(self):
         self.assertFalse(Settings.from_env({}).docs)
         for value in ("1", "true", "TRUE", "yes", "on"):

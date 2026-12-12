@@ -77,7 +77,7 @@ Kiểm tự động trong `tests/test_conventions.py`.
 | `configs/` | Luật đang chạy và bảng màu chuẩn |
 | `tools/measure_design.py` | Lệnh nhập tay |
 | `Dockerfile`, `docker-compose.yml` | Đóng gói chạy riêng bằng Docker |
-| `deploy/debian/` | systemd, Caddy (khi không dùng Docker) |
+| `deploy/debian/` | nginx (HTTPS trước agent), systemd (khi không dùng Docker) |
 | `tests/` | `.venv/bin/python -m unittest discover -s tests` (dùng `uv sync` có nhóm dev) |
 
 Server chỉ ghi trong `AGENT_DATA_DIR` (mặc định `data/`, không commit): `queue.sqlite`, `designs/` (file design theo sha256), `runs/` (nhật ký, ảnh ghép), `logs/<id>.jsonl` (nhật ký từng lượt phân loại theo id: nhận, bắt đầu, kết quả đầy đủ hay lỗi, câu lỗi OpenAI, traceback). Không tự xoá: đĩa đầy thì xoá file cũ trong `designs/`, `runs/images/` và `logs/`.

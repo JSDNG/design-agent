@@ -159,6 +159,7 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 
 | Biến | Ý nghĩa |
 |---|---|
+| `AGENT_URL` | Địa chỉ bên ngoài gọi vào agent. Máy thử `http://127.0.0.1:8000`; deploy đổi thành `https://<tên miền agent>` (không phải https thì agent không chạy). InkMotion đặt cùng giá trị cho `DESIGN_CLASSIFIER_URL` |
 | `AGENT_API_KEY` | Khoá InkMotion gửi. Ít nhất 32 ký tự. Không đặt thì server chỉ chạy được `--no-auth` trên 127.0.0.1 |
 | `OPENAI_API_KEY` | Để GPT chấm ca khó |
 | `OPENAI_MODEL` | Model GPT, bỏ trống là `gpt-6.2-sol`. Lời dặn p6 kiểm với model này: đổi model thì chấm lại bộ test trước khi tin kết quả |
@@ -188,17 +189,17 @@ Máy chủ chạy nhiều dự án thì đóng gói agent thành container riên
 - [`Dockerfile`](../../Dockerfile): hai tầng. Tầng dựng cài thư viện bằng `uv sync --locked` theo `uv.lock`; tầng chạy là `python:3.13-slim`, chỉ có `.venv` và mã chạy (không có test, docs, uv). Chạy bằng người dùng không phải root (uid 999), có kiểm `/health`.
 - [`docker-compose.yml`](../../docker-compose.yml): cổng chỉ mở ở `127.0.0.1:${AGENT_PORT:-8000}`; volume `agent-data` gắn vào `/app/data` (hàng đợi, file design, nhật ký); phần còn lại chỉ đọc; bỏ hết quyền hệ thống; giới hạn 2 GB RAM, 2 CPU; log xoay vòng 3 × 10 MB; tự chạy lại trừ khi bị dừng tay.
 
-Cần: Docker Engine có Compose v2, và reverse proxy sẵn có trên máy chủ (Caddy/Nginx/Traefik) có HTTPS.
+Cần: Docker Engine có Compose v2, nginx trên máy chủ (mục 5.4), một tên miền trỏ về máy.
 
 ```bash
 git clone -b feat/agent-server <repo> /opt/design-agent && cd /opt/design-agent
-cp .env.example .env && chmod 600 .env        # điền AGENT_API_KEY, OPENAI_API_KEY; AGENT_PORT nếu 8000 đã bị dùng
+cp .env.example .env && chmod 600 .env        # điền AGENT_URL=https://<tên miền>, AGENT_API_KEY, OPENAI_API_KEY; AGENT_PORT nếu 8000 đã bị dùng
 docker compose up -d --build
 docker compose ps                             # STATUS phải là healthy
 curl -s http://127.0.0.1:8000/health
 ```
 
-Reverse proxy chuyển tên miền của agent vào `127.0.0.1:<AGENT_PORT>`; với Caddy thêm một khối như [`deploy/debian/Caddyfile.example`](../../deploy/debian/Caddyfile.example) vào Caddyfile đang có.
+Nginx chuyển tên miền của agent vào `127.0.0.1:<AGENT_PORT>`: làm theo mục 5.4.
 
 - **Cài bản mới:** `git pull && docker compose up -d --build`. Lượt đang dở nằm trên volume, được xếp lại hàng khi container mới chạy.
 - **Quay lui:** `git checkout <commit cũ> && docker compose up -d --build`.
@@ -211,7 +212,7 @@ Reverse proxy chuyển tên miền của agent vào `127.0.0.1:<AGENT_PORT>`; v�
 Cần: Debian 12+, quyền sudo, một tên miền trỏ về máy, mở cổng 80 và 443.
 
 ```bash
-sudo apt install -y git curl caddy
+sudo apt install -y git curl nginx certbot
 sudo adduser --system --group --home /var/lib/design-agent design-agent
 sudo install -d -o design-agent -g design-agent /opt/design-agent
 sudo -u design-agent git clone -b feat/agent-server <repo> /opt/design-agent
@@ -219,18 +220,41 @@ sudo -u design-agent sh -c 'curl -LsSf https://astral.sh/uv/install.sh | sh'    
 sudo -u design-agent sh -c 'cd /opt/design-agent && ~/.local/bin/uv sync --frozen --no-dev'
 sudo -u design-agent mkdir -p /opt/design-agent/data                              # systemd chỉ cho ghi thư mục này
 sudo install -d -m 700 /etc/design-agent
-sudo install -m 600 /opt/design-agent/.env.example /etc/design-agent/agent.env     # rồi điền khoá
+sudo install -m 600 /opt/design-agent/.env.example /etc/design-agent/agent.env     # rồi điền AGENT_URL=https://<tên miền>, khoá
 sudo cp /opt/design-agent/deploy/debian/design-color-agent.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now design-color-agent
-sudo cp /opt/design-agent/deploy/debian/Caddyfile.example /etc/caddy/Caddyfile      # sửa tên miền
-sudo systemctl reload caddy
 ```
 
 - File systemd: [`deploy/debian/design-color-agent.service`](../../deploy/debian/design-color-agent.service). Server chỉ nghe 127.0.0.1:8000, tự chạy lại khi lỗi, chỉ ghi được `/opt/design-agent/data`.
-- HTTPS do Caddy: [`deploy/debian/Caddyfile.example`](../../deploy/debian/Caddyfile.example).
+- HTTPS do nginx: mục 5.4.
 - Tường lửa chỉ mở 22, 80, 443.
 - **Cài bản mới:** `git pull`, `uv sync --frozen --no-dev`, `sudo systemctl restart design-color-agent`. Lượt đang dở được xếp lại hàng.
 - **Quay lui:** `git checkout <commit cũ>`, `uv sync`, restart.
+
+### 5.4 Nginx và HTTPS (Debian, cả khi chạy Docker hay systemd)
+
+File mẫu: [`deploy/debian/nginx-design-agent.conf`](../../deploy/debian/nginx-design-agent.conf). HTTP chuyển sang HTTPS; HTTPS chuyển vào `127.0.0.1:8000`; HSTS, ẩn bản nginx, giới hạn thân 45 MB, chờ agent tối đa 300 giây (POST tải design lúc nhận, `/v1/instant-classifications` có AI chạy trong request).
+
+Cần: tên miền (vd. `agent.example.com`) trỏ về máy, tường lửa mở 80 và 443.
+
+```bash
+sudo apt install -y nginx certbot
+# 1. Lấy chứng chỉ Let's Encrypt (nginx mặc định của Debian đang phục vụ /var/www/html ở cổng 80)
+sudo certbot certonly --webroot -w /var/www/html -d agent.example.com
+# 2. Chép file mẫu, thay MỌI chỗ agent.example.com bằng tên miền thật; agent không chạy cổng 8000 thì sửa dòng upstream
+sudo cp /opt/design-agent/deploy/debian/nginx-design-agent.conf /etc/nginx/sites-available/design-agent
+sudo sed -i 's/agent.example.com/<tên miền thật>/g' /etc/nginx/sites-available/design-agent
+sudo ln -s /etc/nginx/sites-available/design-agent /etc/nginx/sites-enabled/design-agent
+# 3. Kiểm rồi nạp lại (không làm gián đoạn các site khác trên máy)
+sudo nginx -t && sudo systemctl reload nginx
+# 4. Certbot tự gia hạn; nạp lại nginx sau mỗi lần gia hạn
+echo 'systemctl reload nginx' | sudo tee /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh && sudo chmod +x /etc/letsencrypt/renewal-hooks/deploy/reload-nginx.sh
+curl -s https://<tên miền thật>/health
+```
+
+- `AGENT_URL` của agent đặt `https://<tên miền thật>`; InkMotion đặt cùng giá trị cho `DESIGN_CLASSIFIER_URL`.
+- Máy chủ đã có nginx cho dự án khác: chỉ thêm file site này; tên `upstream design_agent` và cache SSL `design_agent_ssl` riêng, không đụng site khác.
+- Log nginx của agent: `/var/log/nginx/design-agent.{access,error}.log`.
 
 ## 6. Phía InkMotion
 
@@ -267,7 +291,7 @@ sudo systemctl reload caddy
   - So khớp thời gian hằng (`hmac.compare_digest`); thiếu khoá, sai kiểu hay sai khoá đều trả cùng một 401.
   - Khoá ngắn hơn 32 ký tự thì server không chạy. Đặt khoá thì không được dùng `--no-auth`; không khoá thì chỉ chạy `--no-auth` trên 127.0.0.1.
 - **Bề mặt lộ ra:** `/docs` và `/openapi.json` tắt mặc định (`AGENT_DOCS`), ReDoc luôn tắt. Response có `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`; không gửi header `Server`. Lỗi nội bộ chỉ trả "Lỗi nội bộ của agent", không lộ chi tiết.
-- **Mạng:** server chỉ nghe 127.0.0.1 (Docker: cổng publish ở 127.0.0.1); HTTPS và HSTS do reverse proxy; Caddy giới hạn thân request 50 MB.
+- **Mạng:** server chỉ nghe 127.0.0.1 (Docker: cổng publish ở 127.0.0.1); HTTPS và HSTS do nginx; nginx giới hạn thân request 45 MB, agent tự giới hạn file tải lên 40 MB.
 - **Container:** người dùng không phải root, hệ thống file chỉ đọc trừ volume dữ liệu, bỏ mọi quyền hệ thống, `no-new-privileges`, giới hạn RAM/CPU.
 - **Chưa có:** giới hạn số request theo IP (khoá 32 ký tự ngẫu nhiên nên dò khoá không khả thi; cần thì thêm ở reverse proxy).
 - **Gửi cho OpenAI:** chỉ ảnh ghép (design trên nền màu áo) và lời dặn; không link, không tên shop, không id nội bộ. `store: false`.
@@ -279,7 +303,7 @@ sudo systemctl reload caddy
 
 | # | Việc | Repo | Xong khi | Trạng thái |
 |---|---|---|---|---|
-| 1 | Server phân loại qua API: hàng đợi, chống trùng, khoá API, chạy trên máy, file systemd và Caddy | design-agent | Test qua; chạy thật trên máy với design thật | **Xong 12/12/2026** (388 test; một lượt phân loại 3 màu xong khoảng 3 giây) |
+| 1 | Server phân loại qua API: hàng đợi, chống trùng, khoá API, chạy trên máy, file systemd và nginx | design-agent | Test qua; chạy thật trên máy với design thật | **Xong 12/12/2026** (388 test; một lượt phân loại 3 màu xong khoảng 3 giây) |
 | 2 | Chạy lại `trace-v0.4` qua OpenAI API (57 ca GPT), so với V2.1 | design-agent | Biết nhãn có lệch không và người duyệt chấp nhận | Chờ OpenAI key |
 | 3 | Tan duyệt tài liệu này | — | Duyệt các điểm ở mục 0 và mục 9 | Chờ |
 | 4 | Adapter `ai-design-classifier` + mock | inkmotion | Test trên mock: gửi, hỏi lại, lỗi | |

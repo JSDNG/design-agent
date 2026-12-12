@@ -23,6 +23,7 @@ class Settings:
     data_dir: Path = DEFAULT_DATA_DIR  # AGENT_DATA_DIR: thư mục duy nhất server ghi (hàng đợi, file design, nhật ký)
     docs: bool = False  # AGENT_DOCS: bật /docs và /openapi.json; tắt trên máy chủ thật trừ khi cần
     ai_model: str = openai_api.MODEL  # OPENAI_MODEL: model GPT xem ca khó; ghi vào từng kết quả AI xem
+    public_url: str | None = None  # AGENT_URL: địa chỉ bên ngoài gọi vào agent; deploy thì là https://<tên miền>
 
     @property
     def queue_path(self):
@@ -46,4 +47,5 @@ class Settings:
                    workers=int(env.get("AGENT_WORKERS") or DEFAULT_WORKERS),
                    data_dir=Path(env.get("AGENT_DATA_DIR") or DEFAULT_DATA_DIR),
                    docs=(env.get("AGENT_DOCS") or "").strip().lower() in TRUE_VALUES,
-                   ai_model=openai_api.model_name(env))
+                   ai_model=openai_api.model_name(env),
+                   public_url=(env.get("AGENT_URL") or "").strip().rstrip("/") or None)

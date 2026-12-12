@@ -6,7 +6,7 @@
 ## 0. Chuẩn bị
 
 ```bash
-export DESIGN_CLASSIFIER_URL="https://<tên miền agent>"   # chạy thử trên máy: http://127.0.0.1:8000
+export DESIGN_CLASSIFIER_URL="https://<tên miền agent>"   # = AGENT_URL bên agent; chạy thử trên máy: http://127.0.0.1:8000
 export DESIGN_CLASSIFIER_API_KEY="<khoá được cấp>"        # bên agent gửi riêng; không dán vào chat, ticket hay commit
 ```
 

@@ -14,6 +14,7 @@ import contextlib
 import hmac
 import ipaddress
 import logging
+import urllib.parse
 from functools import lru_cache
 from typing import Annotated
 
@@ -67,7 +68,8 @@ async def lifespan(app):
     capture = JobLogHandler(runner.journal)  # log trong lúc xử lý một lượt → logs/<id>.jsonl
     logging.getLogger().addHandler(capture)
     runner.start()
-    log.info("Server agent sẵn sàng: %s luồng xử lý job, nhật ký theo id ở %s", runner.workers, runner.journal.folder)
+    log.info("Server agent sẵn sàng tại %s: %s luồng xử lý job, nhật ký theo id ở %s",
+             get_settings().public_url or "(chưa đặt AGENT_URL)", runner.workers, runner.journal.folder)
     yield
     runner.stop()
     logging.getLogger().removeHandler(capture)
@@ -80,7 +82,13 @@ def docs_urls(settings):
     return {"docs_url": None, "redoc_url": None, "openapi_url": None}
 
 
+def openapi_servers(settings):
+    """Có AGENT_URL thì /docs gọi thử qua đúng địa chỉ đó (vd. sau reverse proxy)."""
+    return {"servers": [{"url": settings.public_url}]} if settings.public_url else {}
+
+
 app = FastAPI(title="Design Color Agent", version=VERSION, lifespan=lifespan, **docs_urls(get_settings()),
+              **openapi_servers(get_settings()),
               description="Phân loại design theo từng màu áo: Hợp / Cân nhắc / Không hợp. Chỉ gợi ý; không ghi database của hệ thống gọi.\n\n"
                           "Mọi đường dẫn `/v1/*` cần khoá: bấm **Authorize**, dán `AGENT_API_KEY` (không gõ chữ Bearer).")
 
@@ -242,8 +250,21 @@ def _loopback(host):
         return host == "localhost"
 
 
+def check_public_url(url):
+    """AGENT_URL phải là http(s) có tên máy chủ; ngoài chính máy này (127.0.0.1, localhost) thì phải https."""
+    if url is None:
+        return
+    parts = urllib.parse.urlparse(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
+        raise SystemExit("AGENT_URL phải có dạng https://<tên miền> (máy thử: http://127.0.0.1:8000)")
+    if parts.scheme != "https" and not _loopback(parts.hostname):
+        raise SystemExit("AGENT_URL phải là https khi không chạy trên chính máy này: khoá API đi qua mạng")
+
+
 def check_startup(settings, host, no_auth):
-    """Có khoá thì khoá phải đủ dài và không đi cùng --no-auth; không có khoá thì chỉ chạy --no-auth trên chính máy này."""
+    """Có khoá thì khoá phải đủ dài và không đi cùng --no-auth; không có khoá thì chỉ chạy --no-auth trên chính máy này.
+    AGENT_URL (nếu đặt) phải đúng dạng, và là https khi không phải chính máy này."""
+    check_public_url(settings.public_url)
     if settings.api_key:
         if no_auth:
             raise SystemExit("Đã đặt AGENT_API_KEY thì không dùng --no-auth.")
