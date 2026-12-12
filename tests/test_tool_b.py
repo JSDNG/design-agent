@@ -31,6 +31,20 @@ def fake_runner(output=None, code=0, error=None, calls=None):
     return run
 
 
+class RunIsolatedTest(unittest.TestCase):
+    def test_timeout_also_stops_child_processes_that_hold_the_output(self):
+        """codex chạy một tiến trình con giữ stdout; hết giờ phải dừng cả nhóm, không treo chờ tiến trình con."""
+        import time
+        start = time.monotonic()
+        with self.assertRaises(subprocess.TimeoutExpired):
+            codex.run_isolated(["sh", "-c", "sleep 30 & sleep 30"], input="", timeout=1)
+        self.assertLess(time.monotonic() - start, 10)
+
+    def test_normal_run_returns_output_and_exit_code(self):
+        done = codex.run_isolated(["sh", "-c", "cat; echo lỗi >&2; exit 3"], input="xin chào", timeout=10)
+        self.assertEqual((done.returncode, done.stdout, done.stderr.strip()), (3, "xin chào", "lỗi"))
+
+
 class CodexTest(unittest.TestCase):
     def test_runs_locked_down_with_prompt_on_stdin(self):
         calls = []
