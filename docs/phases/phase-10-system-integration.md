@@ -33,3 +33,5 @@ Seller thấy gợi ý đúng version trong SLA đã chốt; form không chậm 
 Kết quả thực tế: chưa ghi nhận; không đánh dấu hoàn thành khi chưa chạy kiểm thử.
 
 Ghi chú 09/12/2026: theo yêu cầu, có thêm **API chạy thử trên máy** (`app/api/main.py`, [cách dùng](../03-training-workflow.md#api-chạy-thử-trên-máy-09122026)) để test nhận request / trả kết quả. API này chỉ nghe 127.0.0.1, đồng bộ, không đăng nhập, không ghi database; chưa làm task nào của P10 (job bất đồng bộ, quyền ghi, UI, deployment). Tên đường dẫn, trường request và mã lỗi do người triển khai tự đặt để test, chưa duyệt; các điểm cần chốt trước P10-T01, T02 ghi ở [cách dùng](../03-training-workflow.md#api-chạy-thử-trên-máy-09122026).
+
+Ghi chú 12/12/2026: đề xuất cách nhúng vào InkMotion (sau khi đọc repo `inkmotion-platform`): [nhung-agent-vao-inkmotion.md](../integration/nhung-agent-vao-inkmotion.md). Chờ Tan duyệt.
