@@ -49,11 +49,11 @@ Server cấu hình bằng biến môi trường (`.env.example`); chạy trên D
 |---|---|
 | `GET /health` | Phiên bản server, luật, lời dặn GPT, cách đo (không cần khoá) |
 | `GET /v1/styles` | Mã kiểu áo và màu kiểm tra được |
-| `POST /v1/design-classifications` | Nhận lượt phân loại, xử lý nền. JSON: `design_url`, `style_code` (mã kiểu áo), `colors`, `ai_review`, `callback_url`; header `Idempotency-Key` chống trùng. Trả 202 và `classification_id` |
+| `POST /v1/design-classifications` | Nhận lượt phân loại, xử lý nền. JSON: `design_url`, `style_code` (mã kiểu áo), `colors`, `ai_review`; header `Idempotency-Key` chống trùng. Trả 202 và `classification_id` |
 | `GET /v1/design-classifications/{classification_id}` | `queued` / `running` / `completed` / `failed`, kèm kết quả hoặc lỗi |
 | `POST /v1/instant-classifications` | Chỉ để thử tay: tải PNG lên, đợi kết quả ngay trong response |
 
-Lỗi cùng một dạng `{"error": {"code", "message", "details"?}}`: 400 `invalid_input` (link lạ, kiểu áo hoặc màu không có trong bảng chuẩn, file không phải PNG, callback lạ), 401 `unauthorized`, 404 `not_found`, 409 `idempotency_conflict`, 422 `invalid_input` (thiếu trường), 503 `ai_unavailable` (muốn AI xem mà máy chưa đặt `OPENAI_API_KEY`), 500 `internal_error`. Lượt phân loại hỏng khi tải design: `status: failed`, `error.code: download_failed`. Trong API `decision_source` của ca AI quyết là `ai_review` (hợp đồng nội bộ ghi `gpt_vision`). Chi tiết: `docs/integration/nhung-agent-vao-inkmotion.md` trong repo nguồn.
+Lỗi cùng một dạng `{"error": {"code", "message", "details"?}}`: 400 `invalid_input` (link lạ, kiểu áo hoặc màu không có trong bảng chuẩn, file không phải PNG), 401 `unauthorized`, 404 `not_found`, 409 `idempotency_conflict`, 422 `invalid_input` (thiếu trường), 503 `ai_unavailable` (muốn AI xem mà máy chưa đặt `OPENAI_API_KEY`), 500 `internal_error`. Lượt phân loại hỏng khi tải design: `status: failed`, `error.code: download_failed`. Trong API `decision_source` của ca AI quyết là `ai_review` (hợp đồng nội bộ ghi `gpt_vision`). Chi tiết: `docs/integration/nhung-agent-vao-inkmotion.md` trong repo nguồn.
 
 ## Phạm vi và an toàn
 - Chỉ ghi file kết quả, nhật ký và hàng đợi trên máy (`AGENT_DATA_DIR`, mặc định `data/`). Không ghi database của hệ thống gọi; không sửa design, listing, file in hay dữ liệu tài chính.

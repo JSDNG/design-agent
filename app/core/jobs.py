@@ -121,11 +121,10 @@ class JobStore:
 
 
 class JobRunner:
-    """Chạy job đang xếp hàng. `process(request) -> result`; `notify(job)` gọi sau mỗi job xong hay lỗi."""
+    """Chạy job đang xếp hàng. `process(request) -> result`."""
 
-    def __init__(self, store: JobStore, process: Callable[[dict], dict], workers: int,
-                 notify: Callable[[dict], None] | None = None):
-        self.store, self.process, self.workers, self.notify = store, process, workers, notify
+    def __init__(self, store: JobStore, process: Callable[[dict], dict], workers: int):
+        self.store, self.process, self.workers = store, process, workers
         self._wake = threading.Event()
         self._stop = threading.Event()
         self._busy = 0
@@ -139,19 +138,13 @@ class JobRunner:
         with self._busy_lock:
             self._busy += 1
         try:
-            try:
-                self.store.finish(job["job_id"], self.process(job["request"]))
-            except Exception as error:  # job lỗi không được làm chết luồng
-                code = next((c for kind, c in ERROR_CODES.items() if isinstance(error, kind)), "internal_error")
-                message = str(error) if code != "internal_error" else INTERNAL_MESSAGE
-                if code == "internal_error":
-                    log.exception("Job %s lỗi nội bộ", job["job_id"])
-                self.store.fail(job["job_id"], code, message)
-            if self.notify:
-                try:
-                    self.notify(self.store.get(job["job_id"]))
-                except Exception:
-                    log.exception("Báo kết quả job %s lỗi", job["job_id"])
+            self.store.finish(job["job_id"], self.process(job["request"]))
+        except Exception as error:  # job lỗi không được làm chết luồng
+            code = next((c for kind, c in ERROR_CODES.items() if isinstance(error, kind)), "internal_error")
+            message = str(error) if code != "internal_error" else INTERNAL_MESSAGE
+            if code == "internal_error":
+                log.exception("Job %s lỗi nội bộ", job["job_id"])
+            self.store.fail(job["job_id"], code, message)
         finally:
             with self._busy_lock:
                 self._busy -= 1

@@ -73,7 +73,6 @@ curl -s -X POST "$AGENT_URL/v1/design-classifications" \
 | `style_code` | có | Mã kiểu áo trong `GET /v1/styles` |
 | `colors` | có | 1–20 tên màu trong `GET /v1/styles` của kiểu áo đó; không phân biệt hoa thường |
 | `ai_review` | không (mặc định `false`) | `true`: ca code chưa quyết được thì gửi ảnh ghép cho AI xem. `false`: ca khó trả `needs_vision`, không nhãn |
-| `callback_url` | không | Xong thì agent POST kết quả tới đây (mục 6). Bỏ trống thì hỏi lại (mục 4) |
 
 | Header | |
 |---|---|
@@ -86,7 +85,7 @@ Trả **202** (lượt mới) hoặc **200** (đã có, cùng `Idempotency-Key`)
  "created_at": "2026-12-12T02:11:17.940Z", "started_at": null, "finished_at": null, "result": null, "error": null}
 ```
 
-Agent kiểm link, kiểu áo, màu, `ai_review` và `callback_url` **ngay lúc nhận**; sai thì trả lỗi (mục 7), không xếp hàng.
+Agent kiểm link, kiểu áo, màu và `ai_review` **ngay lúc nhận**; sai thì trả lỗi (mục 6), không xếp hàng. Trường lạ (vd. gõ sai tên) cũng bị từ chối (**422**).
 
 ## 4. Hỏi lại kết quả
 
@@ -171,44 +170,7 @@ curl -s "$AGENT_URL/v1/design-classifications/$ID" -H "Authorization: Bearer $AG
   | jq '{status, error, colors: [.result.colors[]? | {color, status, label, score, decision_source, reasons}]}'
 ```
 
-## 6. Nhận kết quả bằng gọi lại (tuỳ chọn)
-
-Gửi thêm `"callback_url": "https://<máy chủ InkMotion>/…"`. Máy chủ này phải nằm trong `AGENT_CALLBACK_HOSTS` của agent, không thì **400**.
-
-Xong (hay hỏng), agent gửi:
-
-```http
-POST <callback_url>
-Content-Type: application/json
-X-Agent-Signature: sha256=<hex HMAC-SHA256 của thân request, khoá AGENT_API_KEY>
-
-{"id": "…", "status": "completed", "result": {…}, "error": null, …}
-```
-
-- Thân giống hệt `GET /v1/design-classifications/{classification_id}`.
-- Trả 2xx là xong. Khác 2xx hoặc lỗi mạng thì agent thử lại tối đa 3 lần (cách 2 và 4 giây), rồi thôi; khi đó vẫn hỏi lại được.
-- **Bên nhận phải kiểm chữ ký trên thân thô (raw body)**, trước khi parse JSON:
-
-```ts
-import { createHmac, timingSafeEqual } from "node:crypto";
-
-export function isAgentSignatureValid(rawBody: Buffer, header: string | null, key: string): boolean {
-  if (!header?.startsWith("sha256=")) return false;
-  const expected = Buffer.from("sha256=" + createHmac("sha256", key).update(rawBody).digest("hex"));
-  const received = Buffer.from(header);
-  return expected.length === received.length && timingSafeEqual(expected, received);
-}
-```
-
-Thử bằng curl (giả làm agent gọi lại):
-
-```bash
-BODY='{"id":"thu","status":"completed"}'
-SIG="sha256=$(printf '%s' "$BODY" | openssl dgst -sha256 -hmac "$AGENT_API_KEY" -hex | sed 's/^.* //')"
-curl -s -X POST "<callback_url>" -H "Content-Type: application/json" -H "X-Agent-Signature: $SIG" -d "$BODY"
-```
-
-## 7. Lỗi
+## 6. Lỗi
 
 ```json
 {"error": {"code": "invalid_input", "message": "NAVYY không có trong bảng màu chuẩn của G5000. Chọn: …"}}
@@ -220,16 +182,16 @@ curl -s -X POST "<callback_url>" -H "Content-Type: application/json" -H "X-Agent
 
 | HTTP | `error.code` | Khi nào | Bên gọi làm gì |
 |---|---|---|---|
-| 400 | `invalid_input` | Link không phải `https` hoặc máy chủ lạ; kiểu áo hay màu không có trong bảng chuẩn; `callback_url` lạ | Sửa request; không thử lại |
+| 400 | `invalid_input` | Link không phải `https` hoặc máy chủ lạ; kiểu áo hay màu không có trong bảng chuẩn | Sửa request; không thử lại |
 | 401 | `unauthorized` | Thiếu hoặc sai khoá | Kiểm `COLOR_AGENT_KEY`; không thử lại |
 | 404 | `not_found` | Không có lượt phân loại này, hoặc sai đường dẫn | Không thử lại |
 | 409 | `idempotency_conflict` | `Idempotency-Key` đã dùng cho request khác | Dùng khoá khác cho request khác |
-| 422 | `invalid_input` | Thiếu trường, sai kiểu; `details[].target` là trường sai (không nhắc lại giá trị gửi lên) | Sửa request |
+| 422 | `invalid_input` | Thiếu trường, sai kiểu, có trường lạ; `details[].target` là trường sai (không nhắc lại giá trị gửi lên) | Sửa request |
 | 503 | `ai_unavailable` | `ai_review: true` mà agent chưa có khoá AI | Thử lại sau, hoặc gửi `ai_review: false` |
 | 500 | `internal_error` | Lỗi nội bộ của agent | Thử lại có giãn cách |
 | 502/503/504 từ reverse proxy, lỗi mạng | (không có thân JSON) | Agent tắt hoặc đang khởi động lại | Thử lại có giãn cách, **cùng `Idempotency-Key`** |
 
-## 8. Thử bằng tay với file trên máy (không dùng cho hệ thống)
+## 7. Thử bằng tay với file trên máy (không dùng cho hệ thống)
 
 ```bash
 curl -s -X POST "$AGENT_URL/v1/instant-classifications" -H "Authorization: Bearer $AGENT_API_KEY" \

@@ -24,7 +24,6 @@ class Settings:
     workers: int = DEFAULT_WORKERS  # AGENT_WORKERS: số lượt phân loại xử lý cùng lúc
     data_dir: Path = DEFAULT_DATA_DIR  # AGENT_DATA_DIR: thư mục duy nhất server ghi (hàng đợi, file design, nhật ký)
     design_hosts: frozenset = frozenset()  # thêm vào danh sách máy chủ được tải design, vd. máy chủ R2 của InkMotion
-    callback_hosts: frozenset = frozenset()  # máy chủ được gọi lại khi lượt phân loại xong
     docs: bool = False  # AGENT_DOCS: bật /docs và /openapi.json; tắt trên máy chủ thật trừ khi cần
 
     @property
@@ -45,5 +44,4 @@ class Settings:
                    workers=int(env.get("AGENT_WORKERS") or DEFAULT_WORKERS),
                    data_dir=Path(env.get("AGENT_DATA_DIR") or DEFAULT_DATA_DIR),
                    design_hosts=_hosts(env.get("AGENT_DESIGN_HOSTS")),
-                   callback_hosts=_hosts(env.get("AGENT_CALLBACK_HOSTS")),
                    docs=(env.get("AGENT_DOCS") or "").strip().lower() in TRUE_VALUES)

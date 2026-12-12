@@ -69,7 +69,6 @@ flowchart TD
   E --> F[luồng xử lý: tải PNG → đo + luật<br/>ca khó → GPT qua OpenAI API]
   F --> G[lượt phân loại completed / failed]
   B -. hỏi lại GET /v1/design-classifications/id .-> G
-  G -. hoặc gọi lại callback_url, ký HMAC .-> B
   B --> H[ghi design_classifications]
 ```
 
@@ -92,8 +91,7 @@ Request của `POST /v1/design-classifications`:
   "design_url": "https://<account>.r2.cloudflarestorage.com/…/front.png?X-Amz-Signature=…",
   "style_code": "G5000",
   "colors": ["BLACK", "WHITE", "SPORT GREY"],
-  "ai_review": true,
-  "callback_url": null
+  "ai_review": true
 }
 ```
 
@@ -131,7 +129,7 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 
 | HTTP | `error.code` | Khi nào |
 |---|---|---|
-| 400 | `invalid_input` | Link lạ, kiểu áo hay màu không có trong bảng chuẩn, callback lạ, file không phải PNG |
+| 400 | `invalid_input` | Link lạ, kiểu áo hay màu không có trong bảng chuẩn, file không phải PNG |
 | 401 | `unauthorized` | Sai hoặc thiếu khoá |
 | 404 | `not_found` | Không có lượt phân loại này hoặc sai đường dẫn |
 | 409 | `idempotency_conflict` | `Idempotency-Key` đã dùng cho request khác |
@@ -143,17 +141,14 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 - link phải là `https` tới máy chủ ảnh của team hoặc máy chủ trong `AGENT_DESIGN_HOSTS`; bị chuyển hướng ra máy chủ khác cũng bị từ chối;
 - kiểu áo và màu phải có trong bảng chuẩn (`GET /v1/styles`); tên màu không phân biệt hoa thường;
 - `ai_review` cần server có `OPENAI_API_KEY`, không có thì **503**;
-- `callback_url` phải là `https` tới máy chủ trong `AGENT_CALLBACK_HOSTS`;
 - 1–20 màu.
 
-### 4.3 Hàng đợi, chống trùng, gọi lại
+### 4.3 Hàng đợi, chống trùng, nhận kết quả
 
 - Lượt phân loại lưu trong SQLite (`AGENT_DATA_DIR/queue.sqlite`): server tắt hay khởi động lại **không mất lượt phân loại**, và lượt đang chạy dở được xếp lại hàng.
 - **Worker chạy trong cùng tiến trình server:** `AGENT_WORKERS` luồng nền (mặc định 2) lấy lượt `queued` từ SQLite, mỗi lượt chỉ một luồng lấy. Không cần Redis hay tiến trình worker riêng; một container chứa cả API và worker. Giới hạn: chỉ chạy **một** bản server trên một hàng đợi. Cần nhiều bản thì đổi `JobStore` sang Redis hoặc Postgres, API giữ nguyên.
 - **Khoá chống trùng (đề xuất):** `Idempotency-Key = <design_file_id>:<sha256>:<danh sách màu>`. Gửi lại cùng khoá (task Trigger thử lại) thì nhận lại lượt phân loại cũ, không chấm lại, không tốn lượt AI.
-- **Cách nhận kết quả:**
-  - **Hỏi lại** (mặc định): task Trigger gọi `GET /v1/design-classifications/{classification_id}` cách nhau vài giây, dùng `wait.for` của Trigger.dev.
-  - **Gọi lại:** gửi `callback_url`, agent POST lượt phân loại đã xong (cùng dạng `GET /v1/design-classifications/{classification_id}`) tới đó. Header `X-Agent-Signature: sha256=<HMAC-SHA256 của thân request, khoá AGENT_API_KEY>`; thử 3 lần. Bên nhận phải kiểm chữ ký. Trigger.dev có thể dùng URL hoàn tất của waitpoint token làm `callback_url` (cần thử khi làm adapter).
+- **Nhận kết quả bằng cách hỏi lại:** task Trigger gọi `GET /v1/design-classifications/{classification_id}` cách nhau vài giây, dùng `wait.for` của Trigger.dev. Agent không gọi ngược vào InkMotion.
 - Agent lưu file design theo sha256 trong `data/designs/` để đo, **không ghi link** (link R2 có chữ ký và có hạn).
 
 ### 4.4 Cấu hình
@@ -162,10 +157,9 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 
 | Biến | Ý nghĩa |
 |---|---|
-| `AGENT_API_KEY` | Khoá InkMotion gửi; cũng dùng ký callback. Ít nhất 32 ký tự. Không đặt thì server chỉ chạy được `--no-auth` trên 127.0.0.1 |
+| `AGENT_API_KEY` | Khoá InkMotion gửi. Ít nhất 32 ký tự. Không đặt thì server chỉ chạy được `--no-auth` trên 127.0.0.1 |
 | `OPENAI_API_KEY` | Để GPT chấm ca khó |
 | `AGENT_DESIGN_HOSTS` | Máy chủ được tải design thêm (R2 của InkMotion) |
-| `AGENT_CALLBACK_HOSTS` | Máy chủ được gọi lại |
 | `AGENT_WORKERS` | Số lượt phân loại xử lý cùng lúc (mặc định 2) |
 | `AGENT_DATA_DIR` | Thư mục duy nhất server ghi: `queue.sqlite` (hàng đợi), `designs/` (file design theo sha256), `runs/` (nhật ký, ảnh ghép). Mặc định `data/` của repo; image Docker đặt `/app/data`. Không tự xoá: đĩa đầy thì xoá file cũ trong `designs/` và `runs/images/` |
 | `AGENT_PORT` | Chỉ cho Docker: cổng trên máy chủ, mở ở 127.0.0.1 (mặc định 8000) |
@@ -239,7 +233,7 @@ sudo systemctl reload caddy
 
 | Việc | Chỗ |
 |---|---|
-| Adapter gọi agent: `submitClassification`, `getClassification`, kiểm chữ ký callback; `*.mock.ts` | `packages/integrations/src/ai-design-classifier/` |
+| Adapter gọi agent: `submitClassification`, `getClassification`; `*.mock.ts` | `packages/integrations/src/ai-design-classifier/` |
 | Biến môi trường `COLOR_AGENT_URL`, `COLOR_AGENT_KEY` (thêm vào `trigger/.env.example`, đặt trên dashboard từng môi trường) | `trigger/` |
 | Task `classify-design`: đọc `design_files`, ký link R2 15 phút, chọn màu, gửi lượt phân loại, đợi, ghi kết quả | `trigger/src/trigger/` |
 | Gọi task khi một mặt in có file mới và design dùng được | cùng chỗ đang gọi `render-design-thumbnail` |
@@ -272,7 +266,7 @@ sudo systemctl reload caddy
 - **Bề mặt lộ ra:** `/docs` và `/openapi.json` tắt mặc định (`AGENT_DOCS`), ReDoc luôn tắt. Response có `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`; không gửi header `Server`. Lỗi nội bộ chỉ trả "Lỗi nội bộ của agent", không lộ chi tiết.
 - **Mạng:** server chỉ nghe 127.0.0.1 (Docker: cổng publish ở 127.0.0.1); HTTPS và HSTS do reverse proxy; Caddy giới hạn thân request 50 MB.
 - **Container:** người dùng không phải root, hệ thống file chỉ đọc trừ volume dữ liệu, bỏ mọi quyền hệ thống, `no-new-privileges`, giới hạn RAM/CPU.
-- **Chưa có:** giới hạn số request theo IP (khoá 32 ký tự ngẫu nhiên nên dò khoá không khả thi; cần thì thêm ở reverse proxy) và khoá ký callback tách riêng khỏi khoá API (hiện dùng chung `AGENT_API_KEY`).
+- **Chưa có:** giới hạn số request theo IP (khoá 32 ký tự ngẫu nhiên nên dò khoá không khả thi; cần thì thêm ở reverse proxy).
 - **Gửi cho OpenAI:** chỉ ảnh ghép (design trên nền màu áo) và lời dặn; không link, không tên shop, không id nội bộ. `store: false`.
 - **InkMotion ghi bảng gợi ý:** nghiệm thu Bước 7 và P10-T03 yêu cầu quyền chỉ ghi được bảng gợi ý, không dùng service role rộng quyền. Đề xuất (cần PoC): một role Postgres riêng chỉ đọc các cột cần và chỉ ghi `design_classifications` qua một hàm. pgTAP thử ghi `designs`, `listings`, bảng tiền phải bị chặn. Nếu InkMotion giữ service role như các task design hiện có thì phải ghi rõ là **chưa đạt** tiêu chí này.
 - **Người dùng:** ai đọc được design thì đọc được gợi ý; không vai nào ghi, sửa hay xoá được.
@@ -282,10 +276,10 @@ sudo systemctl reload caddy
 
 | # | Việc | Repo | Xong khi | Trạng thái |
 |---|---|---|---|---|
-| 1 | Server phân loại qua API: hàng đợi, chống trùng, khoá API, gọi lại, chạy trên máy, file systemd và Caddy | design-agent | Test qua; chạy thật trên máy với design thật | **Xong 12/12/2026** (388 test; một lượt phân loại 3 màu xong khoảng 3 giây) |
+| 1 | Server phân loại qua API: hàng đợi, chống trùng, khoá API, chạy trên máy, file systemd và Caddy | design-agent | Test qua; chạy thật trên máy với design thật | **Xong 12/12/2026** (388 test; một lượt phân loại 3 màu xong khoảng 3 giây) |
 | 2 | Chạy lại `trace-v0.4` qua OpenAI API (57 ca GPT), so với V2.1 | design-agent | Biết nhãn có lệch không và người duyệt chấp nhận | Chờ OpenAI key |
 | 3 | Tan duyệt tài liệu này | — | Duyệt các điểm ở mục 0 và mục 9 | Chờ |
-| 4 | Adapter `ai-design-classifier` + mock | inkmotion | Test trên mock: gửi, hỏi lại, lỗi, chữ ký callback | |
+| 4 | Adapter `ai-design-classifier` + mock | inkmotion | Test trên mock: gửi, hỏi lại, lỗi | |
 | 5 | `design_classifications` + RLS + pgTAP + quyền ghi riêng | inkmotion | Thử ghi bảng khác bị chặn | |
 | 6 | Task `classify-design` + gọi khi có file mới | inkmotion | Chạy với agent trên máy (`pnpm dev:trigger`); chạy lại không trùng dòng; file đổi giữa chừng không ghi kết quả cũ | |
 | 7 | Máy Debian + tên miền + HTTPS; Staging gọi được | hạ tầng | `GET /health` qua HTTPS; lượt phân loại từ Staging xong | Chờ chốt máy |
@@ -305,7 +299,7 @@ sudo systemctl reload caddy
 | 7 | Mặt in, kiểu in DTG/DTF, tone designer khai | Không dùng trong luật; mỗi mặt chấm riêng, gộp theo mức xấu nhất |
 | 8 | Khi nào hiện cho seller; có tắt sẵn màu Không hợp không | Chưa hiện cho tới khi đạt nghiệm thu; khi hiện thì chỉ gợi ý, không tự tắt |
 | 9 | Thời gian mục tiêu mỗi design (Bước 5 của yêu cầu gốc) | Đo ở bước 8 rồi chốt |
-| 10 | Hỏi lại hay gọi lại | Hỏi lại trước (đơn giản); gọi lại khi đã có HTTPS hai chiều |
+| 10 | Hỏi lại hay gọi lại | **Đã chốt 12/12/2026: chỉ hỏi lại.** Agent không gọi ngược vào InkMotion |
 
 ## 10. Vì sao không dùng Codex
 

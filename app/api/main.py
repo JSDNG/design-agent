@@ -1,4 +1,4 @@
-"""Server agent: nhận lượt phân loại design × màu áo qua API, xử lý nền, trả kết quả khi hỏi lại hoặc gọi lại.
+"""Server agent: nhận lượt phân loại design × màu áo qua API, xử lý nền; bên gọi hỏi lại kết quả theo id.
 
 Không ghi database của hệ thống gọi; chỉ lưu hàng đợi job của chính nó (SQLite trong AGENT_DATA_DIR).
 Cấu hình bằng biến môi trường, xem `.env.example` và docs/integration/nhung-agent-vao-inkmotion.md.
@@ -25,7 +25,7 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from agents.color_classifier import decision, vision
-from app.core import callbacks, classifier, jobs
+from app.core import classifier, jobs
 from app.core.config import MIN_KEY_LENGTH, VERSION, Settings
 from app.schemas.classifications import (MAX_COLORS, ClassificationRequest, ClassificationResult, DesignClassification,
                                           ErrorBody, Health)
@@ -53,20 +53,11 @@ def processor(service):
     return process
 
 
-def notifier(settings, send=callbacks.send):
-    """Lượt phân loại xong (hay lỗi) mà có callback_url thì POST lượt phân loại tới đó, ký bằng AGENT_API_KEY."""
-    def notify(job):
-        url = job["request"].get("callback_url")
-        if url:
-            send(url, DesignClassification.from_job(job).model_dump(mode="json"), settings.api_key)
-    return notify
-
-
 @lru_cache
 def get_runner():
     settings = get_settings()
     store = jobs.JobStore(settings.queue_path)
-    return jobs.JobRunner(store, processor(get_service()), settings.workers, notifier(settings))
+    return jobs.JobRunner(store, processor(get_service()), settings.workers)
 
 
 @contextlib.asynccontextmanager
@@ -173,7 +164,7 @@ async def internal_error(request: Request, error: Exception):
 
 def _errors(*codes):
     """Khai báo trong OpenAPI các mã lỗi một đường dẫn có thể trả, cùng dạng ErrorBody."""
-    described = {400: "Request sai: link lạ, kiểu áo hay màu không có, callback lạ, file không phải PNG",
+    described = {400: "Request sai: link lạ, kiểu áo hay màu không có, file không phải PNG",
                  401: "Sai hoặc thiếu khoá API", 404: "Không có lượt phân loại này",
                  409: "Idempotency-Key đã dùng cho request khác", 422: "Request sai định dạng (thiếu trường, sai kiểu)",
                  502: "Không tải được design", 503: "Muốn AI xem mà máy agent chưa đặt OPENAI_API_KEY"}
@@ -195,14 +186,12 @@ def list_styles(service: Service):
 @app.post("/v1/design-classifications", response_model=DesignClassification, status_code=status.HTTP_202_ACCEPTED, dependencies=Authorized,
           responses={200: {"model": DesignClassification, "description": "Idempotency-Key đã có với cùng request: trả lượt phân loại cũ"},
                      **_errors(400, 401, 409, 422, 503)})
-def create_classification(request: ClassificationRequest, service: Service, runner: Runner, settings: SettingsDep,
-                       response: Response, idempotency_key: Annotated[str | None, Header(max_length=200)] = None):
-    """Nhận một lượt phân loại, xử lý nền. Kiểm link, kiểu áo, màu, AI và callback ngay; lỗi tải hay chấm báo trong lượt phân loại."""
+def create_classification(request: ClassificationRequest, service: Service, runner: Runner, response: Response,
+                          idempotency_key: Annotated[str | None, Header(max_length=200)] = None):
+    """Nhận một lượt phân loại, xử lý nền. Kiểm link, kiểu áo, màu và AI ngay; lỗi tải hay chấm báo trong lượt phân loại."""
     service.validate_url(request.design_url)
     service.validate_scope(request.style_code, request.colors)
     service.validate_ai_review(request.ai_review)
-    if request.callback_url and not (settings.api_key and callbacks.allowed(request.callback_url, settings.callback_hosts)):
-        raise classifier.InputError("callback_url không được nhận: chỉ https tới máy chủ trong AGENT_CALLBACK_HOSTS")
     job, created = runner.store.create(request.model_dump(mode="json"), idempotency_key)
     if created:
         runner.wake()

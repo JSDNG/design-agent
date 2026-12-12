@@ -1,9 +1,6 @@
-"""Test server nhận job: hàng đợi bền, chống trùng, xác thực, gọi lại khi xong. Không gọi mạng, không gọi GPT thật."""
+"""Test hàng đợi và API phân loại: hàng đợi bền, chống trùng, xác thực. Không gọi mạng, không gọi GPT thật."""
 
 import dataclasses
-import hashlib
-import hmac
-import json
 import sys
 import tempfile
 import unittest
@@ -15,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from fastapi.testclient import TestClient  # noqa: E402
 
 from app.api import main  # noqa: E402
-from app.core import callbacks, classifier, jobs  # noqa: E402
+from app.core import classifier, jobs  # noqa: E402
 from app.core.config import Settings  # noqa: E402
 from tests.test_api import REFERENCES, SCOPE, URL, needs_vision, png_bytes  # noqa: E402
 
@@ -74,14 +71,13 @@ class RunnerTest(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
         self.store = jobs.JobStore(Path(self.folder.name) / "jobs.sqlite")
-        self.notified = []
 
     def tearDown(self):
         self.store.close()
         self.folder.cleanup()
 
     def runner(self, process):
-        return jobs.JobRunner(self.store, process, workers=1, notify=self.notified.append)
+        return jobs.JobRunner(self.store, process, workers=1)
 
     def test_known_errors_become_failed_jobs_with_a_code(self):
         cases = [(classifier.InputError("Màu lạ"), "invalid_input", "Màu lạ"),
@@ -93,13 +89,11 @@ class RunnerTest(unittest.TestCase):
             job, _ = self.store.create(REQUEST, None)
             self.runner(boom).run_pending()
             self.assertEqual(self.store.get(job["job_id"])["error"], {"code": code, "message": message})
-        self.assertEqual(len(self.notified), 3)
 
-    def test_completed_job_keeps_the_result_and_notifies(self):
+    def test_completed_job_keeps_the_result(self):
         job, _ = self.store.create(REQUEST, None)
         self.runner(lambda request: {"colors": request["colors"]}).run_pending()
         self.assertEqual(self.store.get(job["job_id"])["result"], {"colors": ["BLACK", "SAND"]})
-        self.assertEqual(self.notified[0]["job_id"], job["job_id"])
 
     def test_threads_process_jobs_in_the_background(self):
         runner = self.runner(lambda request: {"done": True})
@@ -113,55 +107,12 @@ class RunnerTest(unittest.TestCase):
         self.assertEqual(self.store.get(job["job_id"])["status"], "completed")
 
 
-class CallbackTest(unittest.TestCase):
-    def test_body_is_signed_with_the_shared_key(self):
-        sent = []
-
-        def opener(request, timeout):
-            sent.append(request)
-            return _Response(200)
-
-        self.assertTrue(callbacks.send("https://hook.test/x", {"job_id": "j1"}, KEY, opener=opener, sleep=lambda s: None))
-        body = sent[0].data
-        expected = "sha256=" + hmac.new(KEY.encode(), body, hashlib.sha256).hexdigest()
-        self.assertEqual(sent[0].get_header("X-agent-signature"), expected)
-        self.assertEqual(json.loads(body), {"job_id": "j1"})
-
-    def test_failures_are_retried_then_given_up(self):
-        calls = []
-
-        def opener(request, timeout):
-            calls.append(1)
-            raise OSError("mất mạng")
-
-        self.assertFalse(callbacks.send("https://hook.test/x", {}, KEY, opener=opener, sleep=lambda s: None))
-        self.assertEqual(len(calls), callbacks.ATTEMPTS)
-
-    def test_only_https_on_listed_hosts_is_allowed(self):
-        hosts = frozenset({"hook.test"})
-        self.assertTrue(callbacks.allowed("https://hook.test/a", hosts))
-        self.assertFalse(callbacks.allowed("http://hook.test/a", hosts))
-        self.assertFalse(callbacks.allowed("https://evil.test/a", hosts))
-
-
-class _Response:
-    def __init__(self, status):
-        self.status = status
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *args):
-        return False
-
-
 class SettingsTest(unittest.TestCase):
     def test_reads_environment_with_defaults(self):
         settings = Settings.from_env({"AGENT_API_KEY": KEY, "AGENT_DESIGN_HOSTS": "a.r2.dev, b.test",
-                                      "AGENT_CALLBACK_HOSTS": "hook.test", "AGENT_WORKERS": "3"})
+                                      "AGENT_WORKERS": "3"})
         self.assertEqual((settings.api_key, settings.workers), (KEY, 3))
         self.assertEqual(settings.design_hosts, frozenset({"a.r2.dev", "b.test"}))
-        self.assertEqual(settings.callback_hosts, frozenset({"hook.test"}))
         self.assertIsNone(Settings.from_env({}).api_key)
 
     def test_server_refuses_to_listen_outside_this_machine_without_a_key(self):
@@ -191,12 +142,9 @@ class JobApiTest(unittest.TestCase):
             scope=SCOPE, references=lambda style: REFERENCES, ask=ask, download=download, ai_available=lambda: True,
             out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision,
             extra_hosts=frozenset({"bucket.r2.test"}))
-        self.settings = Settings(api_key=KEY, workers=1, data_dir=root, design_hosts=frozenset({"bucket.r2.test"}),
-                                 callback_hosts=frozenset({"hook.test"}))
+        self.settings = Settings(api_key=KEY, workers=1, data_dir=root, design_hosts=frozenset({"bucket.r2.test"}))
         self.store = jobs.JobStore(root / "jobs.sqlite")
-        self.calls = []
-        self.runner = jobs.JobRunner(self.store, main.processor(self.service), workers=1,
-                                     notify=main.notifier(self.settings, lambda *args: self.calls.append(args)))
+        self.runner = jobs.JobRunner(self.store, main.processor(self.service), workers=1)
         overrides = {main.get_service: lambda: self.service, main.get_settings: lambda: self.settings,
                      main.get_runner: lambda: self.runner}
         main.app.dependency_overrides.update(overrides)
@@ -237,7 +185,8 @@ class JobApiTest(unittest.TestCase):
         self.assertEqual(self.submit({**REQUEST, "colors": ["WHITE"]}, headers).status_code, 409)
 
     def test_bad_requests_are_refused_before_queueing(self):
-        bad = [{**REQUEST, "design_url": "https://la.test/a.png"}, {**REQUEST, "callback_url": "https://evil.test/x"},
+        bad = [{**REQUEST, "design_url": "https://la.test/a.png"}, {**REQUEST, "callback_url": "https://hook.test/x"},
+               {**REQUEST, "use_gpt": True},
                {**REQUEST, "colors": []}]
         for body in bad:
             self.assertIn(self.submit(body).status_code, (400, 422), body)
@@ -255,12 +204,10 @@ class JobApiTest(unittest.TestCase):
         main.app.dependency_overrides[main.get_service] = lambda: self.service
         self.assertEqual(self.submit().status_code, 503)
 
-    def test_callback_receives_the_finished_job(self):
-        accepted = self.submit({**REQUEST, "callback_url": "https://hook.test/done"})
-        self.runner.run_pending()
-        url, payload, secret = self.calls[0]
-        self.assertEqual((url, payload["id"], payload["status"], secret),
-                         ("https://hook.test/done", accepted.json()["id"], "completed", KEY))
+    def test_unknown_fields_are_refused_by_name(self):
+        response = self.submit({**REQUEST, "use_gpt": True})
+        self.assertEqual(response.status_code, 422)
+        self.assertEqual([d["target"] for d in response.json()["error"]["details"]], ["use_gpt"])
 
 
 if __name__ == "__main__":

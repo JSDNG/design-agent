@@ -73,7 +73,7 @@ Kiểm tự động trong `tests/test_conventions.py`.
 | `agents/color_classifier/` | Lõi agent: hợp đồng kết quả, áp luật, GPT (lời dặn, kiểm câu trả lời), ảnh ghép; `SKILL.md` và `references/` |
 | `tools/{image,contrast,color}_analysis/` | Đọc ảnh, đo ΔE / độ sáng / mảng lộ ra nền áo, hex màu áo |
 | `providers/openai_api.py` | Gọi OpenAI Responses API |
-| `app/` | Server: API, hàng đợi (SQLite), khoá API, gọi lại, bảng màu, tải design |
+| `app/` | Server: API, hàng đợi (SQLite), khoá API, bảng màu, tải design |
 | `configs/` | Luật đang chạy và bảng màu chuẩn |
 | `tools/measure_design.py` | Lệnh nhập tay |
 | `Dockerfile`, `docker-compose.yml` | Đóng gói chạy riêng bằng Docker |

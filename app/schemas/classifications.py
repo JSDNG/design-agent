@@ -13,7 +13,7 @@ với nhà cung cấp AI (gpt → ai_review).
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 MAX_COLORS = 20
 DATE_TIME = {"format": "date-time"}
@@ -32,6 +32,9 @@ FailureCode = Literal["invalid_input", "download_failed", "ai_unavailable", "int
 
 
 class ClassificationInput(BaseModel):
+    # Trường lạ (gõ sai, tên cũ như use_gpt) báo 422 thay vì bị bỏ qua.
+    model_config = ConfigDict(extra="forbid")
+
     style_code: str = Field(description="Mã kiểu áo trong bảng màu chuẩn (GET /v1/styles)", examples=["G5000"])
     colors: list[str] = Field(min_length=1, max_length=MAX_COLORS, description="Tên màu áo trong bảng màu chuẩn",
                               examples=[["BLACK", "WHITE"]])
@@ -40,8 +43,6 @@ class ClassificationInput(BaseModel):
 
 class ClassificationRequest(ClassificationInput):
     design_url: str = Field(description="Link PNG đem in: https, máy chủ được phép (link R2 có hạn được)")
-    callback_url: str | None = Field(None, description="https, máy chủ trong AGENT_CALLBACK_HOSTS; xong thì agent POST "
-                                                       "lượt phân loại tới đây, ký header X-Agent-Signature")
 
 
 class Metrics(BaseModel):
