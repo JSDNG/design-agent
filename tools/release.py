@@ -1,11 +1,11 @@
 """Đóng gói bản phát hành agent: file phiên bản (release manifest), kiểm khớp, kiểm hồi quy, xuất zip.
 
 Chạy từ gốc repo:
-    python -m tools.release --write        # cập nhật phần tự sinh của releases/agent-v0.2.json (giữ phần ghi tay)
+    python -m tools.release --write        # cập nhật phần tự sinh của releases/agent-v0.3.json (giữ phần ghi tay)
     python -m tools.release --verify       # repo còn khớp bản phát hành không (mã băm từng file, phiên bản luật / lời dặn)
     python -m tools.release --regression   # chạy lại code trên bộ trace, so với lượt code của vòng chấm (cần data/ trên máy)
     python -m tools.release --export       # kiểm khớp, mọi hãng bảng màu chuẩn đã da_training, rồi xuất zip
-Bản cũ: thêm --manifest releases/agent-v0.1.json (vd. --verify; repo hiện tại không còn khớp v0.1).
+Bản cũ: thêm --manifest releases/agent-v0.2.json (vd. --verify; repo hiện tại không còn khớp bản cũ).
 """
 
 import argparse
@@ -20,7 +20,7 @@ from pathlib import Path
 from training.datasets import standard_colors
 
 ROOT = Path(__file__).resolve().parents[1]
-MANIFEST = ROOT / "releases/agent-v0.2.json"  # bản đang làm
+MANIFEST = ROOT / "releases/agent-v0.3.json"  # bản đang làm
 DIST = ROOT / "dist"
 REFERENCES_DIR = ROOT / "agents/color_classifier/references"
 # Tài liệu của agent, sinh từ đúng dữ liệu code đang dùng (tools/agent_references.py).
@@ -51,7 +51,7 @@ FILES = [
     ("app/core/checks.py", "chay"),
     ("app/schemas/checks.py", "chay"),
     ("tools/measure_design.py", "chay"),
-    ("providers/codex.py", "chay"),
+    ("providers/openai_api.py", "chay"),
     ("training/datasets/base_source.py", "chay"),
     ("training/datasets/build_case_list.py", "chay"),
     ("training/datasets/build_hop_samples.py", "chay"),

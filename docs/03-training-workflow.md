@@ -11,7 +11,7 @@ flowchart TD
   A[Nhập tay: file design, loại áo, màu áo] --> B[Kiểm tra đầu vào, tra mã hex]
   B --> C[Bước A, Python: palette, ΔE, vùng chìm, nền đặc]
   C -->|Ca rõ| D[Code quyết định]
-  C -->|Ca khó| E[Bước B, GPT qua Codex xem mockup]
+  C -->|Ca khó| E[Bước B, GPT qua OpenAI API xem ảnh]
   D --> F[Kiểm tra kết quả, lưu ra file trên máy]
   E --> F
   F --> G[Chấm: người hoặc phiên chấm mù]
@@ -52,7 +52,7 @@ flowchart TD
 | T1 | Ca lịch sử | Chia theo design, một design chỉ nằm ở một tập | Tập tìm luật; bộ trace 100 cặp (50 Hợp, 30 Không hợp, 20 lưng chừng) ở `data/evaluation/` | Quỳnh |
 | T2 | Tập tìm luật | Đo ΔE, % diện tích chìm, nền đặc | Bảng số đo ở `training/backtracking/` | Opus viết tool |
 | T3 | Số đo và nhãn | Tìm ngưỡng tách hai nhóm | Luật tiếng Việt có phiên bản ở `training/rules/`, kèm tỷ lệ khớp | Fable |
-| T4 | Bộ trace, luật | Chạy tool; payload không chứa nhãn đáp án | Kết quả từng ca ở `evaluation/trace_v1/` | GPT qua Codex |
+| T4 | Bộ trace, luật | Chạy tool; payload không chứa nhãn đáp án | Kết quả từng ca ở `evaluation/trace_v1/` | GPT qua OpenAI API |
 | T5 | File in, mockup, kết quả, nhãn | Chấm 6 trục; phiên riêng, không đọc code và hội thoại build | Một dòng trace mỗi vòng và danh sách ca sai | Fable (phiên khác) |
 | T6 | Ca lưng chừng | Designer chấm; sửa theo nhóm lỗi rồi chạy lại T4–T5 | `evaluation/trace_v2/`, phân tích ở `training/error_analysis/` | Designer |
 | T7 | Luật, ngưỡng, ca khó | Đóng gói | File skill | Quỳnh, Tan xem |
@@ -146,7 +146,7 @@ curl -X POST http://127.0.0.1:8000/v1/checks/upload -F "file=@design.png;type=im
 | `POST /v1/checks` | JSON `design_url` (https, máy chủ ảnh của team), `product_style` (mã kiểu áo), `colors` (1–20), `use_gpt` (mặc định false) | mỗi màu: `status`, `label`, `score`, `reason_codes`, `reasons`, `decision_source`, `metrics` (ΔE, % chìm, % lộ ra áo, nền đặc), `gpt` (bản lời dặn, thời gian chờ) |
 | `POST /v1/checks/upload` | form: `file` (PNG ≤ 40 MB), `product_style`, `colors` (lặp lại), `use_gpt` | như trên |
 
-Lỗi: 400 request sai (link lạ, kiểu áo / màu không có trong bảng chuẩn, file không phải PNG), 422 thiếu trường, 502 tải design lỗi, 503 muốn gọi GPT mà máy chưa có Codex. Kết quả và câu lỗi không chứa link design. Mỗi request ghi nối vào `data/evaluation/manual/runs.jsonl` với mã lượt `<thời điểm>-api-<design>`.
+Lỗi: 400 request sai (link lạ, kiểu áo / màu không có trong bảng chuẩn, file không phải PNG), 422 thiếu trường, 502 tải design lỗi, 503 muốn gọi GPT mà máy chưa đặt `OPENAI_API_KEY`. Kết quả và câu lỗi không chứa link design. Mỗi request ghi nối vào `data/evaluation/manual/runs.jsonl` với mã lượt `<thời điểm>-api-<design>`.
 
 **Nguồn của thiết kế API.** Trường kết quả theo `ClassificationResult` ([hợp đồng dữ liệu](02-data-contracts.md)) và mục 2 [yêu cầu gốc](requirements/quy-trinh-agent-phan-loai-design.md); dùng FastAPI theo [kiến trúc](01-architecture.md). Phần còn lại người triển khai tự đặt để test, **chưa ai duyệt**:
 - Tên đường dẫn (`/health`, `/v1/styles`, `/v1/checks`, `/v1/checks/upload`), trường request (`design_url`, `product_style`, `colors`, `use_gpt`), cách tải file lên và mã lỗi.
@@ -166,7 +166,7 @@ Lỗi: 400 request sai (link lạ, kiểu áo / màu không có trong bảng chu
 .venv/bin/python -m evaluation.evaluators.run_tool_b --send             # gửi ảnh ca khó tới OpenAI (cần đồng ý từng lần)
 .venv/bin/python -m evaluation.evaluators.judge_pack --round V1.3       # đóng gói cho phiên chấm mù
 ```
-- Tool B cần Codex CLI đã đăng nhập (`npm install -g @openai/codex`, `codex login`).
+- Tool B gọi thẳng OpenAI Responses API: cần biến môi trường `OPENAI_API_KEY` (từ 12/12/2026 bỏ Codex; model `gpt-6.2-sol`, suy luận `none`, như Codex mặc định đã chấm V2.1).
 - Lời dặn GPT có số phiên bản (`PROMPT_VERSION` trong `agents/color_classifier/vision.py`). Đổi lời dặn thì tăng số; kết quả mỗi bản ở `tool_b/results-<bản>.jsonl`, gói chấm ở `judge/<bộ test>-<luật>-<bản>/`, không ghi đè bản cũ.
 - Mỗi lần chạy tool A, tool B ghi nối vào `data/evaluation/trace_v0/runs.jsonl` kèm run_id.
 - Chấm mù: chép gói ra thư mục ngoài repo (ví dụ `~/cham-mu/vong-2`), mở Claude Code ở đó, chọn Fable, bảo làm theo `HUONG-DAN.md`. Phiên chấm ghi `ket-qua.md`, `ca-sai.csv`; chép về gói trong repo và ghi dòng trace vào [nhật ký vòng](reports/p07-cham-mu.md).

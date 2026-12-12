@@ -36,7 +36,7 @@ Kèm mã lý do và câu lý do tiếng Việt (ca Hợp để trống), nguồn
 - Chấm đúng như ảnh đang thấy, không suy đoán chuyện in nhỏ hay in mờ. Nhãn phải khớp với câu lý do.
 
 ## Cách chạy
-Cần Python 3.12+ và uv; gọi GPT thì cần thêm Codex CLI đã đăng nhập.
+Cần Python 3.12+ và uv; gọi GPT thì cần biến môi trường `OPENAI_API_KEY` (OpenAI Responses API, model `gpt-6.2-sol`).
 ```bash
 unzip design-color-agent-v<phiên bản>.zip && cd design-color-agent-v<phiên bản>
 uv sync --frozen --no-dev
@@ -50,7 +50,7 @@ uv sync --frozen --no-dev
 | `POST /v1/checks` | JSON: `design_url`, `product_style` (mã kiểu áo), `colors`, `use_gpt` |
 | `POST /v1/checks/upload` | Form: `file` (PNG), `product_style` (mã kiểu áo), `colors` (lặp lại), `use_gpt` |
 
-Lỗi: 400 request sai (link lạ, kiểu áo hoặc màu không có trong bảng chuẩn, file không phải PNG), 422 thiếu trường, 502 tải design lỗi, 503 muốn gọi GPT mà máy chưa có Codex.
+Lỗi: 400 request sai (link lạ, kiểu áo hoặc màu không có trong bảng chuẩn, file không phải PNG), 422 thiếu trường, 502 tải design lỗi, 503 muốn gọi GPT mà máy chưa đặt `OPENAI_API_KEY`.
 
 ## Phạm vi và an toàn
 - Chỉ ghi file kết quả và nhật ký trên máy (`data/evaluation/manual/`). Không ghi database; không sửa design, listing, file in hay dữ liệu tài chính.

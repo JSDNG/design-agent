@@ -9,12 +9,11 @@ Chạy từ gốc repo:
 
 import argparse
 import json
-import shutil
 from pathlib import Path
 
 from agents.color_classifier.workflow import OUT_DIR, RUNS, add_vision, previews, record_run
 from agents.color_classifier.workflow import measure as run
-from providers import codex
+from providers import openai_api
 from training.datasets import build_case_list, design_store, hex_table, standard_colors
 
 
@@ -59,7 +58,7 @@ def main():
     parser.add_argument("--print-method", choices=("DTG", "DTF"))
     parser.add_argument("--tone", choices=("light", "dark", "all"))
     parser.add_argument("--mockup", type=Path, help="ảnh mockup của đúng một màu; gửi GPT thay cho ảnh phẳng")
-    parser.add_argument("--send", action="store_true", help="ca khó: gửi ảnh tới OpenAI qua Codex")
+    parser.add_argument("--send", action="store_true", help="ca khó: gửi ảnh tới OpenAI API (cần OPENAI_API_KEY)")
     parser.add_argument("--verdict", choices=("hop", "can_nhac", "khong_hop"), help="đánh giá của người thử")
     parser.add_argument("--note", help="lý do ngắn của người thử")
     args = parser.parse_args()
@@ -90,8 +89,8 @@ def main():
         parser.error(f"Không thấy mockup: {args.mockup}")
     if args.mockup and len(args.color) > 1:
         parser.error("--mockup chỉ dùng khi nhập một màu")
-    if args.send and not shutil.which("codex"):
-        parser.error("Chưa cài Codex CLI hoặc chưa có trong PATH")
+    if args.send and not openai_api.available():
+        parser.error(f"Chưa đặt {openai_api.KEY_ENV}")
     try:
         references = hex_table.load(args.style)
         result = run(args.design, args.style, args.color, hex_table.scope(), references)
@@ -105,7 +104,7 @@ def main():
 
     if args.send:
         sent = {name: args.mockup for name in images} if args.mockup else images
-        add_vision(result, sent, codex.ask)
+        add_vision(result, sent, openai_api.ask)
     record_run(result)
     out = OUT_DIR / f"{result['design_id']}-{args.style.replace(' ', '_')}.json"
     text = json.dumps(result, ensure_ascii=False, indent=2) + "\n"

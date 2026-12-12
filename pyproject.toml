@@ -5,6 +5,7 @@ requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
     "numpy>=2",
+    "openai>=3.67.0",
     "pillow>=11",
     "python-multipart>=0.0.18",
     "scikit-image>=0.25",

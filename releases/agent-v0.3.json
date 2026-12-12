@@ -1,0 +1,242 @@
+{
+  "agent": "design-color-agent",
+  "version": "0.3.0",
+  "status": "đang làm, chưa chấm",
+  "approved_by": null,
+  "note": "Nhánh feat/agent-v0.3 (12/12/2026): bỏ Codex, GPT gọi thẳng OpenAI Responses API (model gpt-6.2-sol, suy luận none, như Codex mặc định đã chấm V2.1) để nhúng được vào InkMotion. Luật v4.2, lời dặn p6 giữ nguyên. Số kiểm chứng dưới đây là của v0.2 (qua Codex); phải chạy lại trace-v0.4 qua API trước khi dùng.",
+  "evaluation": {
+    "dataset_version": "trace-v0.4",
+    "cases": 107,
+    "round": "V2.1",
+    "passed": false,
+    "code_run_id": "20261211T175252Z-tool_a-v4.2",
+    "gpt_run_ids": [
+      "20261211T175335Z-tool_b-v4.2-p6",
+      "20261211T232509Z-tool_b-v4.2-p6",
+      "20261211T232520Z-tool_b-v4.2-p6",
+      "20261212T001034Z-tool_b-v4.2-p6"
+    ],
+    "average": 8.4,
+    "pass_threshold": 9,
+    "matched": "74/107",
+    "heavy_errors": 14,
+    "decided_by_code": 50,
+    "decided_by_gpt": 57,
+    "report": "docs/reports/p06-tool-b-trace-v0.4.md",
+    "judge_result": "data/evaluation/trace_v0.4/judge/trace-v0.4-v4.2-p6/ket-qua.md",
+    "known_errors": [
+      "Lỗi nặng thật (4 ca): phần chính khác màu nhưng gần cùng độ sáng với áo sáng hoặc rực bị GPT cho Hợp: mũ cam trên áo đỏ, ảnh xám trên áo SPORT GREY, hình da báo nền be trên áo SAFETY ORANGE, chữ xanh nhạt trên áo AQUATIC.",
+      "10 lỗi nặng còn lại là ca đáp án của bộ test chấm trước định nghĩa chốt 12/12/2026: tóc tối của nhân vật trên áo tối (4), hình đỏ phối theo áo đỏ (2), in được nhưng không nổi bật (4, code cho Hợp 7,2–7,7). Theo định nghĩa hiện hành các ca này là Hợp.",
+      "Lệch một bậc 17 ca: GPT hạ Cân nhắc vì một chi tiết phụ rất nhỏ (5); cho Hợp khi chữ hoạ tiết camo hay hoa có mảng lẫn vào áo (4); gọi Không hợp khi phần chính kém nổi nhưng vẫn nhận ra ngay (4); code cho Hợp khi có mảng tối hoặc trắng đáng kể có viền (4).",
+      "Hơn nửa số ca (57/107) phải gửi GPT; mỗi ca GPT mất khoảng 5–12 giây."
+    ]
+  },
+  "limits": [
+    "Chưa chạy lại bộ test qua OpenAI API: số kiểm chứng là của v0.2 qua Codex.",
+    "Chưa đạt mốc nghiệm thu: điểm trung bình 8,4 (mốc 9), còn lỗi nặng.",
+    "Bộ test trace-v0.4 đã dùng nhiều lần trong lúc chọn luật và lời dặn; bộ độc lập trace-v0.5 (100 cặp, design chưa dùng) đang chờ người chấm.",
+    "GPT xem ảnh ghép phẳng trên hex chuẩn, chưa phải mockup."
+  ],
+  "versions": {
+    "rule_version": "v4.2",
+    "prompt_version": "p6",
+    "metrics_version": "m2",
+    "reason_codes": [
+      "chim_net_chinh",
+      "chim_vien_manh",
+      "nen_dac_lo_o_vuong",
+      "tuong_phan_thap_vung_lon",
+      "mau_gan_trung_mau_ao",
+      "chi_tiet_manh_mat_khi_in"
+    ]
+  },
+  "built_from_commit": "a530cd1",
+  "built_at": "2026-12-12T01:03:13Z",
+  "files": [
+    {
+      "path": "configs/rules-v4.2.json",
+      "role": "quyet_dinh",
+      "sha256": "0b213162b9875432f9c6392910e830f2728685ed0b8f7e262827b1aaf4423509"
+    },
+    {
+      "path": "agents/color_classifier/contract.py",
+      "role": "quyet_dinh",
+      "sha256": "f50f4243758c568c48ac4a775233107ecb64603537a68521460a8dab67b9e82b"
+    },
+    {
+      "path": "agents/color_classifier/decision.py",
+      "role": "quyet_dinh",
+      "sha256": "d75636351289f3e1e67314ed105f882e9a50c4938475e6aafdaf54a91ff1cc12"
+    },
+    {
+      "path": "agents/color_classifier/vision.py",
+      "role": "quyet_dinh",
+      "sha256": "c94b6a4b66e68cae6e791be3fab47b78c63e44cb2038030c7a85b39b9950d6a6"
+    },
+    {
+      "path": "agents/color_classifier/workflow.py",
+      "role": "quyet_dinh",
+      "sha256": "9b9bc85f0cad6e9e1d53ced6e11469df26c2129fcaf7f2f23eb6516c8dbfda32"
+    },
+    {
+      "path": "agents/color_classifier/preview.py",
+      "role": "quyet_dinh",
+      "sha256": "2d136738ef4c2fb11469029b0663cb038bff25ec5542bbfefe8a3a01e654fdc0"
+    },
+    {
+      "path": "tools/__init__.py",
+      "role": "quyet_dinh",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "tools/color_analysis/__init__.py",
+      "role": "quyet_dinh",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "tools/color_analysis/garment_hex.py",
+      "role": "quyet_dinh",
+      "sha256": "ed00886d101b87b4baa600f294146f6f069c88e60e65afedcfde35bf388ce8d7"
+    },
+    {
+      "path": "tools/contrast_analysis/__init__.py",
+      "role": "quyet_dinh",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "tools/contrast_analysis/exposed.py",
+      "role": "quyet_dinh",
+      "sha256": "64dcb88d17cfd5bdb24312bec8e683e210b2b999b8bd205d496f0694e5a0a64b"
+    },
+    {
+      "path": "tools/contrast_analysis/metrics.py",
+      "role": "quyet_dinh",
+      "sha256": "654c3d099d3013ffba3e1b0843ff86b2cb13334517021626b868b9932aa5e8e2"
+    },
+    {
+      "path": "tools/image_analysis/__init__.py",
+      "role": "quyet_dinh",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": "tools/image_analysis/load_design.py",
+      "role": "quyet_dinh",
+      "sha256": "e3acc3810c54b55c83a14f158d15fadaa563f58f01700ce297e1ee771a1dad16"
+    },
+    {
+      "path": "agents/color_classifier/SKILL.md",
+      "role": "huong_dan",
+      "sha256": "58cd59409880ab4d285f3fe424fd42d972ac02200f0482df1ebcf3f4969d9d59"
+    },
+    {
+      "path": "agents/color_classifier/references/luat.md",
+      "role": "huong_dan",
+      "sha256": "771a55b27d323dc8be39fd3ecd5a86cb581d4fae6fa29c32194ce6f03d09afc6"
+    },
+    {
+      "path": "agents/color_classifier/references/dau-vao-dau-ra.md",
+      "role": "huong_dan",
+      "sha256": "501d507eaecb355f05329b6cdc7f3744ecb1300bbde216e6a0b4ae86f4e13b22"
+    },
+    {
+      "path": "agents/color_classifier/references/bang-mau-hex.md",
+      "role": "huong_dan",
+      "sha256": "6af6dab9a206b9d2330c6cc67e2aabc92d941be94799aa01839bae64e75eb4bf"
+    },
+    {
+      "path": "agents/color_classifier/references/kiem-chung.md",
+      "role": "huong_dan",
+      "sha256": "3cb12d20b65a7a063a3192d826915d063fd9a61a2866df021099cdcbcd93a1e2"
+    },
+    {
+      "path": "app/api/main.py",
+      "role": "chay",
+      "sha256": "7a2f58e70fe2c0a5fadbad442b3a17b3cf29e1b2d277bebaf7c24c59db531883"
+    },
+    {
+      "path": "app/core/checks.py",
+      "role": "chay",
+      "sha256": "9bda3bf64b628e2411afb08cd42e104f08c5d512c03a97d9c583dba67d18a096"
+    },
+    {
+      "path": "app/schemas/checks.py",
+      "role": "chay",
+      "sha256": "013138f8a87c71f56842c4c1b7829cfd3c1d4d6badfff963bf42aba8cbc4f178"
+    },
+    {
+      "path": "tools/measure_design.py",
+      "role": "chay",
+      "sha256": "6fdbb63504e9d9d20fdc2567ea2e4a0c1be481a0ab707e470dadfd28efd7f442"
+    },
+    {
+      "path": "providers/openai_api.py",
+      "role": "chay",
+      "sha256": "e2f8336fd195d007bcfde50948a91635001101ca458c30166289eeb95aca9324"
+    },
+    {
+      "path": "training/datasets/base_source.py",
+      "role": "chay",
+      "sha256": "f3a48125ab3dffa26c506db4d1582135968bfedebb97dc10f0800d62aaac92de"
+    },
+    {
+      "path": "training/datasets/build_case_list.py",
+      "role": "chay",
+      "sha256": "a333d2512f4982446cf6b04bd19c6720da308dfe5bbe490719ca02b4fa85e6d6"
+    },
+    {
+      "path": "training/datasets/build_hop_samples.py",
+      "role": "chay",
+      "sha256": "b0e21bf94916bcb14f1777ebf56bc600b2384eb2157309e083dfc4fd4d378bde"
+    },
+    {
+      "path": "training/datasets/build_popular_colors.py",
+      "role": "chay",
+      "sha256": "f0343bbc273e4c57997076c79109233d7473bcf92ff3e2982941b74785834610"
+    },
+    {
+      "path": "training/datasets/color_names.py",
+      "role": "chay",
+      "sha256": "d2c18bad0925247a661b229214fcbbac7c2b2ae02a22376d7225e95bd3d29e51"
+    },
+    {
+      "path": "training/datasets/design_store.py",
+      "role": "chay",
+      "sha256": "6a6aa0f53607037637e51859486cd3f5b466dd15c43c0cafab47652cf749aa14"
+    },
+    {
+      "path": "training/datasets/hex_table.py",
+      "role": "chay",
+      "sha256": "509c16d0e9cadb17fdbbd47008327bc4c0848de4dad011e198a90f04eca9191e"
+    },
+    {
+      "path": "training/datasets/popular_scope.py",
+      "role": "chay",
+      "sha256": "31e87d448609077e1b9a5bd9d84edd5e98c79da265fb087130b876eda47d8ae5"
+    },
+    {
+      "path": "training/datasets/standard_colors.py",
+      "role": "chay",
+      "sha256": "389e58ec1922df617008dd7317b25197ccb8ff39a622495d459a1f0b90060e2e"
+    },
+    {
+      "path": "pyproject.toml",
+      "role": "moi_truong",
+      "sha256": "bb7c22e70031b66558bc78e8b30ce544598168aac235c04cd4cf1a7ecd5feacf"
+    },
+    {
+      "path": "uv.lock",
+      "role": "moi_truong",
+      "sha256": "e23d317783db972fff53bb0b62e3c4ba8087ecd99043d4dda33a7770086a0dad"
+    },
+    {
+      "path": "docs/data/bang-mau-chuan/gildan.csv",
+      "role": "quyet_dinh",
+      "sha256": "2b549e434ee82e363ac33fd3fc0ae1e94f1634f61175f4ce021a9f9a67804dc3"
+    },
+    {
+      "path": "docs/data/bang-mau-chuan/trang-thai.json",
+      "role": "chay",
+      "sha256": "782b99414e6aa0096afe1d2d7608fbb0fe57384ef25d2e1cf2dce507d7e13e2d"
+    }
+  ]
+}

@@ -2,7 +2,6 @@
 
 import hashlib
 import io
-import shutil
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -10,7 +9,7 @@ from pathlib import Path
 from PIL import Image, UnidentifiedImageError
 
 from agents.color_classifier import workflow
-from providers import codex
+from providers import openai_api
 from training.datasets import build_hop_samples as hop
 from training.datasets import design_store, hex_table
 
@@ -27,7 +26,7 @@ class DownloadError(RuntimeError):
 
 
 class GptUnavailable(RuntimeError):
-    """Request muốn gọi GPT nhưng máy chưa có Codex CLI: trả 503."""
+    """Request muốn gọi GPT nhưng máy chưa đặt OPENAI_API_KEY: trả 503."""
 
 
 @dataclass(frozen=True)
@@ -76,7 +75,7 @@ class CheckService:
     def check(self, design, style, colors, use_gpt, source):
         """Đo, áp luật; ca khó gửi GPT khi use_gpt; ghi nối nhật ký với kênh api."""
         if use_gpt and not self.gpt_available():
-            raise GptUnavailable("Máy chạy API chưa cài Codex CLI nên chưa gọi được GPT")
+            raise GptUnavailable("Máy chạy API chưa đặt OPENAI_API_KEY nên chưa gọi được GPT")
         try:
             result = self.measure(design, style, colors, self.scope, self.references(style))
         except ValueError as error:
@@ -89,6 +88,6 @@ class CheckService:
 
 
 def default_service():
-    """Dịch vụ dùng dữ liệu thật: bảng màu chuẩn (mọi kiểu áo × màu), GPT qua Codex."""
-    return CheckService(scope=hex_table.scope(), references=hex_table.load, ask=codex.ask,
-                        download=design_store.from_url, gpt_available=lambda: shutil.which("codex") is not None)
+    """Dịch vụ dùng dữ liệu thật: bảng màu chuẩn (mọi kiểu áo × màu), GPT qua OpenAI API."""
+    return CheckService(scope=hex_table.scope(), references=hex_table.load, ask=openai_api.ask,
+                        download=design_store.from_url, gpt_available=openai_api.available)

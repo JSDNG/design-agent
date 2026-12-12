@@ -11,7 +11,6 @@ Mỗi ca GPT chấm được nối thêm vào <bộ trace đang dùng>/runs.json
 
 import argparse
 import json
-import shutil
 import time
 from functools import partial
 
@@ -19,7 +18,7 @@ from agents.color_classifier import decision, vision
 from evaluation.evaluators import trace_log
 from evaluation.evaluators.run_tool_a import CURRENT, NAMES, ROOT, RUNS, TRACE, dataset_version, read_jsonl, summarize
 from evaluation.evaluators.run_tool_a import OUT as TOOL_A
-from providers import codex
+from providers import openai_api
 from training.backtracking import rating_pairs
 
 OUT = TRACE / "tool_b"
@@ -65,7 +64,7 @@ def render_report(final, labels):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--send", action="store_true", help="gửi ảnh thật tới OpenAI qua Codex")
+    parser.add_argument("--send", action="store_true", help="gửi ảnh thật tới OpenAI API (cần OPENAI_API_KEY)")
     parser.add_argument("--limit", type=int, help="số ca tối đa lần này")
     parser.add_argument("--model")
     args = parser.parse_args()
@@ -77,14 +76,14 @@ def main():
     if not args.send:
         print(f"Cần gửi {len(todo)} ảnh. Thêm --send để gửi tới OpenAI.")
         return
-    if not shutil.which("codex"):
-        parser.error("Chưa cài Codex CLI hoặc chưa có trong PATH")
+    if not openai_api.available():
+        parser.error(f"Chưa đặt {openai_api.KEY_ENV}")
 
     cases = {c["case_id"]: c for c in read_jsonl(TRACE / "cases.jsonl")}
     (TOOL_A / "images").mkdir(parents=True, exist_ok=True)
-    ask = partial(codex.ask, model=args.model)
+    model = args.model or openai_api.MODEL
+    ask = partial(openai_api.ask, model=model)
     OUT.mkdir(parents=True, exist_ok=True)
-    model = args.model or "codex-default"
     run_id = trace_log.new_run_id("tool_b", run_label(todo[0]["rule_version"] if todo else "none", vision.PROMPT_VERSION))
     for number, result in enumerate(todo, start=1):
         case_id = result["sample_id"]

@@ -1,16 +1,23 @@
 """Test tool B: GPT xem ảnh ca khó. Không gọi mạng."""
 
+import base64
 import json
-import subprocess
+import os
 import sys
+import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+import httpx2
+import openai
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from agents.color_classifier import vision  # noqa: E402
-from providers import codex  # noqa: E402
+from providers import openai_api  # noqa: E402
 
 ANSWER = {"label": "khong_hop", "score": 3, "reason_codes": ["chim_net_chinh"], "reasons": ["Chữ đen chìm trên áo Navy"]}
 PENDING = {"sample_id": "s1", "design_id": "d1", "design_version": "sha", "product_style": "Hoodie", "color_id": "NAVY",
@@ -20,45 +27,68 @@ PENDING = {"sample_id": "s1", "design_id": "d1", "design_version": "sha", "produ
                        "lightness_close_percent": 40.0, "lightness_submerged_by_delta": {"10": 30.0, "15": 37.6}}}
 
 
-def fake_runner(output=None, code=0, error=None, calls=None):
-    def run(command, **kwargs):
-        if calls is not None:
-            calls.append((command, kwargs))
-        if error:
-            raise error
-        Path(command[command.index("-o") + 1]).write_text(json.dumps(ANSWER) if output is None else output, encoding="utf-8")
-        return subprocess.CompletedProcess(command, code, "", "")
-    return run
+class FakeResponses:
+    """Thay client.responses của OpenAI: ghi lại tham số, trả câu trả lời dựng sẵn hoặc ném lỗi."""
+
+    def __init__(self, text=None, error=None, status="completed"):
+        self.text, self.error, self.status, self.calls = text, error, status, []
+
+    def create(self, **kwargs):
+        self.calls.append(kwargs)
+        if self.error:
+            raise self.error
+        return SimpleNamespace(output_text=json.dumps(ANSWER) if self.text is None else self.text, status=self.status,
+                               incomplete_details=None)
 
 
-class RunIsolatedTest(unittest.TestCase):
-    def test_timeout_also_stops_child_processes_that_hold_the_output(self):
-        """codex chạy một tiến trình con giữ stdout; hết giờ phải dừng cả nhóm, không treo chờ tiến trình con."""
-        import time
-        start = time.monotonic()
-        with self.assertRaises(subprocess.TimeoutExpired):
-            codex.run_isolated(["sh", "-c", "sleep 30 & sleep 30"], input="", timeout=1)
-        self.assertLess(time.monotonic() - start, 10)
-
-    def test_normal_run_returns_output_and_exit_code(self):
-        done = codex.run_isolated(["sh", "-c", "cat; echo lỗi >&2; exit 3"], input="xin chào", timeout=10)
-        self.assertEqual((done.returncode, done.stdout, done.stderr.strip()), (3, "xin chào", "lỗi"))
+def fake_client(**kwargs):
+    return SimpleNamespace(responses=FakeResponses(**kwargs))
 
 
-class CodexTest(unittest.TestCase):
-    def test_runs_locked_down_with_prompt_on_stdin(self):
-        calls = []
-        self.assertEqual(codex.ask("a.png", "xin chấm", {}, runner=fake_runner(calls=calls)), ANSWER)
-        command, kwargs = calls[0]
-        for flag in ("--ephemeral", "--ignore-user-config", "features.shell_tool=false", "read-only"):
-            self.assertIn(flag, command)
-        self.assertEqual((command[-1], kwargs["input"]), ("-", "xin chấm"))
+class OpenAIApiTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.image = Path(folder.name) / "a.png"
+        self.image.write_bytes(b"\x89PNG fake")
+
+    def test_sends_prompt_and_image_with_strict_schema_and_pinned_model(self):
+        client = fake_client()
+        self.assertEqual(openai_api.ask(self.image, "xin chấm", vision.SCHEMA, client=client), ANSWER)
+        sent = client.responses.calls[0]
+        self.assertEqual((sent["model"], sent["reasoning"]), (openai_api.MODEL, {"effort": openai_api.REASONING}))
+        self.assertEqual(sent["text"]["format"]["schema"], vision.SCHEMA)
+        self.assertIs(sent["text"]["format"]["strict"], True)
+        self.assertIs(sent["store"], False)
+        text, image = sent["input"][0]["content"]
+        self.assertEqual(text, {"type": "input_text", "text": "xin chấm"})
+        self.assertEqual(image["image_url"], "data:image/png;base64," + base64.b64encode(b"\x89PNG fake").decode())
+
+    def test_model_can_be_overridden(self):
+        client = fake_client()
+        openai_api.ask(self.image, "x", {}, model="gpt-khac", client=client)
+        self.assertEqual(client.responses.calls[0]["model"], "gpt-khac")
 
     def test_failures_become_provider_errors(self):
-        for runner in (fake_runner(code=1), fake_runner(output="không phải JSON"),
-                       fake_runner(error=subprocess.TimeoutExpired("codex", 1)), fake_runner(error=FileNotFoundError())):
-            with self.assertRaises(codex.ProviderError):
-                codex.ask("a.png", "x", {}, runner=runner)
+        request = httpx2.Request("POST", "https://api.openai.com/v1/responses")
+        clients = [fake_client(text="không phải JSON"), fake_client(text=""), fake_client(status="incomplete"),
+                   fake_client(error=openai.APITimeoutError(request=request)),
+                   fake_client(error=openai.RateLimitError("hết hạn mức", response=httpx2.Response(429, request=request),
+                                                           body=None))]
+        for client in clients:
+            with self.assertRaises(openai_api.ProviderError):
+                openai_api.ask(self.image, "x", {}, client=client)
+
+    def test_missing_key_is_a_provider_error_and_not_available(self):
+        self.assertFalse(openai_api.available({}))
+        self.assertTrue(openai_api.available({"OPENAI_API_KEY": "sk-test"}))
+        with mock.patch.dict(os.environ, {}, clear=True):
+            with self.assertRaises(openai_api.ProviderError):
+                openai_api.ask(self.image, "x", {})
+
+    def test_missing_image_is_a_provider_error(self):
+        with self.assertRaises(openai_api.ProviderError):
+            openai_api.ask(self.image.with_name("khong-co.png"), "x", {}, client=fake_client())
 
 
 class VisionTest(unittest.TestCase):
@@ -82,7 +112,7 @@ class VisionTest(unittest.TestCase):
 
     def test_provider_failure_stays_unlabelled(self):
         def boom(image, prompt, schema):
-            raise codex.ProviderError("hết hạn mức")
+            raise openai_api.ProviderError("hết hạn mức")
         result = vision.review(PENDING, "a.png", boom)
         self.assertEqual((result["label"], result["status"]), (None, "error"))
         self.assertIn("hết hạn mức", result["note"])

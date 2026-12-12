@@ -15,13 +15,12 @@ import argparse
 import collections
 import html
 import json
-import shutil
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from functools import partial
 from pathlib import Path
 
 from agents.color_classifier import contract, decision, vision
-from providers import codex
+from providers import openai_api
 from tools.contrast_analysis import exposed
 from tools.image_analysis import load_design
 from training.backtracking import rating_pairs
@@ -201,8 +200,8 @@ def select(folder=FOLDER):
 
 
 def send(prompt_version, workers, limit=None, model=None, folder=FOLDER):
-    if not shutil.which("codex"):
-        raise SystemExit("Chưa cài Codex CLI hoặc chưa có trong PATH")
+    if not openai_api.available():
+        raise SystemExit(f"Chưa đặt {openai_api.KEY_ENV}")
     cases = _read(folder / "cases.jsonl")
     if not cases:
         raise SystemExit("Chưa có cases.jsonl; chạy select trước")
@@ -210,7 +209,7 @@ def send(prompt_version, workers, limit=None, model=None, folder=FOLDER):
     done = {r["case_id"]: r for r in _read(out) if r["status"] == "completed"}
     todo = [c for c in cases if c["case_id"] not in done][:limit]
     rules = decision.load_rules(RULES)
-    ask = partial(codex.ask, model=model)
+    ask = partial(openai_api.ask, model=model or openai_api.MODEL)
 
     def one(case):
         image = folder / "images" / f"{case['case_id']}.png"
