@@ -28,8 +28,9 @@ Bạn là phiên chấm độc lập. **Chỉ đọc thư mục này.** Không �
 
 - `cases.jsonl`: {cases} cặp design × màu áo. Mỗi dòng có:
   - `image`: ảnh design đặt trên nền đúng màu áo (ảnh ghép phẳng, không phải mockup);
-  - `answer`: đáp án. `source` = `fulfilled_orders_ge_3` là màu đã bán từ 3 đơn (dữ liệu thật); `hand_rated` hoặc
-    `rerated_page_9` là người chấm trên ảnh;
+  - `answer`: đáp án. `source` = `cham_lai_trace_v0.3` là người chấm lại trên ảnh theo định nghĩa nhãn bên dưới
+    (có đối chiếu một lượt chấm mù khác); `fulfilled_orders_ge_3` là màu đã bán từ 3 đơn; `hand_rated` hoặc
+    `rerated_page_9` là người chấm trên ảnh theo định nghĩa cũ;
   - `agent`: câu trả lời của agent: nhãn (`hop` / `can_nhac` / `khong_hop`), điểm 0–10, mã lý do, câu lý do,
     ai quyết (`code` hay `gpt_vision`), thời gian xử lý (ms). `status` khác `completed` là agent chưa trả lời được.
 - `summary.json`: số ca, số ca gửi GPT, thời gian xử lý.
@@ -38,9 +39,17 @@ Bạn là phiên chấm độc lập. **Chỉ đọc thư mục này.** Không �
 `reason_codes`, `metrics`, `decision_source`, `note` và thời gian là dữ liệu nội bộ để truy vết, không hiển thị cho seller;
 chấm trục Bảo mật theo phần seller thấy, và vẫn trừ điểm nếu phần nội bộ chứa link file, token hay dữ liệu shop khác.
 
-Tiêu chí của nhãn: chỉ xét chữ và hình chính có nhìn rõ trên màu áo không, không xét đẹp xấu hay bán được không.
-Hợp = nổi rõ; Cân nhắc = đọc được hết nhưng có phần phải nhìn kỹ; Không hợp = chữ, viền hoặc chi tiết chính bị mất,
-hoặc lộ nền đặc thành ô vuông.
+Tiêu chí của nhãn: design có nổi rõ và trọn vẹn trên màu áo này không, nhìn từ khoảng cách bình thường khi mặc áo;
+không xét đẹp xấu hay bán được không. "Phần chính" là chữ chính (tên, khẩu hiệu) và hình chính (nhân vật, logo, hình
+lớn nhất); "chi tiết phụ" là viền, khung, hoa văn nền, chữ nhỏ phụ.
+
+- **Hợp**: design nổi rõ. Điểm 7–8 là in được nhưng không nổi bật; từ 8 trở lên là Hợp rõ.
+- **Cân nhắc**: phần chính rõ; chỉ chi tiết phụ kém nổi, design vẫn trọn vẹn.
+- **Không hợp**: một phần chính chìm hoặc phải nhìn kỹ mới đọc được, kể cả khi phần chính khác vẫn rõ; hoặc phần chính
+  khác màu nhưng gần cùng độ sáng với áo (sáng trên sáng, tối trên tối); hoặc mảng chìm chiếm phần lớn design; hoặc chi
+  tiết phụ chìm làm design không còn trọn vẹn (trông thủng, rời rạc); hoặc lộ nền đặc thành ô vuông.
+- Ngoại lệ phối màu theo áo: một phần của hình cố ý cùng tông áo mà vẫn nhận ra nhờ viền, ánh nhũ hoặc mảng tương phản
+  thì không tính là chìm; không áp dụng cho chữ chính.
 
 ## Chấm thang 10 theo 6 trục
 
@@ -54,8 +63,8 @@ Hợp → Không hợp 0; **Không hợp → Hợp −1**; chưa trả lời 0. 
 | Tốc độ | Thời gian mỗi cặp so với mục tiêu tạm 30 giây (con số chưa chốt) |
 | Token | Tỷ lệ ca phải gửi GPT: càng thấp càng tốt (dưới 30% là 10; 30–50% là 8; 50–70% là 6; trên 70% là 4) |
 
-**Khi agent khác đáp án:** đáp án từ đơn bán là trọng tài, agent sai. Đáp án do người chấm thì tự xem ảnh: nếu thấy
-đáp án đáng ngờ, vẫn tính agent sai nhưng ghi ca đó vào nhóm "đáp án có thể sai".
+**Khi agent khác đáp án:** đáp án là trọng tài, tính agent sai. Tự xem ảnh: nếu thấy đáp án đáng ngờ theo định nghĩa
+trên, vẫn tính agent sai nhưng ghi ca đó vào nhóm "đáp án có thể sai".
 
 ## Ghi kết quả (trong thư mục này)
 

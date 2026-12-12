@@ -62,6 +62,14 @@ class GuideTest(unittest.TestCase):
             self.assertIn(f"`{field}`", guide)
 
 
+    def test_guide_uses_the_approved_label_definition(self):
+        guide = " ".join(judge_pack.GUIDE.format(round_name="V", cases=1).split())
+        for rule in ("chi tiết phụ", "gần cùng độ sáng", "phối màu theo áo", "không áp dụng cho chữ chính",
+                     "cham_lai_trace_v0.3"):
+            self.assertIn(rule, guide)
+        self.assertNotIn("chỉ xét chữ và hình chính", guide)
+
+
 class SummaryTest(unittest.TestCase):
     def test_counts_vision_share_and_unfinished_cases(self):
         items = [{"agent": {"status": "completed", "decision_source": "code", "latency_ms": 100}},
