@@ -1,6 +1,7 @@
 """Tool A: áp luật trong configs/rules-*.json lên số đo. Chỉ tính toán, không ghi gì.
 
-Mặc định luật v4.2 (từ agent v0.2, references/luat-v4-2-chi-tiet.md); v0, v2, v3, v4, v4.1 vẫn chạy được để so sánh.
+Mặc định luật v4.2 (từ agent v0.2, references/luat-v4-2-chi-tiet.md), file duy nhất trong configs/. Bộ máy vẫn đọc được
+dạng luật cũ (v0–v4.1) của nhánh training `feat/agent-v0.3`, nhưng nhánh này không kèm các file đó.
 Luật v4.2 (references/luat-v4-2-chi-tiet.md) thêm dòng 1c theo độ sáng (reject_lightness), số đo độ sáng ở hai dòng rõ Hợp
 và mảng chìm "chạm áo" (touching) ở dòng 2b; dòng 2a ghi dạng {"submerged_max", "lightness_exposed_max"}.
 Luật là các dòng xét từ trên xuống; một dòng chỉ đúng khi đúng với mọi mã hex của màu áo (decide).

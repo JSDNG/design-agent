@@ -1,4 +1,4 @@
-"""Test hợp đồng kết quả (docs/02-data-contracts.md) và điểm 0–10 tạm."""
+"""Test hợp đồng kết quả (agents/color_classifier/contract.py) và điểm 0–10."""
 
 import math
 import sys

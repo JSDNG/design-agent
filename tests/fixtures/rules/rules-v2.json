@@ -1,9 +1,0 @@
-{
-  "version": "v2",
-  "description": "Ngưỡng của training/rules/luat-v2.md (Fable, 09/12/2026). Chưa duyệt. Mọi mã hex của màu phải cùng kết luận.",
-  "kind": "exposed",
-  "reject_exposed": 0.4,
-  "reject_delta": 10,
-  "accept_submerged_20": 0.2,
-  "solid_background_bbox": 0.95
-}

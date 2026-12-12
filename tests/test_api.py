@@ -1,4 +1,4 @@
-"""Test API chạy thử: nhận request, trả kết quả từng màu. Không gọi mạng, không gọi GPT thật."""
+"""Test API chấm ngay: nhận request, trả kết quả từng màu. Không gọi mạng, không gọi GPT thật."""
 
 import dataclasses
 import io
