@@ -2,7 +2,7 @@
 
 Luật `v4.2`, đo `m2`, bộ trace `trace-v0.4`. Lệnh: `python -m evaluation.evaluators.run_tool_a`. Mỗi màu chạy với hex của bảng màu chuẩn.
 
-- Chạy 107/107 cặp không lỗi, 0.82 giây mỗi cặp. Mọi kết quả đúng hợp đồng dữ liệu; 50 cặp hoàn tất có nhãn và điểm (điểm từ 0.0 đến 10.0, cách tính tạm).
+- Chạy 107/107 cặp không lỗi, 0.90 giây mỗi cặp. Mọi kết quả đúng hợp đồng dữ liệu; 50 cặp hoàn tất có nhãn và điểm (điểm từ 0.0 đến 10.0, cách tính tạm).
 - Cần gọi GPT: **57/107** cặp.
 
 | Tool quyết | Số cặp | Người: Hợp | Cân nhắc | Không hợp |
