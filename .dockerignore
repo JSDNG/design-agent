@@ -1,0 +1,18 @@
+# Chỉ đưa vào image phần cần để chạy.
+.git
+.gitignore
+.venv
+.env
+.env.*
+!.env.example
+data
+dist
+**/__pycache__
+**/.DS_Store
+tests
+docs
+deploy
+README.md
+Dockerfile
+.dockerignore
+docker-compose.yml

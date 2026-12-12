@@ -38,7 +38,16 @@ curl -X POST http://127.0.0.1:8000/v1/jobs -H "Authorization: Bearer $AGENT_API_
 curl http://127.0.0.1:8000/v1/jobs/<job_id> -H "Authorization: Bearer $AGENT_API_KEY"
 ```
 
-API, cấu hình, chạy trên Debian (`deploy/debian/`) và cách InkMotion gọi: [docs/integration/nhung-agent-vao-inkmotion.md](docs/integration/nhung-agent-vao-inkmotion.md).
+Chạy bằng Docker (máy chủ dùng chung với dự án khác):
+
+```bash
+cp .env.example .env && chmod 600 .env   # điền khoá
+docker compose up -d --build             # nghe 127.0.0.1:${AGENT_PORT:-8000}, dữ liệu ở volume agent-data
+```
+
+Job chạy bằng `AGENT_WORKERS` luồng nền trong cùng tiến trình server, hàng đợi lưu SQLite; không cần Redis hay worker riêng.
+
+API, cấu hình, chạy bằng Docker hoặc systemd trên Debian (`deploy/debian/`) và cách InkMotion gọi: [docs/integration/nhung-agent-vao-inkmotion.md](docs/integration/nhung-agent-vao-inkmotion.md).
 Luật, nhãn và lời dặn GPT: [agents/color_classifier/SKILL.md](agents/color_classifier/SKILL.md).
 
 ## Cấu trúc
@@ -51,7 +60,8 @@ Luật, nhãn và lời dặn GPT: [agents/color_classifier/SKILL.md](agents/col
 | `app/` | Server: API, hàng đợi job (SQLite), khoá API, gọi lại, bảng màu, tải design |
 | `configs/` | Luật đang chạy và bảng màu chuẩn |
 | `tools/measure_design.py` | Lệnh nhập tay |
-| `deploy/debian/` | systemd, Caddy |
+| `Dockerfile`, `docker-compose.yml` | Đóng gói chạy riêng bằng Docker |
+| `deploy/debian/` | systemd, Caddy (khi không dùng Docker) |
 | `tests/` | `.venv/bin/python -m unittest discover -s tests` (dùng `uv sync` có nhóm dev) |
 
 Server chỉ ghi trong `data/` (không commit): hàng đợi job, file design theo sha256, nhật ký và ảnh ghép của từng lượt.

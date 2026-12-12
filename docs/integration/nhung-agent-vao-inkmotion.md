@@ -129,7 +129,8 @@ Job xong (`GET /v1/jobs/{id}`):
 
 ### 4.3 Hàng đợi, chống trùng, gọi lại
 
-- Job lưu trong SQLite (`AGENT_DATA_DIR/jobs.sqlite`): server tắt hay khởi động lại **không mất job**, và job đang chạy dở được xếp lại hàng. Số job chạy cùng lúc đặt bằng `AGENT_WORKERS` (mặc định 2).
+- Job lưu trong SQLite (`AGENT_DATA_DIR/jobs.sqlite`): server tắt hay khởi động lại **không mất job**, và job đang chạy dở được xếp lại hàng.
+- **Worker chạy trong cùng tiến trình server:** `AGENT_WORKERS` luồng nền (mặc định 2) lấy job `queued` từ SQLite, mỗi job chỉ một luồng lấy. Không cần Redis hay tiến trình worker riêng; một container chứa cả API và worker. Giới hạn: chỉ chạy **một** bản server trên một hàng đợi. Cần nhiều bản thì đổi `JobStore` sang Redis hoặc Postgres, API giữ nguyên.
 - **Khoá chống trùng (đề xuất):** `Idempotency-Key = <design_file_id>:<sha256>:<danh sách màu>`. Gửi lại cùng khoá (task Trigger thử lại) thì nhận lại job cũ, không chấm lại, không tốn lượt GPT.
 - **Cách nhận kết quả:**
   - **Hỏi lại** (mặc định): task Trigger gọi `GET /v1/jobs/{id}` cách nhau vài giây, dùng `wait.for` của Trigger.dev.
@@ -146,7 +147,8 @@ Job xong (`GET /v1/jobs/{id}`):
 | `OPENAI_API_KEY` | Để GPT chấm ca khó |
 | `AGENT_DESIGN_HOSTS` | Máy chủ được tải design thêm (R2 của InkMotion) |
 | `AGENT_CALLBACK_HOSTS` | Máy chủ được gọi lại |
-| `AGENT_WORKERS`, `AGENT_DATA_DIR` | Số job chạy cùng lúc, thư mục hàng đợi |
+| `AGENT_WORKERS`, `AGENT_DATA_DIR` | Số job chạy cùng lúc, thư mục hàng đợi (image Docker đặt sẵn `/app/data/agent_server`) |
+| `AGENT_PORT` | Chỉ cho Docker: cổng trên máy chủ, mở ở 127.0.0.1 (mặc định 8000) |
 
 ## 5. Chạy server
 
@@ -162,7 +164,31 @@ export AGENT_API_KEY=… OPENAI_API_KEY=…
 - InkMotion chạy trên cùng máy (`pnpm dev` + `pnpm dev:trigger`) gọi `http://127.0.0.1:8000`.
 - **Trigger.dev cloud (Staging) không gọi được vào máy cá nhân.** Muốn thử từ Staging thì phải mở đường hầm HTTPS (vd. Cloudflare Tunnel) có tên miền, và chỉ để tạm. Máy cá nhân tắt hay ngủ thì job đợi; task Trigger thử lại sau.
 
-### 5.2 Máy Debian
+### 5.2 Máy chủ dùng chung: Docker (đề xuất)
+
+Máy chủ chạy nhiều dự án thì đóng gói agent thành container riêng: Python và thư viện nằm trong image, không đụng Python của máy hay dự án khác.
+
+- [`Dockerfile`](../../Dockerfile): hai tầng. Tầng dựng cài thư viện bằng `uv sync --locked` theo `uv.lock`; tầng chạy là `python:3.13-slim`, chỉ có `.venv` và mã chạy (không có test, docs, uv). Chạy bằng người dùng không phải root (uid 999), có kiểm `/health`.
+- [`docker-compose.yml`](../../docker-compose.yml): cổng chỉ mở ở `127.0.0.1:${AGENT_PORT:-8000}`; volume `agent-data` gắn vào `/app/data` (hàng đợi job, file design, nhật ký); phần còn lại chỉ đọc; bỏ hết quyền hệ thống; giới hạn 2 GB RAM, 2 CPU; log xoay vòng 3 × 10 MB; tự chạy lại trừ khi bị dừng tay.
+
+Cần: Docker Engine có Compose v2, và reverse proxy sẵn có trên máy chủ (Caddy/Nginx/Traefik) có HTTPS.
+
+```bash
+git clone -b feat/agent-server <repo> /opt/design-agent && cd /opt/design-agent
+cp .env.example .env && chmod 600 .env        # điền AGENT_API_KEY, OPENAI_API_KEY, AGENT_DESIGN_HOSTS…; AGENT_PORT nếu 8000 đã bị dùng
+docker compose up -d --build
+docker compose ps                             # STATUS phải là healthy
+curl -s http://127.0.0.1:8000/health
+```
+
+Reverse proxy chuyển tên miền của agent vào `127.0.0.1:<AGENT_PORT>`; với Caddy thêm một khối như [`deploy/debian/Caddyfile.example`](../../deploy/debian/Caddyfile.example) vào Caddyfile đang có.
+
+- **Cài bản mới:** `git pull && docker compose up -d --build`. Job đang dở nằm trên volume, được xếp lại hàng khi container mới chạy.
+- **Quay lui:** `git checkout <commit cũ> && docker compose up -d --build`.
+- **Xem log:** `docker compose logs -f agent`. **Sao lưu hàng đợi:** volume `design-color-agent_agent-data`.
+- **Không** chạy `docker compose down -v`: lệnh này xoá volume, mất hàng đợi job.
+
+### 5.3 Máy Debian không dùng Docker
 
 Cần: Debian 12+, quyền sudo, một tên miền trỏ về máy, mở cổng 80 và 443.
 

@@ -1,0 +1,38 @@
+# Chạy server agent bằng Docker, tách khỏi các dự án khác trên cùng máy chủ.
+#   cp .env.example .env    # điền AGENT_API_KEY, OPENAI_API_KEY, chmod 600 .env
+#   docker compose up -d --build
+# Cổng chỉ mở trên 127.0.0.1 của máy chủ: reverse proxy sẵn có (Caddy/Nginx) chuyển HTTPS vào đây.
+# Đổi cổng nếu 8000 đã có dự án khác dùng: AGENT_PORT=8010 trong .env.
+
+name: design-color-agent
+
+services:
+  agent:
+    build: .
+    image: design-color-agent:0.3.0
+    container_name: design-color-agent
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:${AGENT_PORT:-8000}:8000"
+    volumes:
+      - agent-data:/app/data
+    # Chỉ ghi được /app/data (volume) và /tmp; không thêm quyền hệ thống nào.
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Giới hạn để không lấn tài nguyên của dự án khác. Mỗi job đo ảnh vài trăm MB; tăng nếu tăng AGENT_WORKERS.
+    mem_limit: 2g
+    cpus: 2
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
+
+volumes:
+  agent-data:
