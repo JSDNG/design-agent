@@ -31,6 +31,20 @@ def fake_runner(output=None, code=0, error=None, calls=None):
     return run
 
 
+class RunIsolatedTest(unittest.TestCase):
+    def test_timeout_also_stops_child_processes_that_hold_the_output(self):
+        """codex chạy một tiến trình con giữ stdout; hết giờ phải dừng cả nhóm, không treo chờ tiến trình con."""
+        import time
+        start = time.monotonic()
+        with self.assertRaises(subprocess.TimeoutExpired):
+            codex.run_isolated(["sh", "-c", "sleep 30 & sleep 30"], input="", timeout=1)
+        self.assertLess(time.monotonic() - start, 10)
+
+    def test_normal_run_returns_output_and_exit_code(self):
+        done = codex.run_isolated(["sh", "-c", "cat; echo lỗi >&2; exit 3"], input="xin chào", timeout=10)
+        self.assertEqual((done.returncode, done.stdout, done.stderr.strip()), (3, "xin chào", "lỗi"))
+
+
 class CodexTest(unittest.TestCase):
     def test_runs_locked_down_with_prompt_on_stdin(self):
         calls = []
@@ -149,6 +163,11 @@ class PromptVersionTest(unittest.TestCase):
         self.assertEqual(vision.PROMPT_VERSION, "p6")
         self.assertEqual(run_tool_b.results_path("p2").name, "results-p2.jsonl")
         self.assertEqual(run_tool_b.run_label("v3", "p2"), "v3-p2")
+
+    def test_report_from_trace_v0_4_has_its_own_file(self):
+        from evaluation.evaluators import run_tool_b
+        self.assertEqual(run_tool_b.report_path("trace-v0.3").name, "p06-tool-b-trace.md")
+        self.assertEqual(run_tool_b.report_path("trace-v0.4").name, "p06-tool-b-trace-v0.4.md")
 
 
 if __name__ == "__main__":
