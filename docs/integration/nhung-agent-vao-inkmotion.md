@@ -81,7 +81,7 @@ Mọi đường dẫn `/v1/*` cần header `Authorization: Bearer <AGENT_API_KEY
 | `POST /v1/design-classifications` | Nhận một lượt phân loại, xử lý nền. Trả **202** kèm bản ghi trạng thái có `id`. Có header `Idempotency-Key` mà đã gặp với cùng request thì trả **200** và lượt phân loại cũ; cùng khoá mà khác request thì **409** |
 | `GET /v1/design-classifications/{classification_id}` | Trạng thái `queued` / `running` / `completed` / `failed`, kèm `result` hoặc `error`. Không có thì **404** |
 | `GET /v1/styles` | Mã kiểu áo → tên màu agent kiểm được (theo bảng chuẩn) |
-| `GET /health` | `version` của server, `rule_version`, `prompt_version`, `metrics_version` đang chạy |
+| `GET /health` | `version` của server, `rule_version`, `prompt_version`, `ai_model`, `metrics_version` đang chạy |
 | `POST /v1/instant-classifications` | **Chỉ để người thử:** tải file PNG lên (multipart), đợi kết quả ngay trong response. Hệ thống gọi dùng `/v1/design-classifications` |
 
 Request của `POST /v1/design-classifications`:
@@ -108,7 +108,7 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
        "decision_source": "code", "metrics": {"delta_e": …, "submerged_area_percent": 0.0, "exposed_percent": 0.0,
        "has_opaque_background": false}, "ai_review": null},
       {"color": "BLACK", "status": "completed", "label": "can_nhac", "score": 5, "reason_codes": ["chim_vien_manh"],
-       "reasons": ["…"], "decision_source": "ai_review", "ai_review": {"prompt_version": "p6", "latency_ms": 8000}}
+       "reasons": ["…"], "decision_source": "ai_review", "ai_review": {"prompt_version": "p6", "model": "gpt-6.2-sol", "latency_ms": 8000}}
     ]
   },
   "error": null
@@ -161,6 +161,7 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 |---|---|
 | `AGENT_API_KEY` | Khoá InkMotion gửi. Ít nhất 32 ký tự. Không đặt thì server chỉ chạy được `--no-auth` trên 127.0.0.1 |
 | `OPENAI_API_KEY` | Để GPT chấm ca khó |
+| `OPENAI_MODEL` | Model GPT, bỏ trống là `gpt-6.2-sol`. Lời dặn p6 kiểm với model này: đổi model thì chấm lại bộ test trước khi tin kết quả |
 | `AGENT_WORKERS` | Số lượt phân loại xử lý cùng lúc (mặc định 2) |
 | `AGENT_DATA_DIR` | Thư mục duy nhất server ghi: `queue.sqlite` (hàng đợi), `designs/` (file design theo sha256), `runs/` (nhật ký, ảnh ghép). Mặc định `data/` của repo; image Docker đặt `/app/data`. Không tự xoá: đĩa đầy thì xoá file cũ trong `designs/` và `runs/images/` |
 | `AGENT_PORT` | Chỉ cho Docker: cổng trên máy chủ, mở ở 127.0.0.1 (mặc định 8000) |
@@ -248,7 +249,7 @@ sudo systemctl reload caddy
 | `design_file_id` → `design_files`, `file_sha256` | mỗi mặt in chấm riêng; file đổi thì kết quả cũ thành cũ |
 | `style_code`, `color` | |
 | `status`, `label`, `score`, `reason_codes`, `reasons`, `metrics` (jsonb, vài trăm byte) | theo kết quả agent |
-| `decision_source`, `rule_version`, `metrics_version`, `prompt_version`, `agent_classification_id` (= `id` của agent) | |
+| `decision_source`, `rule_version`, `metrics_version`, `prompt_version`, `model` (= `ai_review.model`), `agent_classification_id` (= `id` của agent) | |
 | `needs_review` | true cho mọi ca giai đoạn đầu |
 
 - Khoá duy nhất `(design_file_id, file_sha256, style_code, color, rule_version, prompt_version)`; ghi bằng upsert.
@@ -306,7 +307,7 @@ sudo systemctl reload caddy
 
 - Codex với đăng nhập ChatGPT là tài khoản cá nhân, có giới hạn lượt: ngày 11–12/12/2026 gói đã hết lượt sau khoảng 400 ảnh và chặn mấy tiếng.
 - Codex là agent lập trình: một câu trả lời "ok" tốn 16.860 token vì lời dặn hệ thống của nó. Gọi thẳng API không có phần này.
-- Cùng model (`gpt-6.2-sol`, suy luận `none`) gọi qua API thì cùng cách chấm; bước 2 ở mục 8 kiểm điều đó.
+- Cùng model (`gpt-6.2-sol`) gọi qua API. API không nhận suy luận `none` nên agent dùng `low` (mức thấp nhất API nhận); bước 2 ở mục 8 kiểm cách chấm qua API vẫn khớp.
 
 ## 11. Rủi ro
 

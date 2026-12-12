@@ -47,6 +47,7 @@ class ClassificationService:
     out_dir: Path = workflow.OUT_DIR
     designs_dir: Path = DESIGNS_DIR
     measure: Callable = field(default=workflow.measure)
+    ai_model: str | None = None  # chỉ để ghi vào kết quả; model thật gửi đi nằm trong `ask`
 
     def styles(self):
         """{loại áo: [màu]} kiểm tra được."""
@@ -110,7 +111,7 @@ class ClassificationService:
             raise InputError(str(error)) from error
         if ai_review:
             images = workflow.previews(design, result, self.references(style), self.out_dir)
-            workflow.add_vision(result, images, self.ask)
+            workflow.add_vision(result, images, self.ask, model=self.ai_model)
         result["input"] = {"source": source, "ai_review": ai_review}
         return workflow.record_run(result, Path(self.out_dir) / "runs.jsonl", channel="api")
 
@@ -122,6 +123,6 @@ def default_service(settings):
     """
     table = colors.load()
     return ClassificationService(
-        scope=colors.scope(table), references=partial(colors.references, table), ask=openai_api.ask,
+        scope=colors.scope(table), references=partial(colors.references, table), ask=partial(openai_api.ask, model=settings.ai_model), ai_model=settings.ai_model,
         download=partial(download.save, folder=settings.designs_dir), ai_available=openai_api.available,
         out_dir=settings.runs_dir, designs_dir=settings.designs_dir)

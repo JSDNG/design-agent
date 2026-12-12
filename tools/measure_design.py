@@ -8,6 +8,7 @@ Chạy từ gốc repo:
 
 import argparse
 import json
+from functools import partial
 from pathlib import Path
 
 from agents.color_classifier.workflow import OUT_DIR, RUNS, add_vision, previews, record_run
@@ -92,7 +93,8 @@ def main():
 
     if args.ai_review:
         sent = {name: args.mockup for name in images} if args.mockup else images
-        add_vision(result, sent, openai_api.ask)
+        model = openai_api.model_name()
+        add_vision(result, sent, partial(openai_api.ask, model=model), model=model)
     record_run(result)
     out = OUT_DIR / f"{result['design_id']}-{args.style_code.replace(' ', '_')}.json"
     text = json.dumps(result, ensure_ascii=False, indent=2) + "\n"

@@ -172,9 +172,9 @@ def _errors(*codes):
 
 
 @app.get("/health", response_model=Health)
-def health():
+def health(settings: SettingsDep):
     return Health(status="ok", version=VERSION, rule_version=decision.load_rules()["version"], prompt_version=vision.PROMPT_VERSION,
-                  metrics_version=metrics.METRICS_VERSION)
+                  ai_model=settings.ai_model, metrics_version=metrics.METRICS_VERSION)
 
 
 @app.get("/v1/styles", response_model=dict[str, list[str]], dependencies=Authorized, responses=_errors(401))

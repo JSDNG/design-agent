@@ -79,6 +79,18 @@ class OpenAIApiTest(unittest.TestCase):
             with self.assertRaises(openai_api.ProviderError):
                 openai_api.ask(self.image, "x", {}, client=client)
 
+    def test_error_names_the_openai_status_and_code(self):
+        request = httpx2.Request("POST", "https://api.openai.com/v1/responses")
+        body = {"code": "unsupported_value", "message": "Unsupported value: 'none'", "param": "reasoning.effort"}
+        error = openai.BadRequestError("bad", response=httpx2.Response(400, request=request), body=body)
+        with self.assertRaises(openai_api.ProviderError) as caught:
+            openai_api.ask(self.image, "x", {}, client=fake_client(error=error))
+        self.assertEqual(str(caught.exception), "BadRequestError 400 unsupported_value")
+
+    def test_reasoning_effort_is_one_the_api_accepts(self):
+        # gpt-6.2-sol qua API trả 400 với "none" (kiểm 12/12/2026): chỉ nhận low, medium, high, xhigh, max.
+        self.assertIn(openai_api.REASONING, {"low", "medium", "high", "xhigh", "max"})
+
     def test_missing_key_is_a_provider_error_and_not_available(self):
         self.assertFalse(openai_api.available({}))
         self.assertTrue(openai_api.available({"OPENAI_API_KEY": "sk-test"}))

@@ -55,6 +55,7 @@ class Metrics(BaseModel):
 
 class AiReviewInfo(BaseModel):
     prompt_version: str
+    model: str | None = Field(None, description="Model GPT đã xem (OPENAI_MODEL)")
     latency_ms: float
 
 
@@ -126,6 +127,7 @@ class Health(BaseModel):
     version: str
     rule_version: str
     prompt_version: str
+    ai_model: str = Field(description="Model GPT dùng khi ai_review (OPENAI_MODEL)")
     metrics_version: str
 
 

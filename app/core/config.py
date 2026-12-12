@@ -4,6 +4,8 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
+from providers import openai_api
+
 ROOT = Path(__file__).resolve().parents[2]
 # Một nơi duy nhất ghi số phiên bản server; test kiểm khớp pyproject.toml và tên image trong docker-compose.yml.
 VERSION = "0.3.0"
@@ -20,6 +22,7 @@ class Settings:
     workers: int = DEFAULT_WORKERS  # AGENT_WORKERS: số lượt phân loại xử lý cùng lúc
     data_dir: Path = DEFAULT_DATA_DIR  # AGENT_DATA_DIR: thư mục duy nhất server ghi (hàng đợi, file design, nhật ký)
     docs: bool = False  # AGENT_DOCS: bật /docs và /openapi.json; tắt trên máy chủ thật trừ khi cần
+    ai_model: str = openai_api.MODEL  # OPENAI_MODEL: model GPT xem ca khó; ghi vào từng kết quả AI xem
 
     @property
     def queue_path(self):
@@ -38,4 +41,5 @@ class Settings:
         return cls(api_key=env.get("AGENT_API_KEY") or None,
                    workers=int(env.get("AGENT_WORKERS") or DEFAULT_WORKERS),
                    data_dir=Path(env.get("AGENT_DATA_DIR") or DEFAULT_DATA_DIR),
-                   docs=(env.get("AGENT_DOCS") or "").strip().lower() in TRUE_VALUES)
+                   docs=(env.get("AGENT_DOCS") or "").strip().lower() in TRUE_VALUES,
+                   ai_model=openai_api.model_name(env))

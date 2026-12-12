@@ -73,11 +73,12 @@ class ApiTest(unittest.TestCase):
 
         self.service = classifier.ClassificationService(
             scope=SCOPE, references=lambda style: REFERENCES, ask=ask, download=fake_download(root / "designs", self.downloads),
-            ai_available=lambda: True, out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision)
+            ai_available=lambda: True, out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision,
+            ai_model="gpt-thu")
         self.store = jobs.JobStore(root / "jobs.sqlite")
         self.runner = jobs.JobRunner(self.store, lambda request: main.processor(self.service)(request), workers=1)
         main.app.dependency_overrides.update({main.get_service: lambda: self.service, main.get_runner: lambda: self.runner,
-                                              main.get_settings: lambda: Settings(api_key=None)})
+                                              main.get_settings: lambda: Settings(api_key=None, ai_model="gpt-thu")})
         self.client = TestClient(main.app)
 
     def tearDown(self):
@@ -99,9 +100,10 @@ class ApiTest(unittest.TestCase):
         self.runner.run_pending()
         return self.client.get(f"/v1/design-classifications/{accepted.json()['id']}")
 
-    def test_health_reports_rule_and_prompt_versions(self):
+    def test_health_reports_rule_prompt_and_ai_model(self):
         body = self.client.get("/health").json()
-        self.assertEqual((body["status"], body["rule_version"], body["prompt_version"]), ("ok", "v4.2", "p6"))
+        self.assertEqual((body["status"], body["rule_version"], body["prompt_version"], body["ai_model"]),
+                         ("ok", "v4.2", "p6", "gpt-thu"))
 
     def test_styles_list_the_colours_that_can_be_checked(self):
         body = self.client.get("/v1/styles").json()
@@ -129,8 +131,8 @@ class ApiTest(unittest.TestCase):
         result = self.check(colors=["BLACK", "SAND"], ai_review=True).json()["result"]
         black, sand = result["colors"]
         self.assertEqual(self.sent, [f"{result['design_id']}-SAND.png"])
-        self.assertEqual((sand["label"], sand["decision_source"], sand["ai_review"]["prompt_version"]),
-                         ("can_nhac", "ai_review", "p6"))
+        self.assertEqual((sand["label"], sand["decision_source"], sand["ai_review"]["prompt_version"],
+                          sand["ai_review"]["model"]), ("can_nhac", "ai_review", "p6", "gpt-thu"))
         self.assertIsNone(black["ai_review"])
 
     def test_ai_requested_but_not_installed_is_503(self):

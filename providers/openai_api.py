@@ -11,9 +11,12 @@ from pathlib import Path
 import openai
 
 KEY_ENV = "OPENAI_API_KEY"
-# Model và mức suy luận mà Codex dùng mặc định khi chấm V2.1 (kiểm bằng `codex exec` ngày 12/12/2026).
+MODEL_ENV = "OPENAI_MODEL"
+# Model mà Codex dùng mặc định khi chấm V2.1 (kiểm bằng `codex exec` ngày 12/12/2026).
+# Lời dặn p6 được kiểm với model này; đổi OPENAI_MODEL thì phải chấm lại bộ test trước khi tin kết quả.
 MODEL = "gpt-6.2-sol"
-REASONING = "none"
+# Mức suy luận thấp nhất API nhận cho gpt-6.2-sol: "none" bị trả 400 unsupported_value (kiểm 12/12/2026).
+REASONING = "low"
 IMAGE_DETAIL = "auto"  # mặc định của API
 TIMEOUT = 120
 MAX_RETRIES = 2  # SDK tự thử lại lỗi mạng, 429, 5xx
@@ -27,6 +30,11 @@ class ProviderError(Exception):
 
 def available(env=os.environ):
     return bool(env.get(KEY_ENV))
+
+
+def model_name(env=os.environ):
+    """Model đặt trong OPENAI_MODEL, bỏ trống thì MODEL."""
+    return (env.get(MODEL_ENV) or "").strip() or MODEL
 
 
 def _data_url(image):
@@ -56,8 +64,9 @@ def ask(image, prompt, schema, model=MODEL, timeout=TIMEOUT, client=None):
         client = client or openai.OpenAI(timeout=timeout, max_retries=MAX_RETRIES)
         response = client.responses.create(**params)
     except openai.OpenAIError as error:
-        status = getattr(error, "status_code", None)
-        raise ProviderError(type(error).__name__ + (f" {status}" if status else "")) from error
+        # Mã lỗi của OpenAI (vd. unsupported_value, insufficient_quota) để biết sửa gì; không chứa khoá hay ảnh.
+        detail = [str(part) for part in (getattr(error, "status_code", None), getattr(error, "code", None)) if part]
+        raise ProviderError(" ".join([type(error).__name__, *detail])) from error
     if response.status != "completed":
         raise ProviderError(f"Câu trả lời chưa xong: {response.status} {response.incomplete_details or ''}".strip())
     try:

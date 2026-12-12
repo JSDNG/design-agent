@@ -29,10 +29,10 @@ curl -s "$AGENT_URL/health"
 ```
 
 ```json
-{"status": "ok", "version": "0.3.0", "rule_version": "v4.2", "prompt_version": "p6", "metrics_version": "m2"}
+{"status": "ok", "version": "0.3.0", "rule_version": "v4.2", "prompt_version": "p6", "ai_model": "gpt-6.2-sol", "metrics_version": "m2"}
 ```
 
-Ghi `rule_version` và `prompt_version` cùng kết quả. Hai số này đổi nghĩa là agent đổi luật hoặc lời dặn AI, nên chấm lại.
+Ghi `rule_version` và `prompt_version` cùng kết quả. Hai số này đổi nghĩa là agent đổi luật hoặc lời dặn AI, nên chấm lại. `ai_model` là model GPT agent dùng cho ca khó; mỗi màu AI đã xem cũng ghi model trong `ai_review.model`.
 
 ## 2. Kiểu áo và màu kiểm được
 
@@ -128,7 +128,7 @@ Một màu do AI quyết (`ai_review: true`):
 
 ```json
 {"color": "BLACK", "status": "completed", "label": "can_nhac", "score": 5, "reason_codes": ["chim_vien_manh"],
- "reasons": ["…"], "decision_source": "ai_review", "ai_review": {"prompt_version": "p6", "latency_ms": 8000}, "…": "…"}
+ "reasons": ["…"], "decision_source": "ai_review", "ai_review": {"prompt_version": "p6", "model": "gpt-6.2-sol", "latency_ms": 8000}, "…": "…"}
 ```
 
 **Đọc kết quả từng màu:**

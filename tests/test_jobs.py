@@ -14,6 +14,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.api import main  # noqa: E402
 from app.core import classifier, jobs  # noqa: E402
 from app.core.config import Settings  # noqa: E402
+from providers import openai_api  # noqa: E402
 from tests.test_api import REFERENCES, SCOPE, URL, fake_download, needs_vision  # noqa: E402
 
 KEY = "khoa-thu-" + "x" * 32
@@ -109,8 +110,13 @@ class RunnerTest(unittest.TestCase):
 
 class SettingsTest(unittest.TestCase):
     def test_reads_environment_with_defaults(self):
-        settings = Settings.from_env({"AGENT_API_KEY": KEY, "AGENT_WORKERS": "3"})
-        self.assertEqual((settings.api_key, settings.workers), (KEY, 3))
+        settings = Settings.from_env({"AGENT_API_KEY": KEY, "AGENT_WORKERS": "3", "OPENAI_MODEL": " gpt-khac "})
+        self.assertEqual((settings.api_key, settings.workers, settings.ai_model), (KEY, 3, "gpt-khac"))
+        self.assertEqual(Settings.from_env({"OPENAI_MODEL": ""}).ai_model, openai_api.MODEL)
+
+    def test_real_service_sends_the_configured_model_to_openai(self):
+        service = classifier.default_service(Settings(api_key=None, ai_model="gpt-khac"))
+        self.assertEqual((service.ask.keywords, service.ai_model), ({"model": "gpt-khac"}, "gpt-khac"))
         self.assertIsNone(Settings.from_env({}).api_key)
 
     def test_server_refuses_to_listen_outside_this_machine_without_a_key(self):

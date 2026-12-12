@@ -57,9 +57,11 @@ class RunLogTest(unittest.TestCase):
             return {"label": "can_nhac", "score": 5, "reason_codes": ["chim_vien_manh"], "reasons": ["Viền chìm"]}
 
         data = result()
-        measure_design.add_vision(data, {"BLACK": "b.png", "WHITE": "w.png"}, ask, clock=lambda: next(ticks))
+        measure_design.add_vision(data, {"BLACK": "b.png", "WHITE": "w.png"}, ask, model="gpt-thu",
+                                  clock=lambda: next(ticks))
         black, white = data["colors"]
-        self.assertEqual(black["gpt"], {"prompt_version": vision.PROMPT_VERSION, "latency_ms": 2500.0})
+        self.assertEqual(black["gpt"], {"prompt_version": vision.PROMPT_VERSION, "model": "gpt-thu",
+                                        "latency_ms": 2500.0})
         self.assertNotIn("gpt", white)
 
     def test_each_run_is_appended_not_overwritten(self):
