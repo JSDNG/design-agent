@@ -244,8 +244,8 @@ File mẫu: [`deploy/debian/nginx-design-agent.conf`](../../deploy/debian/nginx-
 Chạy bằng root, nginx đã có sẵn trên máy (chi tiết từng bước, sửa, gỡ: ngay trong đầu file mẫu):
 
 ```bash
+# trước đó sửa tay server_name trong file mẫu thành tên miền thật (agent không ở cổng 8000 thì sửa cả dòng upstream)
 cp /opt/design-agent/deploy/debian/nginx-design-agent.conf /etc/nginx/sites-available/design-agent
-sed -i 's/agent.example.com/<tên miền thật>/g' /etc/nginx/sites-available/design-agent   # agent không ở cổng 8000 thì sửa dòng upstream
 ln -s /etc/nginx/sites-available/design-agent /etc/nginx/sites-enabled/design-agent
 nginx -t && systemctl reload nginx          # reload không làm gián đoạn các site khác
 curl -s https://<tên miền thật>/health      # đi qua lớp HTTPS đứng trước
