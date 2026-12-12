@@ -18,8 +18,13 @@ MAX_UPLOAD_BYTES = 40 * 1024 * 1024
 DESIGNS_DIR = Path(__file__).resolve().parents[2] / "data/designs"  # file design theo sha256; data/ không commit
 
 
+def color_names(colors):
+    """Tên màu chuẩn hoá (viết hoa, bỏ khoảng trắng hai đầu), giữ thứ tự gửi lên."""
+    return [color.upper().strip() for color in colors]
+
+
 class InputError(ValueError):
-    """Request sai (link lạ, loại áo hay màu không có, file không phải PNG): trả 400."""
+    """Request sai (link không nhận được, kiểu áo hay màu không có, file không phải PNG): trả 400."""
 
 
 class DownloadError(RuntimeError):
@@ -42,7 +47,6 @@ class ClassificationService:
     out_dir: Path = workflow.OUT_DIR
     designs_dir: Path = DESIGNS_DIR
     measure: Callable = field(default=workflow.measure)
-    extra_hosts: frozenset = frozenset()  # máy chủ tải design thêm, vd. R2 của InkMotion (AGENT_DESIGN_HOSTS)
 
     def styles(self):
         """{loại áo: [màu]} kiểm tra được."""
@@ -50,14 +54,6 @@ class ClassificationService:
         for style, color in self.scope:
             table.setdefault(style, []).append(color)
         return {style: sorted(colors) for style, colors in sorted(table.items())}
-
-    def hosts(self):
-        return download.DEFAULT_HOSTS | self.extra_hosts
-
-    def validate_url(self, url):
-        """Link lạ bị từ chối trước khi tải; câu lỗi không chứa link."""
-        if not download.allowed(url, self.hosts()):
-            raise InputError(f"Link không được nhận: chỉ https từ {', '.join(sorted(self.hosts()))}")
 
     def validate_ai_review(self, ai_review):
         if ai_review and not self.ai_available():
@@ -69,17 +65,25 @@ class ClassificationService:
         if not allowed:
             raise InputError(f"Không có kiểu áo {style} trong bảng màu chuẩn. "
                              f"Chọn: {', '.join(sorted({known for known, _ in self.scope}))}")
-        unknown = [name for name in (c.upper().strip() for c in colors) if name not in allowed]
+        unknown = [name for name in color_names(colors) if name not in allowed]
         if unknown:
             raise InputError(f"{', '.join(unknown)} không có trong bảng màu chuẩn của {style}. Chọn: {', '.join(allowed)}")
 
     def fetch(self, url):
-        """Tải design từ link đã kiểm."""
-        self.validate_url(url)
+        """Tải design ngay (lúc nhận request): link sai → InputError (400), tải lỗi → DownloadError (502)."""
         try:
             return self.download(url)
-        except (ValueError, OSError) as error:
+        except download.LinkRefused as error:
+            raise InputError(str(error)) from error
+        except download.DownloadFailed as error:
             raise DownloadError(str(error)) from error
+
+    def design_path(self, sha256):
+        """File design đã tải lúc nhận lượt phân loại."""
+        path = Path(self.designs_dir) / f"{sha256}.png"
+        if not path.is_file():
+            raise DownloadError("File design không còn trên máy agent, hãy gửi lại lượt phân loại")
+        return path
 
     def save_upload(self, body):
         """Lưu file tải lên theo sha256 sau khi kiểm đúng là PNG."""
@@ -117,8 +121,7 @@ def default_service(settings):
     File design và nhật ký ghi trong AGENT_DATA_DIR. Không ghi link xuống đĩa: link R2 có chữ ký và có hạn.
     """
     table = colors.load()
-    hosts = download.DEFAULT_HOSTS | settings.design_hosts
     return ClassificationService(
         scope=colors.scope(table), references=partial(colors.references, table), ask=openai_api.ask,
-        download=partial(download.save, folder=settings.designs_dir, hosts=hosts), ai_available=openai_api.available,
-        out_dir=settings.runs_dir, designs_dir=settings.designs_dir, extra_hosts=settings.design_hosts)
+        download=partial(download.save, folder=settings.designs_dir), ai_available=openai_api.available,
+        out_dir=settings.runs_dir, designs_dir=settings.designs_dir)

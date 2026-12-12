@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.api import main  # noqa: E402
 from app.core import classifier, jobs  # noqa: E402
 from app.core.config import Settings  # noqa: E402
-from tests.test_api import REFERENCES, SCOPE, URL, needs_vision, png_bytes  # noqa: E402
+from tests.test_api import REFERENCES, SCOPE, URL, fake_download, needs_vision  # noqa: E402
 
 KEY = "khoa-thu-" + "x" * 32
 AUTH = {"Authorization": f"Bearer {KEY}"}
@@ -109,10 +109,8 @@ class RunnerTest(unittest.TestCase):
 
 class SettingsTest(unittest.TestCase):
     def test_reads_environment_with_defaults(self):
-        settings = Settings.from_env({"AGENT_API_KEY": KEY, "AGENT_DESIGN_HOSTS": "a.r2.dev, b.test",
-                                      "AGENT_WORKERS": "3"})
+        settings = Settings.from_env({"AGENT_API_KEY": KEY, "AGENT_WORKERS": "3"})
         self.assertEqual((settings.api_key, settings.workers), (KEY, 3))
-        self.assertEqual(settings.design_hosts, frozenset({"a.r2.dev", "b.test"}))
         self.assertIsNone(Settings.from_env({}).api_key)
 
     def test_server_refuses_to_listen_outside_this_machine_without_a_key(self):
@@ -129,20 +127,13 @@ class JobApiTest(unittest.TestCase):
         self.folder = tempfile.TemporaryDirectory()
         root = Path(self.folder.name)
 
-        def download(url):
-            path = root / "designs" / "d.png"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(png_bytes())
-            return path
-
         def ask(image, prompt, schema):
             return {"label": "can_nhac", "score": 5, "reason_codes": ["chim_vien_manh"], "reasons": ["Viền chìm"]}
 
         self.service = classifier.ClassificationService(
-            scope=SCOPE, references=lambda style: REFERENCES, ask=ask, download=download, ai_available=lambda: True,
-            out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision,
-            extra_hosts=frozenset({"bucket.r2.test"}))
-        self.settings = Settings(api_key=KEY, workers=1, data_dir=root, design_hosts=frozenset({"bucket.r2.test"}))
+            scope=SCOPE, references=lambda style: REFERENCES, ask=ask, download=fake_download(root / "designs", []),
+            ai_available=lambda: True, out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision)
+        self.settings = Settings(api_key=KEY, workers=1, data_dir=root)
         self.store = jobs.JobStore(root / "jobs.sqlite")
         self.runner = jobs.JobRunner(self.store, main.processor(self.service), workers=1)
         overrides = {main.get_service: lambda: self.service, main.get_settings: lambda: self.settings,
@@ -185,16 +176,19 @@ class JobApiTest(unittest.TestCase):
         self.assertEqual(self.submit({**REQUEST, "colors": ["WHITE"]}, headers).status_code, 409)
 
     def test_bad_requests_are_refused_before_queueing(self):
-        bad = [{**REQUEST, "design_url": "https://la.test/a.png"}, {**REQUEST, "callback_url": "https://hook.test/x"},
+        bad = [{**REQUEST, "design_url": "https://127.0.0.1/a.png"}, {**REQUEST, "callback_url": "https://hook.test/x"},
                {**REQUEST, "use_gpt": True},
                {**REQUEST, "colors": []}]
         for body in bad:
             self.assertIn(self.submit(body).status_code, (400, 422), body)
         self.assertIsNone(self.store.claim_next())
 
-    def test_signed_r2_link_on_a_configured_host_is_accepted(self):
-        body = {**REQUEST, "design_url": "https://bucket.r2.test/designs/a.png?X-Amz-Signature=abc"}
-        self.assertEqual(self.submit(body).status_code, 202)
+    def test_retry_with_a_freshly_signed_link_gets_the_same_job(self):
+        headers = {**AUTH, "Idempotency-Key": "file-1:sha:BLACK,SAND"}
+        first = self.submit({**REQUEST, "design_url": "https://r2.example.com/a.png?X-Amz-Signature=lan1"}, headers)
+        again = self.submit({**REQUEST, "design_url": "https://r2.example.com/a.png?X-Amz-Signature=lan2"}, headers)
+        self.assertEqual((first.status_code, again.status_code), (202, 200))
+        self.assertEqual(again.json()["id"], first.json()["id"])
 
     def test_unknown_job_is_404(self):
         self.assertEqual(self.client.get("/v1/design-classifications/khong-co", headers=AUTH).status_code, 404)

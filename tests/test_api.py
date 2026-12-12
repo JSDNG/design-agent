@@ -1,8 +1,10 @@
 """Test API chấm ngay: nhận request, trả kết quả từng màu. Không gọi mạng, không gọi GPT thật."""
 
 import dataclasses
+import hashlib
 import io
 import json
+import socket
 import sys
 import tempfile
 import unittest
@@ -18,7 +20,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from agents.color_classifier import workflow  # noqa: E402
 from app.api import main  # noqa: E402
-from app.core import classifier, jobs  # noqa: E402
+from app.core import classifier, download, jobs  # noqa: E402
 from app.core.config import Settings  # noqa: E402
 
 URL = "https://zipimgs.com/supover/designs/a.png"
@@ -32,6 +34,19 @@ def png_bytes():
     buffer = io.BytesIO()
     Image.fromarray(pixels, "RGBA").save(buffer, "PNG")
     return buffer.getvalue()
+
+
+def public_dns(host, *args, **kwargs):
+    """Mọi tên miền giả là địa chỉ Internet công khai; không gọi mạng."""
+    return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+
+
+def fake_download(folder, fetched, body=None):
+    """download.save thật (kiểm link, lưu theo sha256) với phần tải giả; `fetched` ghi link đã thật sự tải."""
+    def fetch(url):
+        fetched.append(url)
+        return png_bytes() if body is None else body()
+    return lambda url: download.save(url, folder, fetch=fetch, resolve=public_dns)
 
 
 def needs_vision(design, style, colors, scope, references):
@@ -52,20 +67,13 @@ class ApiTest(unittest.TestCase):
         root = Path(self.folder.name)
         self.sent, self.downloads = [], []
 
-        def download(url):
-            self.downloads.append(url)
-            path = root / "designs" / "d.png"
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_bytes(png_bytes())
-            return path
-
         def ask(image, prompt, schema):
             self.sent.append(Path(image).name)
             return {"label": "can_nhac", "score": 5, "reason_codes": ["chim_vien_manh"], "reasons": ["Viền chìm"]}
 
         self.service = classifier.ClassificationService(
-            scope=SCOPE, references=lambda style: REFERENCES, ask=ask, download=download, ai_available=lambda: True,
-            out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision)
+            scope=SCOPE, references=lambda style: REFERENCES, ask=ask, download=fake_download(root / "designs", self.downloads),
+            ai_available=lambda: True, out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision)
         self.store = jobs.JobStore(root / "jobs.sqlite")
         self.runner = jobs.JobRunner(self.store, lambda request: main.processor(self.service)(request), workers=1)
         main.app.dependency_overrides.update({main.get_service: lambda: self.service, main.get_runner: lambda: self.runner,
@@ -131,20 +139,44 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertEqual(response.json()["error"]["code"], "ai_unavailable")
 
-    def test_link_from_another_host_is_refused_without_echoing_it(self):
-        response = self.client.post("/v1/design-classifications", json={"design_url": "https://example.com/secret-token.png",
-                                                              "style_code": "Hoodie", "colors": ["BLACK"]})
-        self.assertEqual((response.status_code, response.json()["error"]["code"]), (400, "invalid_input"))
-        self.assertNotIn("secret-token", response.text)
+    def test_any_public_https_link_is_downloaded_at_submit(self):
+        response = self.submit(design_url="https://cdn.bat-ky.example/x/front.png?sig=1", colors=["BLACK"])
+        self.assertEqual(response.status_code, 202)
+        self.assertEqual(len(self.downloads), 1)
+
+    def test_internal_or_plain_http_links_are_refused_without_echoing_them(self):
+        for url in ("https://10.0.0.1/secret-token.png", "https://169.254.169.254/secret-token",
+                    "http://cdn.example.com/secret-token.png"):
+            response = self.submit(design_url=url, colors=["BLACK"])
+            self.assertEqual((response.status_code, response.json()["error"]["code"]), (400, "invalid_input"), url)
+            self.assertNotIn("secret-token", response.text)
         self.assertEqual(self.downloads, [])
+        self.assertIsNone(self.store.claim_next())
 
-    def test_failed_download_fails_the_check_with_a_code(self):
-        def broken(url):
-            raise ValueError("Tải design lỗi: timeout")
+    def test_link_that_cannot_be_downloaded_is_502_at_submit_and_not_queued(self):
+        def broken():
+            raise download.DownloadFailed("máy chủ trả 403")
 
-        self.service = dataclasses.replace(self.service, download=broken)
-        body = self.check(colors=["BLACK"]).json()
-        self.assertEqual((body["status"], body["error"]["code"]), ("failed", "download_failed"))
+        self.service = dataclasses.replace(self.service, download=fake_download(
+            Path(self.folder.name) / "designs", self.downloads, body=broken))
+        response = self.submit(design_url="https://cdn.example.com/a.png?sig=bimat", colors=["BLACK"])
+        self.assertEqual((response.status_code, response.json()["error"]["code"]), (502, "download_failed"))
+        self.assertIn("403", response.json()["error"]["message"])
+        self.assertNotIn("bimat", response.text)
+        self.assertIsNone(self.store.claim_next())
+
+    def test_link_to_a_file_that_is_not_png_is_400(self):
+        self.service = dataclasses.replace(self.service, download=fake_download(
+            Path(self.folder.name) / "designs", self.downloads, body=lambda: b"<html>trang dang nhap</html>"))
+        response = self.submit(colors=["BLACK"])
+        self.assertEqual((response.status_code, response.json()["error"]["code"]), (400, "invalid_input"))
+        self.assertIsNone(self.store.claim_next())
+
+    def test_queue_keeps_the_file_hash_not_the_link(self):
+        self.submit(design_url="https://cdn.example.com/a.png?sig=bimat", colors=["sand"])
+        queued = self.store.claim_next()["request"]
+        self.assertEqual(queued, {"design_sha256": hashlib.sha256(png_bytes()).hexdigest(), "style_code": "Hoodie",
+                                  "colors": ["SAND"], "ai_review": False})
 
     def test_unknown_style_or_colour_is_refused_before_queueing_with_choices(self):
         response = self.submit(colors=["NAVY", "black"])

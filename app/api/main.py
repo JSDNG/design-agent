@@ -45,9 +45,9 @@ def get_service():
 
 
 def processor(service):
-    """Xử lý một lượt phân loại: tải design, đo, gửi AI ca khó; trả kết quả dạng ClassificationResult."""
+    """Xử lý một lượt phân loại (design đã tải lúc nhận): đo, gửi AI ca khó; trả kết quả dạng ClassificationResult."""
     def process(request):
-        design = service.fetch(request["design_url"])
+        design = service.design_path(request["design_sha256"])
         result = service.classify(design, request["style_code"], request["colors"], request["ai_review"], source="api")
         return ClassificationResult.from_result(result).model_dump(mode="json")
     return process
@@ -164,10 +164,10 @@ async def internal_error(request: Request, error: Exception):
 
 def _errors(*codes):
     """Khai báo trong OpenAPI các mã lỗi một đường dẫn có thể trả, cùng dạng ErrorBody."""
-    described = {400: "Request sai: link lạ, kiểu áo hay màu không có, file không phải PNG",
+    described = {400: "Request sai: link không phải https hoặc trỏ vào mạng nội bộ, kiểu áo hay màu không có, file không phải PNG",
                  401: "Sai hoặc thiếu khoá API", 404: "Không có lượt phân loại này",
                  409: "Idempotency-Key đã dùng cho request khác", 422: "Request sai định dạng (thiếu trường, sai kiểu)",
-                 502: "Không tải được design", 503: "Muốn AI xem mà máy agent chưa đặt OPENAI_API_KEY"}
+                 502: "Không tải được design từ link (máy chủ lỗi, hết giờ, file cụt hoặc không phải PNG)", 503: "Muốn AI xem mà máy agent chưa đặt OPENAI_API_KEY"}
     return {code: {"model": ErrorBody, "description": described[code]} for code in codes}
 
 
@@ -184,15 +184,20 @@ def list_styles(service: Service):
 
 
 @app.post("/v1/design-classifications", response_model=DesignClassification, status_code=status.HTTP_202_ACCEPTED, dependencies=Authorized,
-          responses={200: {"model": DesignClassification, "description": "Idempotency-Key đã có với cùng request: trả lượt phân loại cũ"},
-                     **_errors(400, 401, 409, 422, 503)})
+          responses={200: {"model": DesignClassification,
+                           "description": "Idempotency-Key đã có với cùng file, kiểu áo, màu: trả lượt phân loại cũ"},
+                     **_errors(400, 401, 409, 422, 502, 503)})
 def create_classification(request: ClassificationRequest, service: Service, runner: Runner, response: Response,
                           idempotency_key: Annotated[str | None, Header(max_length=200)] = None):
-    """Nhận một lượt phân loại, xử lý nền. Kiểm link, kiểu áo, màu và AI ngay; lỗi tải hay chấm báo trong lượt phân loại."""
-    service.validate_url(request.design_url)
+    """Nhận một lượt phân loại. Kiểm kiểu áo, màu, AI rồi **tải design ngay**: link sai hay không tải được thì báo lỗi luôn,
+    tải được mới xếp hàng. Hàng đợi giữ sha256 của file, không giữ link (link có hạn, có chữ ký); chống trùng cũng so
+    theo file nên InkMotion thử lại bằng link ký mới vẫn nhận lại lượt cũ."""
     service.validate_scope(request.style_code, request.colors)
     service.validate_ai_review(request.ai_review)
-    job, created = runner.store.create(request.model_dump(mode="json"), idempotency_key)
+    design = service.fetch(request.design_url)
+    queued = {"design_sha256": design.stem, "style_code": request.style_code,
+              "colors": classifier.color_names(request.colors), "ai_review": request.ai_review}
+    job, created = runner.store.create(queued, idempotency_key)
     if created:
         runner.wake()
     else:

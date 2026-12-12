@@ -42,7 +42,8 @@ class ClassificationInput(BaseModel):
 
 
 class ClassificationRequest(ClassificationInput):
-    design_url: str = Field(description="Link PNG đem in: https, máy chủ được phép (link R2 có hạn được)")
+    design_url: str = Field(description="Link PNG đem in: https bất kỳ ra Internet (không nhận địa chỉ nội bộ). Agent tải ngay lúc nhận, "
+                                        "nên link có hạn vài phút là đủ")
 
 
 class Metrics(BaseModel):

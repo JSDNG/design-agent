@@ -14,16 +14,11 @@ MIN_KEY_LENGTH = 32
 TRUE_VALUES = frozenset({"1", "true", "yes", "on"})
 
 
-def _hosts(value):
-    return frozenset(host.strip().lower() for host in (value or "").split(",") if host.strip())
-
-
 @dataclass(frozen=True)
 class Settings:
     api_key: str | None  # AGENT_API_KEY: khoá InkMotion gửi trong header Authorization: Bearer …
     workers: int = DEFAULT_WORKERS  # AGENT_WORKERS: số lượt phân loại xử lý cùng lúc
     data_dir: Path = DEFAULT_DATA_DIR  # AGENT_DATA_DIR: thư mục duy nhất server ghi (hàng đợi, file design, nhật ký)
-    design_hosts: frozenset = frozenset()  # thêm vào danh sách máy chủ được tải design, vd. máy chủ R2 của InkMotion
     docs: bool = False  # AGENT_DOCS: bật /docs và /openapi.json; tắt trên máy chủ thật trừ khi cần
 
     @property
@@ -43,5 +38,4 @@ class Settings:
         return cls(api_key=env.get("AGENT_API_KEY") or None,
                    workers=int(env.get("AGENT_WORKERS") or DEFAULT_WORKERS),
                    data_dir=Path(env.get("AGENT_DATA_DIR") or DEFAULT_DATA_DIR),
-                   design_hosts=_hosts(env.get("AGENT_DESIGN_HOSTS")),
                    docs=(env.get("AGENT_DOCS") or "").strip().lower() in TRUE_VALUES)

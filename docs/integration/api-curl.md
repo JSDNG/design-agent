@@ -69,7 +69,7 @@ curl -s -X POST "$AGENT_URL/v1/design-classifications" \
 
 | Trường | Bắt buộc | Ý nghĩa |
 |---|---|---|
-| `design_url` | có | Link PNG đem in. `https`, máy chủ trong danh sách agent cho phép (R2 của InkMotion được thêm bằng `AGENT_DESIGN_HOSTS`). Link có hạn 15 phút là đủ: agent tải ngay khi xử lý và **không lưu link** |
+| `design_url` | có | Link PNG đem in, `https` bất kỳ (không nhận địa chỉ mạng nội bộ). Agent **tải ngay lúc nhận** nên link có hạn vài phút là đủ; agent **không lưu link** |
 | `style_code` | có | Mã kiểu áo trong `GET /v1/styles` |
 | `colors` | có | 1–20 tên màu trong `GET /v1/styles` của kiểu áo đó; không phân biệt hoa thường |
 | `ai_review` | không (mặc định `false`) | `true`: ca code chưa quyết được thì gửi ảnh ghép cho AI xem. `false`: ca khó trả `needs_vision`, không nhãn |
@@ -85,7 +85,7 @@ Trả **202** (lượt mới) hoặc **200** (đã có, cùng `Idempotency-Key`)
  "created_at": "2026-12-12T02:11:17.940Z", "started_at": null, "finished_at": null, "result": null, "error": null}
 ```
 
-Agent kiểm link, kiểu áo, màu và `ai_review` **ngay lúc nhận**; sai thì trả lỗi (mục 6), không xếp hàng. Trường lạ (vd. gõ sai tên) cũng bị từ chối (**422**).
+Agent kiểm kiểu áo, màu, `ai_review` rồi **tải design ngay lúc nhận** (POST mất thêm vài giây). Sai hoặc không tải được thì trả lỗi luôn (mục 6), không xếp hàng; tải được mới trả 202. Trường lạ (vd. gõ sai tên) bị từ chối (**422**).
 
 ## 4. Hỏi lại kết quả
 
@@ -142,14 +142,14 @@ Một màu do AI quyết (`ai_review: true`):
 | `decision_source` | `code` (luật tự quyết) hoặc `ai_review` (AI xem ảnh ghép quyết) |
 | `metrics` | Số đo để tra lại; lưu jsonb, không cần hiện |
 
-**Lượt phân loại hỏng sau khi đã nhận** (`status: "failed"`):
+**Lượt phân loại hỏng sau khi đã nhận** (`status: "failed"`, hiếm vì design đã tải lúc nhận):
 
 ```json
 {"id": "…", "status": "failed", "result": null,
- "error": {"code": "download_failed", "message": "Tải design lỗi: …"}, "…": "…"}
+ "error": {"code": "internal_error", "message": "Lỗi nội bộ của agent"}, "…": "…"}
 ```
 
-`error.code`: `download_failed` (link hết hạn, không tải được: ký link mới rồi gửi lại với **khoá chống trùng mới**), `invalid_input` (file không phải PNG), `internal_error`.
+`error.code`: `internal_error`, hoặc `download_failed` khi file đã tải bị mất trên máy agent (gửi lại với **khoá chống trùng mới**).
 
 ## 5. Gửi rồi đợi kết quả trong một lệnh (để thử)
 
@@ -182,11 +182,12 @@ curl -s "$AGENT_URL/v1/design-classifications/$ID" -H "Authorization: Bearer $AG
 
 | HTTP | `error.code` | Khi nào | Bên gọi làm gì |
 |---|---|---|---|
-| 400 | `invalid_input` | Link không phải `https` hoặc máy chủ lạ; kiểu áo hay màu không có trong bảng chuẩn | Sửa request; không thử lại |
+| 400 | `invalid_input` | Link không phải `https`, trỏ vào mạng nội bộ, tên miền không có, hoặc không phải file PNG; kiểu áo hay màu không có trong bảng chuẩn | Sửa request; không thử lại |
 | 401 | `unauthorized` | Thiếu hoặc sai khoá | Kiểm `COLOR_AGENT_KEY`; không thử lại |
 | 404 | `not_found` | Không có lượt phân loại này, hoặc sai đường dẫn | Không thử lại |
 | 409 | `idempotency_conflict` | `Idempotency-Key` đã dùng cho request khác | Dùng khoá khác cho request khác |
 | 422 | `invalid_input` | Thiếu trường, sai kiểu, có trường lạ; `details[].target` là trường sai (không nhắc lại giá trị gửi lên) | Sửa request |
+| 502 | `download_failed` | Không tải được design: máy chủ ảnh trả 403/404 (link hết hạn), lỗi, hết giờ, file cụt. `message` nói lý do, không chứa link | 403/404: ký link mới rồi gửi lại, **cùng `Idempotency-Key`**; lỗi mạng: thử lại có giãn cách |
 | 503 | `ai_unavailable` | `ai_review: true` mà agent chưa có khoá AI | Thử lại sau, hoặc gửi `ai_review: false` |
 | 500 | `internal_error` | Lỗi nội bộ của agent | Thử lại có giãn cách |
 | 502/503/504 từ reverse proxy, lỗi mạng | (không có thân JSON) | Agent tắt hoặc đang khởi động lại | Thử lại có giãn cách, **cùng `Idempotency-Key`** |

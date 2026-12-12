@@ -116,7 +116,7 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 ```
 
 - `decision_source`: `code` (luật tự quyết) hoặc `ai_review` (AI xem ảnh ghép quyết).
-- **Lượt phân loại hỏng sau khi đã nhận:** `status: "failed"`, `error.code` là `download_failed` (không tải được design), `invalid_input` (file không phải PNG) hoặc `internal_error`. Câu lỗi không chứa link hay chi tiết nội bộ.
+- **Lượt phân loại hỏng sau khi đã nhận** (hiếm, design đã tải lúc nhận): `status: "failed"`, `error.code` là `internal_error`, hoặc `download_failed` khi file đã tải bị mất trên máy agent. Câu lỗi không chứa link hay chi tiết nội bộ.
 - **Lỗi của một màu** (AI lỗi, câu trả lời sai): màu đó có `status: "error"` và **không có nhãn**; các màu khác vẫn có kết quả.
 - `ai_review: false` thì ca khó giữ `status: "needs_vision"`, không nhãn.
 
@@ -129,7 +129,8 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 
 | HTTP | `error.code` | Khi nào |
 |---|---|---|
-| 400 | `invalid_input` | Link lạ, kiểu áo hay màu không có trong bảng chuẩn, file không phải PNG |
+| 400 | `invalid_input` | Link không phải https hoặc trỏ vào mạng nội bộ, file không phải PNG, kiểu áo hay màu không có trong bảng chuẩn |
+| 502 | `download_failed` | Không tải được design (link hết hạn 403/404, máy chủ lỗi, hết giờ, file cụt) |
 | 401 | `unauthorized` | Sai hoặc thiếu khoá |
 | 404 | `not_found` | Không có lượt phân loại này hoặc sai đường dẫn |
 | 409 | `idempotency_conflict` | `Idempotency-Key` đã dùng cho request khác |
@@ -138,7 +139,8 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 | 500 | `internal_error` | Lỗi nội bộ, không lộ chi tiết |
 
 **Kiểm ngay lúc nhận, chưa xếp hàng:**
-- link phải là `https` tới máy chủ ảnh của team hoặc máy chủ trong `AGENT_DESIGN_HOSTS`; bị chuyển hướng ra máy chủ khác cũng bị từ chối;
+- link `https` bất kỳ, trừ địa chỉ mạng nội bộ (localhost, 10.x, 192.168.x, 169.254.169.254…), kể cả khi bị chuyển hướng vào đó: chặn để không ai dùng agent đọc dịch vụ nội bộ của máy chủ (SSRF);
+- **agent tải design ngay** và kiểm là PNG đủ; không tải được thì **502**, không xếp hàng. Hàng đợi chỉ giữ sha256 của file, không giữ link;
 - kiểu áo và màu phải có trong bảng chuẩn (`GET /v1/styles`); tên màu không phân biệt hoa thường;
 - `ai_review` cần server có `OPENAI_API_KEY`, không có thì **503**;
 - 1–20 màu.
@@ -147,7 +149,7 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 
 - Lượt phân loại lưu trong SQLite (`AGENT_DATA_DIR/queue.sqlite`): server tắt hay khởi động lại **không mất lượt phân loại**, và lượt đang chạy dở được xếp lại hàng.
 - **Worker chạy trong cùng tiến trình server:** `AGENT_WORKERS` luồng nền (mặc định 2) lấy lượt `queued` từ SQLite, mỗi lượt chỉ một luồng lấy. Không cần Redis hay tiến trình worker riêng; một container chứa cả API và worker. Giới hạn: chỉ chạy **một** bản server trên một hàng đợi. Cần nhiều bản thì đổi `JobStore` sang Redis hoặc Postgres, API giữ nguyên.
-- **Khoá chống trùng (đề xuất):** `Idempotency-Key = <design_file_id>:<sha256>:<danh sách màu>`. Gửi lại cùng khoá (task Trigger thử lại) thì nhận lại lượt phân loại cũ, không chấm lại, không tốn lượt AI.
+- **Khoá chống trùng (đề xuất):** `Idempotency-Key = <design_file_id>:<sha256>:<danh sách màu>`. Gửi lại cùng khoá (task Trigger thử lại) thì nhận lại lượt phân loại cũ, không chấm lại, không tốn lượt AI. Chống trùng so theo **file** (sha256), kiểu áo, màu, không theo link: thử lại bằng link ký mới vẫn nhận lượt cũ.
 - **Nhận kết quả bằng cách hỏi lại:** task Trigger gọi `GET /v1/design-classifications/{classification_id}` cách nhau vài giây, dùng `wait.for` của Trigger.dev. Agent không gọi ngược vào InkMotion.
 - Agent lưu file design theo sha256 trong `data/designs/` để đo, **không ghi link** (link R2 có chữ ký và có hạn).
 
@@ -159,7 +161,6 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 |---|---|
 | `AGENT_API_KEY` | Khoá InkMotion gửi. Ít nhất 32 ký tự. Không đặt thì server chỉ chạy được `--no-auth` trên 127.0.0.1 |
 | `OPENAI_API_KEY` | Để GPT chấm ca khó |
-| `AGENT_DESIGN_HOSTS` | Máy chủ được tải design thêm (R2 của InkMotion) |
 | `AGENT_WORKERS` | Số lượt phân loại xử lý cùng lúc (mặc định 2) |
 | `AGENT_DATA_DIR` | Thư mục duy nhất server ghi: `queue.sqlite` (hàng đợi), `designs/` (file design theo sha256), `runs/` (nhật ký, ảnh ghép). Mặc định `data/` của repo; image Docker đặt `/app/data`. Không tự xoá: đĩa đầy thì xoá file cũ trong `designs/` và `runs/images/` |
 | `AGENT_PORT` | Chỉ cho Docker: cổng trên máy chủ, mở ở 127.0.0.1 (mặc định 8000) |
@@ -190,7 +191,7 @@ Cần: Docker Engine có Compose v2, và reverse proxy sẵn có trên máy ch�
 
 ```bash
 git clone -b feat/agent-server <repo> /opt/design-agent && cd /opt/design-agent
-cp .env.example .env && chmod 600 .env        # điền AGENT_API_KEY, OPENAI_API_KEY, AGENT_DESIGN_HOSTS…; AGENT_PORT nếu 8000 đã bị dùng
+cp .env.example .env && chmod 600 .env        # điền AGENT_API_KEY, OPENAI_API_KEY; AGENT_PORT nếu 8000 đã bị dùng
 docker compose up -d --build
 docker compose ps                             # STATUS phải là healthy
 curl -s http://127.0.0.1:8000/health

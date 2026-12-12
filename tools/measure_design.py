@@ -18,7 +18,7 @@ from providers import openai_api
 
 
 def _download(url):
-    return download.save(url, DESIGNS_DIR, download.DEFAULT_HOSTS)
+    return download.save(url, DESIGNS_DIR)
 
 
 def design_source(design, url, download=_download):
@@ -67,7 +67,7 @@ def main():
     args = parser.parse_args()
     try:
         args.design, source = design_source(args.design, args.url)
-    except (ValueError, OSError) as error:
+    except (ValueError, OSError, download.DownloadFailed) as error:
         parser.error(str(error))
     if not (args.design and args.style_code and args.color):
         parser.error("Cần --design (hoặc --url), --style-code, --color")
