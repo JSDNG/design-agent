@@ -20,10 +20,11 @@ from typing import Annotated
 import uvicorn
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Request, Response, UploadFile, status
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from agents.color_classifier import decision, vision
 from app.core import callbacks, checks, jobs
-from app.core.config import Settings
+from app.core.config import MIN_KEY_LENGTH, Settings
 from app.schemas.checks import MAX_COLORS, CheckRequest, CheckResponse, Health
 from app.schemas.jobs import JobRequest, JobView
 from tools.contrast_analysis import metrics
@@ -75,19 +76,48 @@ async def lifespan(app):
     runner.stop()
 
 
-app = FastAPI(title="Design Color Agent", version="0.3.0", lifespan=lifespan,
-              description="Kiểm tra design hợp màu áo nào. Gợi ý cấp 1; không ghi database của hệ thống gọi.")
+def docs_urls(settings):
+    """/docs và /openapi.json chỉ có khi AGENT_DOCS bật; ReDoc luôn tắt."""
+    if settings.docs:
+        return {"docs_url": "/docs", "redoc_url": None, "openapi_url": "/openapi.json"}
+    return {"docs_url": None, "redoc_url": None, "openapi_url": None}
+
+
+app = FastAPI(title="Design Color Agent", version="0.3.0", lifespan=lifespan, **docs_urls(get_settings()),
+              description="Kiểm tra design hợp màu áo nào. Gợi ý cấp 1; không ghi database của hệ thống gọi.\n\n"
+                          "Mọi đường dẫn `/v1/*` cần khoá: bấm **Authorize**, dán `AGENT_API_KEY` (không gõ chữ Bearer).")
+
+# Header an toàn cho mọi response: không đoán kiểu nội dung, không lưu cache (kết quả và job), không nhúng khung,
+# không gửi Referer. /docs tải Swagger UI từ CDN nên không đặt Content-Security-Policy chung.
+SECURITY_HEADERS = {"X-Content-Type-Options": "nosniff", "Cache-Control": "no-store", "Referrer-Policy": "no-referrer",
+                    "X-Frame-Options": "DENY"}
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    for name, value in SECURITY_HEADERS.items():
+        response.headers.setdefault(name, value)
+    return response
+
+
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 Service = Annotated[checks.CheckService, Depends(get_service)]
 Runner = Annotated[jobs.JobRunner, Depends(get_runner)]
 
 
-def require_key(settings: SettingsDep, authorization: Annotated[str | None, Header()] = None):
-    """Header Authorization: Bearer <AGENT_API_KEY>. Không đặt khoá (chế độ --no-auth trên máy) thì bỏ qua."""
+KEY_DESCRIPTION = "AGENT_API_KEY, gửi trong header `Authorization: Bearer <khoá>`."
+# Khai báo trong OpenAPI để /docs có nút Authorize; tự kiểm khoá (auto_error=False) để mọi lỗi đều là 401 như nhau.
+bearer = HTTPBearer(scheme_name="AgentApiKey", description=KEY_DESCRIPTION, auto_error=False)
+
+
+def require_key(settings: SettingsDep,
+                credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)] = None):
+    """Header Authorization: Bearer <AGENT_API_KEY>, so khớp thời gian hằng. Không đặt khoá (--no-auth trên máy) thì bỏ qua."""
     if settings.api_key is None:
         return
-    scheme, _, token = (authorization or "").partition(" ")
-    if scheme.lower() != "bearer" or not hmac.compare_digest(token.encode(), settings.api_key.encode()):
+    token = credentials.credentials if credentials else ""
+    if not hmac.compare_digest(token.encode(), settings.api_key.encode()):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Sai hoặc thiếu khoá API",
                             headers={"WWW-Authenticate": "Bearer"})
 
@@ -169,8 +199,13 @@ def _loopback(host):
 
 
 def check_startup(settings, host, no_auth):
-    """Không có khoá thì chỉ được chạy --no-auth trên chính máy này."""
+    """Có khoá thì khoá phải đủ dài và không đi cùng --no-auth; không có khoá thì chỉ chạy --no-auth trên chính máy này."""
     if settings.api_key:
+        if no_auth:
+            raise SystemExit("Đã đặt AGENT_API_KEY thì không dùng --no-auth.")
+        if len(settings.api_key) < MIN_KEY_LENGTH:
+            raise SystemExit(f"AGENT_API_KEY quá ngắn (cần ít nhất {MIN_KEY_LENGTH} ký tự). "
+                             'Tạo: python3 -c "import secrets; print(secrets.token_urlsafe(32))"')
         return
     if not no_auth:
         raise SystemExit("Chưa đặt AGENT_API_KEY. Thử trên máy thì thêm --no-auth (chỉ nghe 127.0.0.1).")
@@ -190,7 +225,7 @@ def main():
     args = parse_args()
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     check_startup(get_settings(), args.host, args.no_auth)
-    uvicorn.run(app, host=args.host, port=args.port)
+    uvicorn.run(app, host=args.host, port=args.port, server_header=False)
 
 
 if __name__ == "__main__":

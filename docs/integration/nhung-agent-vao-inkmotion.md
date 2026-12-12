@@ -143,12 +143,13 @@ Job xong (`GET /v1/jobs/{id}`):
 
 | Biến | Ý nghĩa |
 |---|---|
-| `AGENT_API_KEY` | Khoá InkMotion gửi; cũng dùng ký callback. Không đặt thì server chỉ chạy được `--no-auth` trên 127.0.0.1 |
+| `AGENT_API_KEY` | Khoá InkMotion gửi; cũng dùng ký callback. Ít nhất 32 ký tự. Không đặt thì server chỉ chạy được `--no-auth` trên 127.0.0.1 |
 | `OPENAI_API_KEY` | Để GPT chấm ca khó |
 | `AGENT_DESIGN_HOSTS` | Máy chủ được tải design thêm (R2 của InkMotion) |
 | `AGENT_CALLBACK_HOSTS` | Máy chủ được gọi lại |
 | `AGENT_WORKERS`, `AGENT_DATA_DIR` | Số job chạy cùng lúc, thư mục hàng đợi (image Docker đặt sẵn `/app/data/agent_server`) |
 | `AGENT_PORT` | Chỉ cho Docker: cổng trên máy chủ, mở ở 127.0.0.1 (mặc định 8000) |
+| `AGENT_DOCS` | `true` thì bật trang thử `/docs` (nút **Authorize**, dán khoá) và `/openapi.json`. Mặc định tắt; máy chủ thật để tắt |
 
 ## 5. Chạy server
 
@@ -243,7 +244,15 @@ sudo systemctl reload caddy
 
 ## 7. Bảo mật
 
-- **Agent:** không có khoá hay quyền nào vào Supabase hoặc R2 của InkMotion. Chỉ tải đúng link có hạn InkMotion gửi. Không lưu hay log link. Khoá API so sánh bằng `hmac.compare_digest`. Chỉ nghe 127.0.0.1, HTTPS do Caddy.
+- **Agent:** không có khoá hay quyền nào vào Supabase hoặc R2 của InkMotion. Chỉ tải đúng link có hạn InkMotion gửi (https, máy chủ trong danh sách, kiểm lại sau chuyển hướng). Không lưu hay log link.
+- **Khoá API của agent:**
+  - Mọi `/v1/*` cần `Authorization: Bearer <AGENT_API_KEY>`; khai báo trong OpenAPI (`AgentApiKey`) nên `/docs` có nút **Authorize**. Chỉ `/health` không cần khoá (không trả dữ liệu).
+  - So khớp thời gian hằng (`hmac.compare_digest`); thiếu khoá, sai kiểu hay sai khoá đều trả cùng một 401.
+  - Khoá ngắn hơn 32 ký tự thì server không chạy. Đặt khoá thì không được dùng `--no-auth`; không khoá thì chỉ chạy `--no-auth` trên 127.0.0.1.
+- **Bề mặt lộ ra:** `/docs` và `/openapi.json` tắt mặc định (`AGENT_DOCS`), ReDoc luôn tắt. Response có `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, `Referrer-Policy: no-referrer`, `X-Frame-Options: DENY`; không gửi header `Server`. Lỗi nội bộ chỉ trả "Lỗi nội bộ của agent", không lộ chi tiết.
+- **Mạng:** server chỉ nghe 127.0.0.1 (Docker: cổng publish ở 127.0.0.1); HTTPS và HSTS do reverse proxy; Caddy giới hạn thân request 50 MB.
+- **Container:** người dùng không phải root, hệ thống file chỉ đọc trừ volume dữ liệu, bỏ mọi quyền hệ thống, `no-new-privileges`, giới hạn RAM/CPU.
+- **Chưa có:** giới hạn số request theo IP (khoá 32 ký tự ngẫu nhiên nên dò khoá không khả thi; cần thì thêm ở reverse proxy) và khoá ký callback tách riêng khỏi khoá API (hiện dùng chung `AGENT_API_KEY`).
 - **Gửi cho OpenAI:** chỉ ảnh ghép (design trên nền màu áo) và lời dặn; không link, không tên shop, không id nội bộ. `store: false`.
 - **InkMotion ghi bảng gợi ý:** nghiệm thu Bước 7 và P10-T03 yêu cầu quyền chỉ ghi được bảng gợi ý, không dùng service role rộng quyền. Đề xuất (cần PoC): một role Postgres riêng chỉ đọc các cột cần và chỉ ghi `design_color_checks` qua một hàm. pgTAP thử ghi `designs`, `listings`, bảng tiền phải bị chặn. Nếu InkMotion giữ service role như các task design hiện có thì phải ghi rõ là **chưa đạt** tiêu chí này.
 - **Người dùng:** ai đọc được design thì đọc được gợi ý; không vai nào ghi, sửa hay xoá được.

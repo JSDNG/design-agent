@@ -19,7 +19,7 @@ from app.core import callbacks, checks, jobs  # noqa: E402
 from app.core.config import Settings  # noqa: E402
 from tests.test_api import REFERENCES, SCOPE, URL, needs_vision, png_bytes  # noqa: E402
 
-KEY = "khoa-thu"
+KEY = "khoa-thu-" + "x" * 32
 AUTH = {"Authorization": f"Bearer {KEY}"}
 REQUEST = {"design_url": URL, "product_style": "Hoodie", "colors": ["BLACK", "SAND"], "use_gpt": True}
 

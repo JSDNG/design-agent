@@ -19,7 +19,7 @@ Cần Python 3.12+ và [uv](https://docs.astral.sh/uv/).
 ```bash
 uv sync --frozen --no-dev
 cp .env.example .env   # điền AGENT_API_KEY, OPENAI_API_KEY; rồi: set -a; . ./.env; set +a
-.venv/bin/python -m app.api.main                  # http://127.0.0.1:8000/docs
+.venv/bin/python -m app.api.main                  # AGENT_DOCS=true thì có trang thử http://127.0.0.1:8000/docs
 .venv/bin/python -m app.api.main --no-auth        # thử nhanh trên máy, không khoá, chỉ 127.0.0.1
 ```
 
