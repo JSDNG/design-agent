@@ -333,6 +333,14 @@ curl -s https://<tên miền thật>/health      # đi qua lớp HTTPS đứng t
 
 Đặt `AGENT_AI_PROVIDER=codex` thì ca khó gửi qua `codex exec` bằng tài khoản ChatGPT đã đăng nhập, không cần `OPENAI_API_KEY`. Lời dặn p6 và model như cũ. Cân nhắc trước ở mục 10.
 
+**Trước khi đăng nhập: bật đăng nhập bằng mã thiết bị** (làm một lần cho tài khoản ChatGPT). Máy chủ không có trình duyệt nên đăng nhập bằng `codex login --device-auth`. Chưa bật thì trang nhập mã báo *"Bật tính năng đăng nhập bằng mã thiết bị cho Codex…"* và nút **Tiếp tục** bị khoá.
+
+1. Mở chatgpt.com bằng tài khoản sẽ dùng cho agent → ảnh đại diện → **Cài đặt** → **Bảo mật và đăng nhập**.
+2. Cuộn xuống cuối trang, phần **Bảo mật ứng dụng**, bật **"Bật đăng nhập bằng mã thiết bị cho Codex, Excel, PowerPoint và Word"**. Không phải mục "Ứng dụng xác thực" (đó là MFA).
+3. Chạy lại lệnh đăng nhập để lấy mã mới; mã của lần bị từ chối không dùng lại được.
+
+Đăng nhập xong có thể tắt lại; lần sau cần đăng nhập lại (đăng nhập hỏng, máy chủ mới) thì bật lại. Không gửi mã thiết bị cho ai: ai có mã là đăng nhập được vào tài khoản.
+
 **Docker:** build đọc `AGENT_AI_PROVIDER` trong `.env`; là `codex` thì image cài thêm Node và Codex CLI (bản ghim ở `CODEX_VERSION` trong `Dockerfile`). Đăng nhập lưu ở volume `codex-home` (`CODEX_HOME=/app/codex-home`), build lại không mất.
 
 ```bash
