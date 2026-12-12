@@ -244,7 +244,7 @@ File mẫu: [`deploy/debian/nginx-design-agent.conf`](../../deploy/debian/nginx-
 Chạy bằng root, nginx đã có sẵn trên máy (chi tiết từng bước, sửa, gỡ: ngay trong đầu file mẫu):
 
 ```bash
-# trước đó sửa tay server_name trong file mẫu thành tên miền thật (agent không ở cổng 8000 thì sửa cả dòng upstream)
+# trước đó sửa tay server_name trong file mẫu thành tên miền thật (agent không ở cổng 8000 thì sửa cả dòng proxy_pass)
 cp /opt/design-agent/deploy/debian/nginx-design-agent.conf /etc/nginx/sites-available/design-agent
 ln -s /etc/nginx/sites-available/design-agent /etc/nginx/sites-enabled/design-agent
 nginx -t && systemctl reload nginx          # reload không làm gián đoạn các site khác
@@ -253,7 +253,7 @@ curl -s https://<tên miền thật>/health      # đi qua lớp HTTPS đứng t
 
 - `AGENT_URL` của agent đặt `https://<tên miền thật>` (địa chỉ bên ngoài); InkMotion đặt cùng giá trị cho `DESIGN_CLASSIFIER_URL`. Đặt `http://` tới tên miền thì agent từ chối chạy.
 - **Cổng 80 chỉ mở cho lớp HTTPS đứng trước** (tường lửa, vd. chỉ dải IP của Cloudflare). Mở cho mọi nơi thì ai cũng gọi thẳng HTTP được, khoá API đi qua mạng không mã hoá.
-- Máy chủ đã có nginx cho dự án khác: chỉ thêm file site này; tên `upstream design_agent` riêng, không đụng site khác.
+- Máy chủ đã có nginx cho dự án khác: chỉ thêm file site này, không đụng site khác.
 - Log nginx của agent: `/var/log/nginx/design-agent.{access,error}.log`.
 
 ## 6. Phía InkMotion
