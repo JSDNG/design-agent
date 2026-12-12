@@ -68,8 +68,12 @@
 "Phần chính" là chữ chính (tên, khẩu hiệu lớn) và hình chính (logo, nhân vật, hình lớn nhất). Chấm **gắt**: phân vân giữa hai nhãn thì chọn nhãn chặt hơn; khác màu mà gần cùng độ sáng vẫn tính là chìm (FF báo mẫu sai sáng tối, 11/12/2026). **Kiểm cả chi tiết phụ**, không chỉ phần chính: chi tiết phụ nào chìm thì hỏi thêm "thiếu phần chìm đó, design còn trọn vẹn không?"; không còn trọn vẹn thì là Không hợp, còn trọn vẹn thì là Cân nhắc (người chốt 11/12/2026). Ranh giới Cân nhắc / Không hợp làm rõ ngày 11/12/2026 (người chốt) sau khi người và Fable chấm lệch 15/36 cặp kiểm chứng; xem [kế hoạch training lại](../phases/training-lai-theo-bang-mau-chuan.md).
 
 **Ngoại lệ phối màu theo áo (người chốt 11/12/2026).** Một phần của design cố ý tô cùng tông với màu áo (ví dụ mũ hồng trên áo hồng trong bộ cung hoàng đạo) mà vẫn nhận ra hình nhờ viền, ánh nhũ hoặc mảng tương phản bao quanh thì không tính là chìm; chấm theo các phần còn lại. Không áp dụng cho chữ chính: chữ chính khó đọc thì vẫn là Không hợp. Nguồn: 3 ca bộ cô gái đội mũ trên `trace-v0.4` (mockup listing cho thấy mũ cùng tông áo là chủ ý, đã bán 7–17 đơn).
+Ngoại lệ này gồm cả design in một màu sáng lấy chính màu áo làm phần tối của hình (kiểu tranh khắc, ông già Noel in kem trên áo đỏ), và phần nhỏ cùng màu áo còn viền hoặc mảng sáng bao quanh (mũ đỏ viền lông trắng trên áo đỏ) (người chốt 12/12/2026, ca 079 và 052 của `trace-v0.4`).
+
+**Mảng tối của nhân vật trên áo tối (người chốt 12/12/2026).** Tóc, quần áo, bóng đổ của nhân vật lẫn vào áo tối không tính là chìm khi nhìn lướt vẫn nhận ra ngay đó là ai hoặc cái gì, mặt và chữ chính rõ, phần lẫn không phải gần hết hình: nhãn Hợp. Cả nhân vật hoặc con vật đều tối trên áo tối, chỉ còn vài điểm sáng rời rạc, thì vẫn Không hợp. Căn cứ: khoảng 27 ca áo BLACK cùng kiểu trong dữ liệu đơn đã bán từ 3 đơn; trên `trace-v0.4` nhãn người của 4 ca cô gái tóc xù (007, 009, 045, 074) là Không hợp, chấm trước khi chốt điều này.
 
 **Hợp điểm thấp (người chốt 11/12/2026).** Nhãn vẫn là Hợp, nhưng điểm 7–8 nghĩa là in được, không nổi bật, không nên ưu tiên khi chọn màu. Điểm từ 8 trở lên là Hợp rõ.
+Khi chấm agent (người chốt 12/12/2026): seller chỉ thấy chữ Hợp, nên agent cho Hợp (kể cả 7–8 điểm) ở ca đáp án Không hợp vẫn là lỗi nặng; cách chấm không nới. Ca in được nhưng không nổi bật thì **đáp án** phải ghi Hợp theo định nghĩa này, không ghi Không hợp.
 
 ⚠️ **CẦN CHỐT:** seller có thấy Hợp điểm thấp khác Hợp rõ không (ví dụ chip màu nhạt hơn). Hiện agent chỉ trả nhãn Hợp kèm điểm; điểm do code tính vẫn là cách tính tạm.
 

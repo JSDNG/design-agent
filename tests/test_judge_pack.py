@@ -64,7 +64,7 @@ class GuideTest(unittest.TestCase):
 
     def test_guide_uses_the_approved_label_definition(self):
         guide = " ".join(judge_pack.GUIDE.format(round_name="V", cases=1).split())
-        for rule in ("chi tiết phụ", "gần cùng độ sáng", "phối màu theo áo", "không áp dụng cho chữ chính",
+        for rule in ("chi tiết phụ", "gần cùng độ sáng", "phối màu theo áo", "không áp dụng cho chữ chính", "lẫn vào áo tối", "lấy màu áo làm phần tối",
                      "cham_lai_trace_v0.3"):
             self.assertIn(rule, guide)
         self.assertNotIn("chỉ xét chữ và hình chính", guide)

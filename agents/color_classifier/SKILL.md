@@ -30,7 +30,7 @@ Kèm mã lý do và câu lý do tiếng Việt (ca Hợp để trống), nguồn
 - Viền mảnh không cứu được một phần chính đã chìm gần hết; chỉ viền dày, đậm, liền nét mới giữ được dáng.
 - Chữ chính phải đọc được ngay, không có ngoại lệ. Chữ tô hoạ tiết: màu chiếm phần lớn thân chữ gần màu áo thì chìm; chỉ vài mảng hoạ tiết lẫn vào áo mà chữ vẫn đọc ngay thì không.
 - Tóc, quần áo, mảng tối của nhân vật lẫn vào áo tối không tính là chìm khi nhìn lướt vẫn nhận ra, mặt và chữ chính rõ, phần lẫn không phải gần hết hình.
-- Phối màu theo áo: một phần của hình cố ý cùng tông áo mà vẫn nhận ra nhờ viền, ánh nhũ hoặc mảng tương phản thì không tính là chìm (không áp dụng cho chữ chính).
+- Phối màu theo áo: một phần của hình cố ý cùng tông áo mà vẫn nhận ra nhờ viền, ánh nhũ hoặc mảng tương phản thì không tính là chìm (không áp dụng cho chữ chính). Gồm cả design in một màu sáng lấy màu áo làm phần tối của hình.
 - Chi tiết phụ chìm mà design còn trọn vẹn: Cân nhắc; không còn trọn vẹn: Không hợp. Viền ngoài cùng trùng màu áo biến mất mà hình bên trong nguyên dáng thì không tính.
 - Ảnh chụp hoặc tranh hình chữ nhật có chủ ý: chấm nội dung bên trong; ảnh sáng đứng thành ô đặc trên áo là Không hợp.
 - Chấm đúng như ảnh đang thấy, không suy đoán chuyện in nhỏ hay in mờ. Nhãn phải khớp với câu lý do.

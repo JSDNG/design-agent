@@ -49,7 +49,9 @@ lớn nhất); "chi tiết phụ" là viền, khung, hoa văn nền, chữ nhỏ
   khác màu nhưng gần cùng độ sáng với áo (sáng trên sáng, tối trên tối); hoặc mảng chìm chiếm phần lớn design; hoặc chi
   tiết phụ chìm làm design không còn trọn vẹn (trông thủng, rời rạc); hoặc lộ nền đặc thành ô vuông.
 - Ngoại lệ phối màu theo áo: một phần của hình cố ý cùng tông áo mà vẫn nhận ra nhờ viền, ánh nhũ hoặc mảng tương phản
-  thì không tính là chìm; không áp dụng cho chữ chính.
+  thì không tính là chìm; không áp dụng cho chữ chính. Gồm cả design in một màu sáng lấy màu áo làm phần tối của hình.
+- Tóc, quần áo, bóng đổ của nhân vật lẫn vào áo tối không tính là chìm khi nhìn lướt vẫn nhận ra ngay, mặt và chữ chính
+  rõ, phần lẫn không phải gần hết hình. Cả nhân vật hoặc con vật đều tối trên áo tối thì vẫn là chìm.
 
 ## Chấm thang 10 theo 6 trục
 
