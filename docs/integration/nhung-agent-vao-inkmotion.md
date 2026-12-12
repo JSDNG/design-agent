@@ -237,7 +237,7 @@ sudo systemctl reload caddy
 | Việc | Chỗ |
 |---|---|
 | Adapter gọi agent: `submitClassification`, `getClassification`; `*.mock.ts` | `packages/integrations/src/ai-design-classifier/` |
-| Biến môi trường `COLOR_AGENT_URL`, `COLOR_AGENT_KEY` (thêm vào `trigger/.env.example`, đặt trên dashboard từng môi trường) | `trigger/` |
+| Biến môi trường `DESIGN_CLASSIFIER_URL`, `DESIGN_CLASSIFIER_API_KEY` (= `AGENT_API_KEY` của agent môi trường đó; thêm vào `trigger/.env.example`, đặt trên dashboard từng môi trường) | `trigger/` |
 | Task `classify-design`: đọc `design_files`, ký link R2 15 phút, chọn màu, gửi lượt phân loại, đợi, ghi kết quả | `trigger/src/trigger/` |
 | Gọi task khi một mặt in có file mới và design dùng được | cùng chỗ đang gọi `render-design-thumbnail` |
 | Bảng `design_classifications` + RLS + pgTAP | `infra/supabase/migrations/` |
