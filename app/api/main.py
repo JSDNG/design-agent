@@ -25,12 +25,12 @@ from fastapi.responses import JSONResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from agents.color_classifier import decision, vision
+from agents.color_classifier import decision, shortlist, vision
 from app.core import classifier, jobs
 from app.core.config import MIN_KEY_LENGTH, VERSION, Settings
 from app.core.joblog import JobLog, JobLogHandler
-from app.schemas.classifications import (MAX_COLORS, ClassificationRequest, ClassificationResult, DesignClassification,
-                                          ErrorBody, Health)
+from app.schemas.classifications import (MAX_COLORS, ClassificationRequest, ClassificationResult, ColorShortlist,
+                                          DesignClassification, ErrorBody, Health, ShortlistRequest)
 from tools.contrast_analysis import metrics
 
 log = logging.getLogger("agent.server")
@@ -244,6 +244,18 @@ def create_instant_classification(file: Annotated[UploadFile, File(description="
     service.validate_scope(style_code, colors)
     design = service.save_upload(file.file.read(classifier.MAX_UPLOAD_BYTES + 1))
     return ClassificationResult.from_result(service.classify(design, style_code, colors, ai_review, source="upload"))
+
+
+@app.post("/v1/color-shortlists", response_model=ColorShortlist, dependencies=Authorized,
+          responses=_errors(400, 401, 422, 502))
+def create_color_shortlist(request: ShortlistRequest, service: Service):
+    """Chọn sơ bộ màu trước khi gen mockup, **trả ngay** (không xếp hàng, không gọi AI): đo design trên các màu bán
+    chạy của kiểu áo, bỏ màu code đo là chìm rõ, giữ tối đa `limit` màu theo thứ tự bán chạy. Kiểm kỹ các màu đã chọn
+    thì gửi tiếp /v1/design-classifications."""
+    service.validate_shortlist_style(request.style_code)
+    design = service.fetch(request.design_url)
+    result, picked = service.shortlist(design, request.style_code, request.limit)
+    return ColorShortlist.from_result(result, picked, request.limit, shortlist.SHORTLIST_VERSION)
 
 
 def _loopback(host):

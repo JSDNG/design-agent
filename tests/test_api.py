@@ -27,6 +27,7 @@ from app.core.config import Settings  # noqa: E402
 URL = "https://zipimgs.com/supover/designs/a.png"
 SCOPE = {("Hoodie", "BLACK"), ("Hoodie", "WHITE"), ("Hoodie", "SAND")}
 REFERENCES = {"BLACK": ["#000000"], "WHITE": ["#ffffff"], "SAND": ["#cbb994"]}
+POPULAR = {"Hoodie": ["SAND", "WHITE", "BLACK"]}  # theo thứ tự số đơn
 
 
 def png_bytes():
@@ -60,8 +61,8 @@ def needs_vision(design, style, colors, scope, references):
     return result
 
 
-class ApiTest(unittest.TestCase):
-    """Luồng /v1/design-classifications: nhận, xử lý nền (chạy tay bằng run_pending), đọc lại; và /v1/instant-classifications."""
+class ApiCase(unittest.TestCase):
+    """Server với dịch vụ giả: tải giả, AI giả ghi tên ảnh đã gửi, hàng đợi và nhật ký trong thư mục tạm."""
 
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
@@ -75,7 +76,7 @@ class ApiTest(unittest.TestCase):
         self.service = classifier.ClassificationService(
             scope=SCOPE, references=lambda style: REFERENCES, ask=ask, download=fake_download(root / "designs", self.downloads),
             ai_available=lambda: True, out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision,
-            ai_model="gpt-thu")
+            ai_model="gpt-thu", popular=POPULAR)
         self.store = jobs.JobStore(root / "jobs.sqlite")
         self.runner = jobs.JobRunner(self.store, lambda request: main.processor(self.service)(request), workers=1,
                                      journal=JobLog(root / "logs"))
@@ -91,6 +92,10 @@ class ApiTest(unittest.TestCase):
     def runs(self):
         lines = (Path(self.folder.name) / "out" / "runs.jsonl").read_text(encoding="utf-8").splitlines()
         return [json.loads(line) for line in lines]
+
+
+class ApiTest(ApiCase):
+    """Luồng /v1/design-classifications: nhận, xử lý nền (chạy tay bằng run_pending), đọc lại; và /v1/instant-classifications."""
 
     def submit(self, **fields):
         return self.client.post("/v1/design-classifications", json={"design_url": URL, "style_code": "Hoodie", **fields})
@@ -226,6 +231,52 @@ class ApiTest(unittest.TestCase):
         response = self.client.post("/v1/instant-classifications", files={"file": ("a.png", b"not an image", "image/png")},
                                     data={"style_code": "Hoodie", "colors": ["BLACK"]})
         self.assertEqual((response.status_code, response.json()["error"]["code"]), (400, "invalid_input"))
+
+
+class ShortlistApiTest(ApiCase):
+    """/v1/color-shortlists: chọn sơ bộ màu trước khi gen mockup, chỉ dùng code, trả ngay."""
+
+    def shortlist(self, **fields):
+        return self.client.post("/v1/color-shortlists", json={"design_url": URL, "style_code": "Hoodie", **fields})
+
+    def test_best_sellers_minus_clear_misfits_in_order_of_orders(self):
+        response = self.shortlist()
+        self.assertEqual(response.status_code, 200, response.text)
+        body = response.json()
+        # Design trắng: trên áo trắng code đo chìm rõ → bỏ; SAND là ca khó → giữ; BLACK Hợp → giữ.
+        self.assertEqual(body["selected_colors"], ["SAND", "BLACK"])
+        self.assertEqual([item["color"] for item in body["excluded_colors"]], ["WHITE"])
+        self.assertTrue(body["excluded_colors"][0]["reasons"])
+        self.assertEqual(body["spare_colors"], [])
+        self.assertEqual([c["color"] for c in body["colors"]], ["SAND", "WHITE", "BLACK"])
+        self.assertEqual((body["style_code"], body["limit"], body["rule_version"]), ("Hoodie", 10, "v4.2"))
+        self.assertEqual(self.sent, [], "chọn sơ bộ không gọi AI")
+        self.assertIsNone(self.store.claim_next(), "chọn sơ bộ trả ngay, không xếp hàng")
+
+    def test_limit_keeps_the_rest_as_spare(self):
+        body = self.shortlist(limit=1).json()
+        self.assertEqual((body["selected_colors"], body["spare_colors"]), (["SAND"], ["BLACK"]))
+
+    def test_run_is_logged_without_the_link(self):
+        body = self.shortlist(design_url="https://cdn.example.com/a.png?sig=bimat").json()
+        self.assertEqual(self.runs()[0]["run_id"], body["run_id"])
+        self.assertEqual(self.runs()[0]["input"], {"source": "shortlist", "ai_review": False})
+        self.assertNotIn("bimat", json.dumps(self.runs()))
+
+    def test_style_without_best_sellers_is_400_with_choices(self):
+        response = self.shortlist(style_code="G0")
+        self.assertEqual((response.status_code, response.json()["error"]["code"]), (400, "invalid_input"))
+        self.assertIn("Hoodie", response.json()["error"]["message"])
+        self.assertEqual(self.downloads, [], "kiểu áo sai thì không tải design")
+
+    def test_limit_out_of_range_or_unknown_field_is_422(self):
+        for fields in ({"limit": 0}, {"limit": 21}, {"colors": ["BLACK"]}):
+            self.assertEqual(self.shortlist(**fields).status_code, 422, fields)
+
+    def test_internal_link_is_refused(self):
+        response = self.shortlist(design_url="https://10.0.0.1/secret-token.png")
+        self.assertEqual((response.status_code, response.json()["error"]["code"]), (400, "invalid_input"))
+        self.assertNotIn("secret-token", response.text)
 
 
 class ServerTest(unittest.TestCase):

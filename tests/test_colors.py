@@ -57,5 +57,46 @@ class ColorsTest(unittest.TestCase):
         self.assertEqual(colors.references(table, "G5000")["BLACK"], ["#25282a"])
 
 
+class PopularTest(unittest.TestCase):
+    """Màu bán chạy theo kiểu áo (configs/colors/popular.json), dùng cho bước chọn sơ bộ màu."""
+
+    TABLE = {"G5000": {"BLACK": "#25282a", "SAND": "#cabfad", "WHITE": "#ffffff"}}
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+
+    def write(self, styles):
+        path = Path(self.folder.name) / "popular.json"
+        path.write_text(json.dumps({"source": "thử", "styles": styles}), encoding="utf-8")
+        return path
+
+    def test_colours_keep_the_order_of_orders(self):
+        path = self.write({"G5000": [{"color": "SAND", "orders": 9}, {"color": "BLACK", "orders": 5}]})
+        self.assertEqual(colors.load_popular(self.TABLE, path), {"G5000": ["SAND", "BLACK"]})
+
+    def test_colour_missing_from_the_standard_table_is_an_error(self):
+        path = self.write({"G5000": [{"color": "PEPPER", "orders": 9}]})
+        with self.assertRaisesRegex(ValueError, "PEPPER"):
+            colors.load_popular(self.TABLE, path)
+
+    def test_unknown_style_or_repeated_colour_is_an_error(self):
+        with self.assertRaisesRegex(ValueError, "C1717"):
+            colors.load_popular(self.TABLE, self.write({"C1717": [{"color": "BLACK", "orders": 1}]}))
+        repeated = self.write({"G5000": [{"color": "BLACK", "orders": 2}, {"color": "BLACK", "orders": 1}]})
+        with self.assertRaisesRegex(ValueError, "BLACK"):
+            colors.load_popular(self.TABLE, repeated)
+
+    def test_orders_out_of_order_is_an_error(self):
+        path = self.write({"G5000": [{"color": "BLACK", "orders": 1}, {"color": "SAND", "orders": 9}]})
+        with self.assertRaisesRegex(ValueError, "số đơn"):
+            colors.load_popular(self.TABLE, path)
+
+    def test_shipped_popular_table_matches_the_standard_table(self):
+        popular = colors.load_popular(colors.load())
+        self.assertEqual(popular["G18000"][:3], ["DARK CHOCOLATE", "SAND", "BLACK"])
+        self.assertEqual(popular["G5000"][:2], ["BLACK", "WHITE"])
+
+
 if __name__ == "__main__":
     unittest.main()

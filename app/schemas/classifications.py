@@ -96,6 +96,51 @@ class ClassificationResult(BaseModel):
                    colors=colors)
 
 
+DEFAULT_SHORTLIST = 10
+
+
+class ShortlistRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    design_url: str = Field(description="Link PNG một mặt design đem in (như design_url của /v1/design-classifications)")
+    style_code: str = Field(description="Mã kiểu áo có bảng màu bán chạy", examples=["G18000"])
+    limit: int = Field(DEFAULT_SHORTLIST, ge=1, le=MAX_COLORS, description="Số màu tối đa chọn sơ bộ")
+
+
+class ExcludedColor(BaseModel):
+    color: str
+    reason_codes: list[str]
+    reasons: list[str] = Field(description="Lý do code đo là chìm rõ, tiếng Việt")
+
+
+class ColorShortlist(BaseModel):
+    """Chọn sơ bộ màu trước khi gen mockup: màu bán chạy của kiểu áo, bỏ màu code đo là design chìm rõ.
+
+    Chỉ dùng code, không gọi AI. Nhãn Hợp không dùng để xếp hạng: thứ tự là thứ tự bán chạy.
+    """
+
+    run_id: str
+    run_at: str = Field(json_schema_extra=DATE_TIME)
+    design_id: str = Field(description="sha256 của file design")
+    style_code: str
+    limit: int
+    rule_version: str
+    shortlist_version: str
+    selected_colors: list[str] = Field(description="Màu chọn sơ bộ, nhiều đơn trước, tối đa `limit`")
+    excluded_colors: list[ExcludedColor] = Field(description="Màu bán chạy bị bỏ vì design chìm rõ (code quyết)")
+    spare_colors: list[str] = Field(description="Màu bán chạy không bị bỏ nhưng vượt `limit`, để người dùng thêm lại")
+    colors: list[ColorResult] = Field(description="Kết quả đo từng màu bán chạy, cùng dạng /v1/design-classifications")
+
+    @classmethod
+    def from_result(cls, result, picked, limit, version):
+        measured = ClassificationResult.from_result(result)
+        return cls(run_id=measured.run_id, run_at=measured.run_at, design_id=measured.design_id,
+                   style_code=measured.style_code, limit=limit, rule_version=measured.rule_version,
+                   shortlist_version=version, selected_colors=picked["selected"],
+                   excluded_colors=[ExcludedColor(**item) for item in picked["excluded"]],
+                   spare_colors=picked["spare"], colors=measured.colors)
+
+
 class ClassificationFailure(BaseModel):
     code: FailureCode
     message: str

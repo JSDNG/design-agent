@@ -1,0 +1,266 @@
+{
+  "source": "docs/data/mau-ban-chay-theo-loai-ao.md, nhánh feat/agent-v0.3, commit ac3818e (11/12/2026)",
+  "note": "Màu bán chạy theo loại áo (số đơn đã fulfill, đơn 10 ngày; mỗi loại giữ màu cộng dồn tới 90% đơn), chỉ giữ màu có trong bảng màu chuẩn. Chưa nghiệm thu; bài review 12/12 yêu cầu thay bằng đơn 6 tháng.",
+  "styles": {
+    "G18000": [
+      {
+        "color": "DARK CHOCOLATE",
+        "orders": 5456
+      },
+      {
+        "color": "SAND",
+        "orders": 3057
+      },
+      {
+        "color": "BLACK",
+        "orders": 2947
+      },
+      {
+        "color": "INDIGO BLUE",
+        "orders": 2511
+      },
+      {
+        "color": "FOREST GREEN",
+        "orders": 1909
+      },
+      {
+        "color": "DARK HEATHER",
+        "orders": 1587
+      },
+      {
+        "color": "LIGHT PINK",
+        "orders": 1307
+      },
+      {
+        "color": "RED",
+        "orders": 1242
+      },
+      {
+        "color": "MILITARY GREEN",
+        "orders": 1201
+      },
+      {
+        "color": "CHARCOAL",
+        "orders": 951
+      },
+      {
+        "color": "MAROON",
+        "orders": 846
+      },
+      {
+        "color": "SPORT GREY",
+        "orders": 839
+      },
+      {
+        "color": "ASH GREY",
+        "orders": 738
+      },
+      {
+        "color": "WHITE",
+        "orders": 686
+      },
+      {
+        "color": "NAVY",
+        "orders": 683
+      }
+    ],
+    "G18500": [
+      {
+        "color": "BLACK",
+        "orders": 1949
+      },
+      {
+        "color": "DARK CHOCOLATE",
+        "orders": 689
+      },
+      {
+        "color": "SAND",
+        "orders": 583
+      },
+      {
+        "color": "NAVY",
+        "orders": 527
+      },
+      {
+        "color": "MILITARY GREEN",
+        "orders": 470
+      },
+      {
+        "color": "MAROON",
+        "orders": 402
+      },
+      {
+        "color": "ORANGE",
+        "orders": 380
+      },
+      {
+        "color": "ASH GREY",
+        "orders": 331
+      },
+      {
+        "color": "FOREST GREEN",
+        "orders": 262
+      },
+      {
+        "color": "LIGHT PINK",
+        "orders": 217
+      },
+      {
+        "color": "SPORT GREY",
+        "orders": 199
+      },
+      {
+        "color": "PURPLE",
+        "orders": 193
+      },
+      {
+        "color": "RED",
+        "orders": 138
+      }
+    ],
+    "G5000": [
+      {
+        "color": "BLACK",
+        "orders": 1406
+      },
+      {
+        "color": "WHITE",
+        "orders": 444
+      },
+      {
+        "color": "SAND",
+        "orders": 245
+      },
+      {
+        "color": "SPORT GREY",
+        "orders": 153
+      },
+      {
+        "color": "NAVY",
+        "orders": 151
+      },
+      {
+        "color": "FOREST GREEN",
+        "orders": 137
+      },
+      {
+        "color": "RED",
+        "orders": 102
+      },
+      {
+        "color": "LIGHT PINK",
+        "orders": 100
+      },
+      {
+        "color": "MILITARY GREEN",
+        "orders": 82
+      }
+    ],
+    "G5000B": [
+      {
+        "color": "BLACK",
+        "orders": 432
+      },
+      {
+        "color": "RED",
+        "orders": 387
+      },
+      {
+        "color": "WHITE",
+        "orders": 318
+      },
+      {
+        "color": "SAND",
+        "orders": 147
+      },
+      {
+        "color": "FOREST GREEN",
+        "orders": 137
+      },
+      {
+        "color": "NAVY",
+        "orders": 118
+      },
+      {
+        "color": "LIGHT PINK",
+        "orders": 115
+      },
+      {
+        "color": "SPORT GREY",
+        "orders": 101
+      },
+      {
+        "color": "SAFETY PINK",
+        "orders": 92
+      },
+      {
+        "color": "LIGHT BLUE",
+        "orders": 57
+      },
+      {
+        "color": "MILITARY GREEN",
+        "orders": 57
+      }
+    ],
+    "G18000B": [
+      {
+        "color": "BLACK",
+        "orders": 432
+      },
+      {
+        "color": "RED",
+        "orders": 387
+      },
+      {
+        "color": "WHITE",
+        "orders": 318
+      },
+      {
+        "color": "FOREST GREEN",
+        "orders": 137
+      },
+      {
+        "color": "NAVY",
+        "orders": 118
+      },
+      {
+        "color": "SPORT GREY",
+        "orders": 101
+      },
+      {
+        "color": "SAFETY PINK",
+        "orders": 92
+      }
+    ],
+    "G18500B": [
+      {
+        "color": "BLACK",
+        "orders": 432
+      },
+      {
+        "color": "RED",
+        "orders": 387
+      },
+      {
+        "color": "WHITE",
+        "orders": 318
+      },
+      {
+        "color": "FOREST GREEN",
+        "orders": 137
+      },
+      {
+        "color": "NAVY",
+        "orders": 118
+      },
+      {
+        "color": "LIGHT PINK",
+        "orders": 115
+      },
+      {
+        "color": "SPORT GREY",
+        "orders": 101
+      }
+    ]
+  }
+}

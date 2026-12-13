@@ -81,6 +81,7 @@ Mọi đường dẫn `/v1/*` cần header `Authorization: Bearer <AGENT_API_KEY
 | `POST /v1/design-classifications` | Nhận một lượt phân loại, xử lý nền. Trả **202** kèm bản ghi trạng thái có `id`. Có header `Idempotency-Key` mà đã gặp với cùng request thì trả **200** và lượt phân loại cũ; cùng khoá mà khác request thì **409** |
 | `GET /v1/design-classifications/{classification_id}` | Trạng thái `queued` / `running` / `completed` / `failed`, kèm `result` hoặc `error`. Không có thì **404** |
 | `GET /v1/styles` | Mã kiểu áo → tên màu agent kiểm được (theo bảng chuẩn) |
+| `POST /v1/color-shortlists` | Chọn sơ bộ màu khi tạo mockup: đo một mặt design trên màu bán chạy của kiểu áo, bỏ màu code đo là chìm rõ, giữ tối đa `limit` (mặc định 10) theo thứ tự bán chạy. Trả **200** ngay, không xếp hàng, không gọi AI. Xem mục 4.5 |
 | `GET /health` | `version` của server, `rule_version`, `prompt_version`, `ai_model`, `ai_provider`, `metrics_version` đang chạy |
 | `POST /v1/instant-classifications` | **Chỉ để người thử:** tải file PNG lên (multipart), đợi kết quả ngay trong response. Hệ thống gọi dùng `/v1/design-classifications` |
 
@@ -168,6 +169,23 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 | `AGENT_DATA_DIR` | Thư mục duy nhất server ghi: `queue.sqlite` (hàng đợi), `designs/` (file design theo sha256), `runs/` (nhật ký, ảnh ghép), `logs/` (nhật ký theo id lượt phân loại). Mặc định `data/` của repo; image Docker đặt `/app/data`. Không tự xoá: đĩa đầy thì xoá file cũ trong `designs/` và `runs/images/` |
 | `AGENT_PORT` | Chỉ cho Docker: cổng trên máy chủ, mở ở 127.0.0.1 (mặc định 8000) |
 | `AGENT_DOCS` | `true` thì bật trang thử `/docs` (nút **Authorize**, dán khoá) và `/openapi.json`. Mặc định tắt; máy chủ thật để tắt |
+
+### 4.5 Luồng tạo mockup (chốt 13/12)
+
+```mermaid
+flowchart TD
+  A[Tạo listing tới bước tạo mockup] --> B[POST /v1/color-shortlists<br/>một mặt design, style_code, limit 10]
+  B --> C[màu bán chạy trừ màu chìm rõ<br/>chỉ code, 2–6 giây]
+  C --> D[POST /v1/design-classifications<br/>colors = selected_colors, ai_review]
+  D --> E[loại màu không hợp → trả về InkMotion]
+  E --> F[gen mockup cho màu còn lại]
+  F --> G[người dùng bỏ hoặc thêm màu → gen thẳng, không kiểm lại]
+```
+
+- Bảng màu bán chạy: [`configs/colors/popular.json`](../../configs/colors/popular.json), lấy từ bảng của nhánh training (đơn 10 ngày, màu cộng dồn 90% đơn). Thay bằng đơn 6 tháng khi bên training xong (review 12/12).
+- **Giai đoạn đầu chỉ loại màu do code quyết** (`decision_source = code`, `label = khong_hop`): code bắt ca chìm rõ đúng 17/17. Nhãn Không hợp của AI chỉ ghi lại để so (chạy song song), chưa dùng để loại màu cho tới khi agent qua bộ test mới.
+- Agent lỗi hoặc quá giờ ở bước kiểm kỹ: dùng `selected_colors` của bước chọn sơ bộ, hiện "chưa kiểm kỹ", không chặn người dùng.
+- Kiểm kỹ trên ảnh mockup thật (thay ảnh ghép phẳng) là việc tiếp theo, cần InkMotion gửi ảnh nền áo của bộ mockup.
 
 ## 5. Chạy server
 

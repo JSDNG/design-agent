@@ -25,6 +25,7 @@ export DESIGN_CLASSIFIER_API_KEY="<khoá được cấp>"        # bên agent g�
 |---|---|
 | `GET /health` | Kiểm agent sống và đang chạy bản luật nào |
 | `GET /v1/styles` | Lấy mã kiểu áo và tên màu agent kiểm được |
+| `POST /v1/color-shortlists` | **Chọn sơ bộ màu khi tạo mockup**: màu bán chạy trừ màu design chìm rõ, trả ngay (mục 2b) |
 | `POST /v1/design-classifications` | **Gửi một lượt phân loại** (tải design ngay, chấm nền, trả 202) |
 | `GET /v1/design-classifications/{classification_id}` | **Hỏi lại kết quả** |
 | `POST /v1/instant-classifications` | Chỉ để người thử bằng tay: tải PNG lên, đợi kết quả ngay. Hệ thống không dùng |
@@ -56,6 +57,44 @@ curl -s "$DESIGN_CLASSIFIER_URL/v1/styles" -H "Authorization: Bearer $DESIGN_CLA
 ```
 
 Hiện có 9 kiểu áo Gildan: `G5000`, `G5000B`, `G5000L`, `G2200`, `G2400`, `G18000`, `G18000B`, `G18500`, `G18500B`. Mã InkMotion `TEE-G5000` phải đổi thành `G5000` trước khi gửi (điểm cần chốt).
+
+## 2b. Chọn sơ bộ màu khi tạo mockup
+
+Gửi **một mặt design** (thường là mặt trước) và kiểu áo. Agent đo design trên các màu bán chạy của kiểu áo đó, **bỏ màu
+code đo là design chìm rõ**, giữ tối đa `limit` màu theo thứ tự bán chạy. Chỉ dùng code, không gọi AI, **trả ngay**
+(2–6 giây với file 4500 × 5400): đặt timeout 90 giây như lượt phân loại vì agent tải design lúc nhận.
+
+```bash
+curl -s --max-time 90 -X POST "$DESIGN_CLASSIFIER_URL/v1/color-shortlists" \
+  -H "Authorization: Bearer $DESIGN_CLASSIFIER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"design_url": "https://<account>.r2.cloudflarestorage.com/<bucket>/designs/<id>/front.png?X-Amz-Signature=…",
+       "style_code": "G18000", "limit": 10}'
+```
+
+| Trường | Bắt buộc | Ý nghĩa |
+|---|---|---|
+| `design_url` | có | Như mục 3 |
+| `style_code` | có | Kiểu áo có bảng màu bán chạy: `G5000`, `G5000B`, `G18000`, `G18000B`, `G18500`, `G18500B`. Kiểu khác trả 400 kèm danh sách |
+| `limit` | không (mặc định 10) | 1–20 màu |
+
+```json
+{"run_id": "20261213T110204Z-api-0014ff0f64a041f8", "run_at": "2026-12-13T11:02:04Z", "design_id": "0014ff0f64a041f8",
+ "style_code": "G18000", "limit": 10, "rule_version": "v4.2", "shortlist_version": "s1",
+ "selected_colors": ["DARK CHOCOLATE", "BLACK", "INDIGO BLUE", "FOREST GREEN", "DARK HEATHER", "LIGHT PINK", "RED",
+                     "MILITARY GREEN", "CHARCOAL", "MAROON"],
+ "excluded_colors": [{"color": "SAND", "reason_codes": ["tuong_phan_thap_vung_lon"],
+                      "reasons": ["53% phần in gần cùng độ sáng với áo SAND và lộ ra nền áo, dễ bị lẫn"]},
+                     {"color": "SPORT GREY", "reason_codes": ["tuong_phan_thap_vung_lon"], "reasons": ["…"]}],
+ "spare_colors": ["ASH GREY", "WHITE", "NAVY"],
+ "colors": [{"color": "DARK CHOCOLATE", "status": "needs_vision", "…": "…"}]}
+```
+
+- `selected_colors`: đưa vào bước kiểm kỹ (mục 3, `colors`) rồi gen mockup.
+- `excluded_colors`: màu bán chạy bị bỏ, kèm lý do để hiện cho người dùng nếu họ muốn thêm lại.
+- `spare_colors`: màu bán chạy không bị bỏ nhưng vượt `limit`.
+- Thứ tự là thứ tự bán chạy, **không phải** điểm Hợp: nhãn Hợp chưa đủ tin để xếp hạng (review 12/12).
+- Màu người dùng tự thêm sau bước này thì gen mockup thẳng, không cần gọi lại agent.
 
 ## 3. Gửi một lượt phân loại
 

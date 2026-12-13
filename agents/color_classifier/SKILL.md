@@ -24,6 +24,9 @@ Kèm mã lý do và câu lý do tiếng Việt (ca Hợp để trống), nguồn
 3. **GPT xem ảnh ghép** (design đặt trên màu áo) chỉ cho ca khó, và chỉ khi người gọi bật gọi GPT.
 4. **Kiểm câu trả lời GPT**: sai định dạng thì không nhận. GPT nói Hợp mà mảng lộ ra nền áo ở mức Không hợp thì hạ xuống Cân nhắc 5. GPT lỗi hoặc quá giờ thì ghi trạng thái lỗi, không tự gán Không hợp.
 
+## Chọn sơ bộ màu (bản s1, `shortlist.py`)
+Trước khi gen mockup: đo design trên các màu bán chạy của kiểu áo (`configs/colors/popular.json`, nhiều đơn trước), **bỏ màu code quyết Không hợp**, giữ mọi màu còn lại (cả ca khó, màu lỗi) theo thứ tự bán chạy, lấy tối đa `limit` màu, phần dư trả riêng. Chỉ dùng code, không gọi GPT. Không dùng nhãn Hợp để xếp hạng và không dùng nhãn Không hợp của GPT để loại: chưa đủ tin (review 12/12).
+
 ## Lời dặn GPT (bản p6)
 - Chấm gắt: cho qua một màu bị chìm tệ hơn nhiều so với hạ nhầm một màu tốt; phân vân thì chọn nhãn chặt hơn. Chỉ hạ nhãn vì thứ người mặc áo thật sự thấy thiếu hoặc khó đọc.
 - Một phần bị chìm khi gần trùng màu áo, hoặc khác màu nhưng gần cùng độ sáng với áo (tối trên áo tối, nhạt trên áo nhạt).
@@ -49,6 +52,7 @@ Server cấu hình bằng biến môi trường (`.env.example`); chạy trên D
 |---|---|
 | `GET /health` | Phiên bản server, luật, lời dặn GPT, cách đo (không cần khoá) |
 | `GET /v1/styles` | Mã kiểu áo và màu kiểm tra được |
+| `POST /v1/color-shortlists` | Chọn sơ bộ màu khi tạo mockup. JSON: `design_url`, `style_code`, `limit` (mặc định 10). Trả ngay `selected_colors`, `excluded_colors` (kèm lý do), `spare_colors` |
 | `POST /v1/design-classifications` | Nhận lượt phân loại, xử lý nền. JSON: `design_url`, `style_code` (mã kiểu áo), `colors`, `ai_review`; header `Idempotency-Key` chống trùng. Trả 202 và `classification_id` |
 | `GET /v1/design-classifications/{classification_id}` | `queued` / `running` / `completed` / `failed`, kèm kết quả hoặc lỗi |
 | `POST /v1/instant-classifications` | Chỉ để thử tay: tải PNG lên, đợi kết quả ngay trong response |

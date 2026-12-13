@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PIL import Image, UnidentifiedImageError
 
-from agents.color_classifier import workflow
+from agents.color_classifier import shortlist, workflow
 from app.core import colors, download
 from providers import ai
 
@@ -49,6 +49,7 @@ class ClassificationService:
     measure: Callable = field(default=workflow.measure)
     ai_model: str | None = None  # chỉ để ghi vào kết quả; model thật gửi đi nằm trong `ask`
     ai_unavailable: str = ai.get(ai.DEFAULT).UNAVAILABLE  # câu báo 503 khi ai_available() sai
+    popular: dict[str, list[str]] = field(default_factory=dict)  # kiểu áo → màu bán chạy, nhiều đơn trước
 
     def styles(self):
         """{loại áo: [màu]} kiểm tra được."""
@@ -116,6 +117,20 @@ class ClassificationService:
         result["input"] = {"source": source, "ai_review": ai_review}
         return workflow.record_run(result, Path(self.out_dir) / "runs.jsonl", channel="api")
 
+    def validate_shortlist_style(self, style):
+        """Kiểu áo phải có bảng màu bán chạy; kiểm trước khi tải design."""
+        if style not in self.popular:
+            raise InputError(f"Chưa có màu bán chạy của kiểu áo {style}. Chọn: {', '.join(sorted(self.popular))}")
+
+    def shortlist(self, design, style, limit):
+        """Chọn sơ bộ màu trước khi gen mockup: đo design trên các màu bán chạy (chỉ code), bỏ màu chìm rõ.
+
+        Trả (kết quả đo đã ghi nhật ký, {"selected", "excluded", "spare"}).
+        """
+        self.validate_shortlist_style(style)
+        result = self.classify(design, style, self.popular[style], ai_review=False, source="shortlist")
+        return result, shortlist.pick(result, limit)
+
 
 def default_service(settings):
     """Dịch vụ dùng dữ liệu thật: bảng màu chuẩn (configs/colors), AI theo AGENT_AI_PROVIDER (OpenAI API hoặc Codex).
@@ -127,4 +142,4 @@ def default_service(settings):
     return ClassificationService(
         scope=colors.scope(table), references=partial(colors.references, table), ask=partial(provider.ask, model=settings.ai_model), ai_model=settings.ai_model,
         download=partial(download.save, folder=settings.designs_dir), ai_available=provider.available, ai_unavailable=provider.UNAVAILABLE,
-        out_dir=settings.runs_dir, designs_dir=settings.designs_dir)
+        out_dir=settings.runs_dir, designs_dir=settings.designs_dir, popular=colors.load_popular(table))
