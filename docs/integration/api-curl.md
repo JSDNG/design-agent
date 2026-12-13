@@ -56,7 +56,7 @@ curl -s "$DESIGN_CLASSIFIER_URL/v1/styles" -H "Authorization: Bearer $DESIGN_CLA
 }
 ```
 
-Hiện có 9 kiểu áo Gildan: `G5000`, `G5000B`, `G5000L`, `G2200`, `G2400`, `G18000`, `G18000B`, `G18500`, `G18500B`. Mã InkMotion `TEE-G5000` phải đổi thành `G5000` trước khi gửi (điểm cần chốt).
+Hiện có 9 kiểu áo Gildan: `G5000`, `G5000B`, `G5000L`, `G2200`, `G2400`, `G18000`, `G18000B`, `G18500`, `G18500B`, và Comfort Colors 1717: `C1717` (mã do agent đặt). Mã InkMotion `TEE-G5000` phải đổi thành `G5000` trước khi gửi (điểm cần chốt).
 
 ## 2b. Chọn sơ bộ màu khi tạo mockup
 
@@ -75,7 +75,7 @@ curl -s --max-time 90 -X POST "$DESIGN_CLASSIFIER_URL/v1/color-shortlists" \
 | Trường | Bắt buộc | Ý nghĩa |
 |---|---|---|
 | `design_url` | có | Như mục 3 |
-| `style_code` | có | Kiểu áo có bảng màu bán chạy: `G5000`, `G5000B`, `G18000`, `G18000B`, `G18500`, `G18500B`. Kiểu khác trả 400 kèm danh sách |
+| `style_code` | có | Kiểu áo có bảng màu bán chạy: `G5000`, `G5000B`, `G18000`, `G18000B`, `G18500`, `G18500B`, `C1717`. Kiểu khác trả 400 kèm danh sách |
 | `limit` | không (mặc định 10) | 1–20 màu |
 
 ```json

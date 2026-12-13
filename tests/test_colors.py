@@ -50,11 +50,13 @@ class ColorsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             colors.load(folder)
 
-    def test_shipped_catalog_has_the_gildan_table(self):
+    def test_shipped_catalog_has_the_gildan_and_comfort_colors_tables(self):
         table = colors.load()
-        self.assertEqual(len(table), 9)
-        self.assertEqual(sum(len(c) for c in table.values()), 276)
+        self.assertEqual(len(table), 10)
+        self.assertEqual(sum(len(c) for c in table.values()), 276 + 56)
         self.assertEqual(colors.references(table, "G5000")["BLACK"], ["#25282a"])
+        self.assertEqual(len(table["C1717"]), 56)
+        self.assertIn("PEPPER", table["C1717"])
 
 
 class PopularTest(unittest.TestCase):

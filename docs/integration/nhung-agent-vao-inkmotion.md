@@ -37,7 +37,7 @@
 |---|---|
 | Bản đã đóng gói | v0.2.0 "chạy thử, chưa đạt nghiệm thu": luật v4.2, lời dặn GPT p6 |
 | Bản đang làm | 0.3.0: bỏ Codex, GPT gọi thẳng OpenAI API; **server phân loại design qua API** (mục 4). Server chạy từ nhánh `feat/agent-server`; training ở nhánh `feat/agent-v0.3`. **Chưa chạy lại bộ test qua API** |
-| Phạm vi màu | Bảng màu chuẩn Gildan (FlashPOD): 9 kiểu áo, 276 cặp kiểu áo × màu. **Bảng chưa được Tan duyệt** |
+| Phạm vi màu | Bảng màu chuẩn Gildan (FlashPOD): 9 kiểu áo, 276 cặp kiểu áo × màu; Comfort Colors 1717 (`C1717`): 56 màu, hex đo từ màu vải trên bộ mockup chuẩn (cách đo kiểm trên G5000: lệch hex chuẩn tối đa ΔE 0,9). **Bảng chưa được Tan duyệt** |
 | Kết quả V2.1 (`trace-v0.4`, 107 ca) | Khớp đáp án 74/107. Còn 4 lỗi nặng thật: phần chính gần cùng độ sáng với áo sáng hoặc rực. Code tự quyết 50 ca, GPT chấm 57 ca |
 | Tốc độ | Một lượt phân loại 3 màu không gửi GPT xong trong khoảng 3 giây (gồm tải file). Mỗi ca gửi GPT mất khoảng 5–12 giây |
 
@@ -187,9 +187,9 @@ flowchart TD
 - Agent lỗi hoặc quá giờ ở bước kiểm kỹ: dùng `selected_colors` của bước chọn sơ bộ, hiện "chưa kiểm kỹ", không chặn người dùng.
 - **Kiểm kỹ trên mockup chuẩn:** màu có ảnh trong bộ mockup chuẩn thì AI xem design đặt trên ảnh áo đó, màu chưa có
   thì xem ảnh ghép phẳng; mỗi màu AI đã xem ghi `ai_review.image` = `mockup` hoặc `flat`. Hiện có G5000 mặt trước
-  (63 màu). Vùng in ở [`configs/mockups.json`](../../configs/mockups.json) do agent dò theo dáng áo, chưa có người duyệt.
+  (63 màu) và Comfort Colors 1717 mặt trước (56 màu). Vùng in ở [`configs/mockups.json`](../../configs/mockups.json) do
+  agent dò theo dáng áo, chưa có người duyệt.
   Ảnh không nằm trong git: đặt bộ mockup trên máy chủ và trỏ `AGENT_MOCKUPS_HOST_DIR` (Docker) hoặc `AGENT_MOCKUPS_DIR`.
-  Comfort Colors 1717 đã có ảnh và vùng in nhưng chờ bảng màu chuẩn (mã hex) mới đo được.
 - Lời dặn GPT bản p6 được chấm trên ảnh ghép phẳng; độ đúng trên ảnh mockup chưa đo (việc của nhánh training).
 
 ## 5. Chạy server

@@ -6,18 +6,31 @@
       "folder": "gildan-5000",
       "file": "{slug}/{slug}-front.png",
       "side": "front",
-      "image_size": [1024, 1024],
-      "print_area": [354, 173, 312, 374]
-    }
-  },
-  "pending": {
+      "image_size": [
+        1024,
+        1024
+      ],
+      "print_area": [
+        354,
+        173,
+        312,
+        374
+      ]
+    },
     "C1717": {
-      "why": "Comfort Colors 1717 chưa có trong bảng màu chuẩn (chưa có mã hex) nên agent chưa đo được.",
       "folder": "comfort-colors-1717",
       "file": "{slug}/{slug}-front.png",
       "side": "front",
-      "image_size": [1024, 1024],
-      "print_area": [312, 207, 398, 477]
+      "image_size": [
+        1024,
+        1024
+      ],
+      "print_area": [
+        312,
+        207,
+        398,
+        477
+      ]
     }
   }
 }

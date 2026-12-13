@@ -1,6 +1,6 @@
 {
   "source": "docs/data/mau-ban-chay-theo-loai-ao.md, nhánh feat/agent-v0.3, commit ac3818e (11/12/2026)",
-  "note": "Màu bán chạy theo loại áo (số đơn đã fulfill, đơn 10 ngày; mỗi loại giữ màu cộng dồn tới 90% đơn), chỉ giữ màu có trong bảng màu chuẩn. Chưa nghiệm thu; bài review 12/12 yêu cầu thay bằng đơn 6 tháng.",
+  "note": "Màu bán chạy theo loại áo (số đơn đã fulfill, đơn 10 ngày; mỗi loại giữ màu cộng dồn tới 90% đơn), chỉ giữ màu có trong bảng màu chuẩn. Chưa nghiệm thu; bài review 12/12 yêu cầu thay bằng đơn 6 tháng. C1717 lấy nhóm Comfort Colors Tee của cùng bảng.",
   "styles": {
     "G18000": [
       {
@@ -260,6 +260,64 @@
       {
         "color": "SPORT GREY",
         "orders": 101
+      }
+    ],
+    "C1717": [
+      {
+        "color": "PEPPER",
+        "orders": 1506
+      },
+      {
+        "color": "MOSS",
+        "orders": 1376
+      },
+      {
+        "color": "CRIMSON",
+        "orders": 1056
+      },
+      {
+        "color": "IVORY",
+        "orders": 788
+      },
+      {
+        "color": "BLACK",
+        "orders": 583
+      },
+      {
+        "color": "ESPRESSO",
+        "orders": 533
+      },
+      {
+        "color": "BLUE JEAN",
+        "orders": 426
+      },
+      {
+        "color": "BERRY",
+        "orders": 157
+      },
+      {
+        "color": "SEAFOAM",
+        "orders": 150
+      },
+      {
+        "color": "LIGHT GREEN",
+        "orders": 144
+      },
+      {
+        "color": "BLUE SPRUCE",
+        "orders": 144
+      },
+      {
+        "color": "WHITE",
+        "orders": 142
+      },
+      {
+        "color": "RED",
+        "orders": 136
+      },
+      {
+        "color": "BLOSSOM",
+        "orders": 135
       }
     ]
   }

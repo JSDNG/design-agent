@@ -5,5 +5,11 @@
     "raw_sha256": "ce8f79b377cbbabf349c5565d2fefc94f1e288dc78680f271ef9bd97c037520d",
     "rows": 276,
     "note": "Bảng màu chuẩn FlashPOD, quét 11/12/2026; chưa được Tan duyệt"
+  },
+  "Comfort Colors": {
+    "file": "comfort-colors.csv",
+    "source": "Đo màu vải (trung vị pixel trong vùng in) trên bộ mockup chuẩn 12_data_test_inkmotion/mockup_set/comfort-colors-1717, 13/12/2026",
+    "rows": 56,
+    "note": "Không phải bảng hãng. Cách đo kiểm trên G5000 cùng bộ mockup: lệch hex chuẩn tối đa ΔE 0,9 (63/63 màu). Mã C1717 do agent đặt, chưa đối chiếu mã InkMotion; chưa được Tan duyệt"
   }
 }

@@ -10,7 +10,7 @@ Code đo màu và áp luật cho ca rõ; ca khó gửi GPT xem ảnh. Chạy th�
 |---|---|
 | Luật | v4.2 (`configs/rules-v4.2.json`) |
 | Lời dặn GPT | p6, model `gpt-6.2-sol` qua OpenAI Responses API, hoặc qua Codex khi `AGENT_AI_PROVIDER=codex` |
-| Bảng màu | Gildan (FlashPOD), 9 kiểu áo, 276 màu (`configs/colors/`), chưa được Tan duyệt |
+| Bảng màu | Gildan (FlashPOD), 9 kiểu áo, 276 màu; Comfort Colors 1717 (`C1717`), 56 màu đo từ bộ mockup chuẩn (`configs/colors/`); chưa được Tan duyệt |
 
 ## Chạy
 
