@@ -1,4 +1,4 @@
-"""Test ghép design vào ảnh mockup áo trơn theo vùng in, và đọc bảng mockup chuẩn (configs/mockups.json)."""
+"""Test ghép design vào ảnh mockup áo trơn theo vùng in, và đọc bảng mockup chuẩn (configs/mockups.csv)."""
 
 import json
 import sys
@@ -74,26 +74,29 @@ class ComposeTest(unittest.TestCase):
 
 class LoadTest(unittest.TestCase):
     TABLE = {"G5000": {"BLACK": "#25282a", "SPORT GREY": "#97999b", "WHITE": "#ffffff"}}
+    HEADER = "style_code,color_name,file,side,image_width,image_height,print_x,print_y,print_width,print_height,print_area_group,print_area_source\n"
 
     def setUp(self):
         self.root = Path(tempfile.mkdtemp())
         self.images = self.root / "mockups"
-        blank_shirt(self.images / "gildan-5000" / "black" / "black-front.png")
-        blank_shirt(self.images / "gildan-5000" / "sport-grey" / "sport-grey-front.png")
+        blank_shirt(self.images / "gildan-5000" / "black-front.png")
+        blank_shirt(self.images / "gildan-5000" / "sport-grey-front.png")
 
-    def config(self, **entry):
-        base = {"folder": "gildan-5000", "file": "{slug}/{slug}-front.png", "side": "front",
-                "image_size": [100, 100], "print_area": [30, 20, 40, 48]}
-        path = self.root / "mockups.json"
-        path.write_text(json.dumps({"source": "thử", "styles": {"G5000": {**base, **entry}}}), encoding="utf-8")
+    def config(self, *rows):
+        rows = rows or ("G5000,BLACK,gildan-5000/black-front.png,front,100,100,30,20,40,48,g-1,quy tắc",
+                        "G5000,SPORT GREY,gildan-5000/sport-grey-front.png,front,100,100,31,22,40,48,g-1,nhập tay",
+                        "G5000,WHITE,gildan-5000/white-front.png,front,100,100,30,20,40,48,g-1,quy tắc",
+                        "G5000,BLACK,gildan-5000/black-back.png,back,100,100,30,20,40,48,g-2,quy tắc")
+        path = self.root / "mockups.csv"
+        path.write_text(self.HEADER + "\n".join(rows) + "\n", encoding="utf-8")
         return path
 
-    def test_colours_with_an_image_get_a_mockup_with_the_shared_print_area(self):
+    def test_each_image_has_its_own_print_area_and_back_rows_are_ignored(self):
         found = mockups.load(self.TABLE, self.images, self.config())
         self.assertEqual(sorted(found.mockups["G5000"]), ["BLACK", "SPORT GREY"])
-        grey = found.mockups["G5000"]["SPORT GREY"]
-        self.assertEqual(grey.path, self.images / "gildan-5000" / "sport-grey" / "sport-grey-front.png")
-        self.assertEqual(grey.box, (30, 20, 40, 48))
+        black, grey = found.mockups["G5000"]["BLACK"], found.mockups["G5000"]["SPORT GREY"]
+        self.assertEqual(black.path, self.images / "gildan-5000" / "black-front.png")
+        self.assertEqual((black.box, grey.box), ((30, 20, 40, 48), (31, 22, 40, 48)))
         self.assertEqual(found.missing, {"G5000": ["WHITE"]})
 
     def test_missing_folder_means_no_mockup_not_an_error(self):
@@ -102,25 +105,27 @@ class LoadTest(unittest.TestCase):
         self.assertEqual(found.missing, {"G5000": ["BLACK", "SPORT GREY", "WHITE"]})
 
     def test_image_of_another_size_is_an_error(self):
+        path = self.config("G5000,BLACK,gildan-5000/black-front.png,front,200,200,30,20,40,48,g-1,x")
         with self.assertRaisesRegex(ValueError, "black-front.png"):
-            mockups.load(self.TABLE, self.images, self.config(image_size=[200, 200]))
+            mockups.load(self.TABLE, self.images, path)
 
-    def test_print_area_outside_the_image_or_unknown_style_is_an_error(self):
-        with self.assertRaisesRegex(ValueError, "vùng in"):
-            mockups.load(self.TABLE, self.images, self.config(print_area=[80, 20, 40, 48]))
-        with self.assertRaisesRegex(ValueError, "C1717"):
-            mockups.load(self.TABLE, self.images, self._other_style())
+    def test_bad_rows_are_errors(self):
+        for row, message in (("G5000,BLACK,gildan-5000/black-front.png,front,100,100,80,20,40,48,g,x", "vùng in"),
+                             ("C1717,BLACK,c/black-front.png,front,100,100,30,20,40,48,g,x", "C1717"),
+                             ("G5000,PEPPER,g/pepper-front.png,front,100,100,30,20,40,48,g,x", "PEPPER")):
+            with self.assertRaisesRegex(ValueError, message):
+                mockups.load(self.TABLE, self.images, self.config(row))
+        twice = ("G5000,BLACK,gildan-5000/black-front.png,front,100,100,30,20,40,48,g,x",) * 2
+        with self.assertRaisesRegex(ValueError, "hơn một dòng"):
+            mockups.load(self.TABLE, self.images, self.config(*twice))
 
-    def _other_style(self):
-        path = self.root / "other.json"
-        path.write_text(json.dumps({"styles": {"C1717": {"folder": "x", "file": "{slug}.png", "side": "front",
-                                                          "image_size": [1, 1], "print_area": [0, 0, 1, 1]}}}),
-                        encoding="utf-8")
-        return path
-
-    def test_shipped_config_covers_gildan_5000_front(self):
-        entry = mockups.read_config()["G5000"]
-        self.assertEqual((entry["folder"], entry["side"]), ("gildan-5000", "front"))
+    def test_shipped_table_has_one_front_row_per_colour(self):
+        rows = mockups.read_rows()
+        by_style = {}
+        for row in rows:
+            by_style.setdefault(row["style_code"], []).append(row["color_name"])
+        self.assertEqual((len(by_style["G5000"]), len(by_style["C1717"])), (63, 56))
+        self.assertTrue(all(row["file"].endswith("-front.png") for row in rows))
 
 
 if __name__ == "__main__":

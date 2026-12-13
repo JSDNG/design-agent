@@ -187,8 +187,8 @@ flowchart TD
 - Agent lỗi hoặc quá giờ ở bước kiểm kỹ: dùng `selected_colors` của bước chọn sơ bộ, hiện "chưa kiểm kỹ", không chặn người dùng.
 - **Kiểm kỹ trên mockup chuẩn:** màu có ảnh trong bộ mockup chuẩn thì AI xem design đặt trên ảnh áo đó, màu chưa có
   thì xem ảnh ghép phẳng; mỗi màu AI đã xem ghi `ai_review.image` = `mockup` hoặc `flat`. Hiện có G5000 mặt trước
-  (63 màu) và Comfort Colors 1717 mặt trước (56 màu). Vùng in ở [`configs/mockups.json`](../../configs/mockups.json) do
-  agent dò theo dáng áo, chưa có người duyệt.
+  (63 màu) và Comfort Colors 1717 mặt trước (56 màu). Bảng [`configs/mockups.csv`](../../configs/mockups.csv): mỗi ảnh một dòng, vùng in riêng, nhóm vùng in (`print_area_group`); vùng in đặt theo quy tắc rút từ mockup cũ (set 3: rộng 82,3% thân áo, cách đỉnh 14,7% chiều cao), tạo bằng `tools/mockup_table.py`, sửa tay được từng dòng;
+  chưa có người duyệt.
   Ảnh không nằm trong git: đặt bộ mockup trên máy chủ và trỏ `AGENT_MOCKUPS_HOST_DIR` (Docker) hoặc `AGENT_MOCKUPS_DIR`.
 - Lời dặn GPT bản p6 được chấm trên ảnh ghép phẳng; độ đúng trên ảnh mockup chưa đo (việc của nhánh training).
 

@@ -21,7 +21,7 @@ Kèm mã lý do và câu lý do tiếng Việt (ca Hợp để trống), nguồn
 ## Cách quyết định
 1. **Code đo** design trên mã hex của màu áo: bao nhiêu % phần in gần màu áo, bao nhiêu % là mảng gần màu áo lộ ra nền áo (không có viền bao), design to hay nhỏ.
 2. **Code áp luật**, xét từ trên xuống: rõ chìm thì Không hợp, rõ nổi thì Hợp, còn lại là ca khó. Luật và ngưỡng: [luat.md](references/luat.md).
-3. **GPT xem ảnh** chỉ cho ca khó, và chỉ khi người gọi bật gọi GPT. Màu có mockup chuẩn (`mockup.py`, vùng in ở `configs/mockups.json`) thì design đặt vào vùng in trên ảnh áo đó; màu chưa có thì đặt giữa ô vuông màu áo (ảnh ghép phẳng). Kết quả ghi loại ảnh đã xem.
+3. **GPT xem ảnh** chỉ cho ca khó, và chỉ khi người gọi bật gọi GPT. Màu có mockup chuẩn (`mockup.py`, mỗi ảnh một vùng in trong `configs/mockups.csv`) thì design đặt vào vùng in trên ảnh áo đó; màu chưa có thì đặt giữa ô vuông màu áo (ảnh ghép phẳng). Kết quả ghi loại ảnh đã xem.
 4. **Kiểm câu trả lời GPT**: sai định dạng thì không nhận. GPT nói Hợp mà mảng lộ ra nền áo ở mức Không hợp thì hạ xuống Cân nhắc 5. GPT lỗi hoặc quá giờ thì ghi trạng thái lỗi, không tự gán Không hợp.
 
 ## Chọn sơ bộ màu (bản s1, `shortlist.py`)

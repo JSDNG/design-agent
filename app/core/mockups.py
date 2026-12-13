@@ -1,11 +1,11 @@
 """Bộ mockup chuẩn: kiểu áo → {màu: Mockup}, để GPT xem design trên áo như khách thấy.
 
-`configs/mockups.json` ghi cho mỗi kiểu áo: thư mục ảnh, mẫu tên file theo màu, cỡ ảnh, vùng in dùng chung (mọi màu
-của một hãng cùng một dáng áo). Ảnh không nằm trong git: đặt ở AGENT_MOCKUPS_DIR, giữ cấu trúc thư mục của bộ mockup
-chuẩn (vd. `gildan-5000/sport-grey/sport-grey-front.png`). Màu chưa có ảnh thì GPT xem ảnh ghép phẳng như trước.
+`configs/mockups.csv` (tạo bằng tools/mockup_table.py): mỗi ảnh mặt trước một dòng, vùng in riêng của ảnh và nhóm vùng
+in. Ảnh không nằm trong git: đặt ở AGENT_MOCKUPS_DIR, đúng đường dẫn cột `file` (vd. `gildan-5000/black-front.png`).
+Màu chưa có ảnh thì GPT xem ảnh ghép phẳng như trước.
 """
 
-import json
+import csv
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -13,49 +13,46 @@ from PIL import Image
 
 from agents.color_classifier.mockup import Mockup
 
-CONFIG = Path(__file__).resolve().parents[2] / "configs/mockups.json"
+CONFIG = Path(__file__).resolve().parents[2] / "configs/mockups.csv"
+SIDE = "front"
 
 
 @dataclass(frozen=True)
 class Found:
     mockups: dict[str, dict[str, Mockup]]  # kiểu áo → {màu: Mockup}, chỉ màu có ảnh
-    missing: dict[str, list[str]]  # kiểu áo → màu trong bảng màu chuẩn chưa có ảnh
+    missing: dict[str, list[str]]  # kiểu áo → màu có trong bảng mockup mà chưa có ảnh trên máy
 
 
-def read_config(path=CONFIG):
-    return json.loads(Path(path).read_text(encoding="utf-8"))["styles"]
+def read_rows(path=CONFIG):
+    with Path(path).open(encoding="utf-8", newline="") as handle:
+        return [row for row in csv.DictReader(handle) if row["side"] == SIDE]
 
 
-def slug(color):
-    """Tên màu → tên thư mục trong bộ mockup: SPORT GREY → sport-grey."""
-    return color.strip().lower().replace(" ", "-")
-
-
-def _box(style, entry):
-    width, height = entry["image_size"]
-    x, y, w, h = entry["print_area"]
-    if min(x, y) < 0 or min(w, h) <= 0 or x + w > width or y + h > height:
-        raise ValueError(f"mockups.json {style}: vùng in {entry['print_area']} tràn ra ngoài ảnh {width}×{height}")
-    return x, y, w, h
+def _box(row):
+    size = int(row["image_width"]), int(row["image_height"])
+    x, y, width, height = (int(row[f"print_{name}"]) for name in ("x", "y", "width", "height"))
+    if min(x, y) < 0 or min(width, height) <= 0 or x + width > size[0] or y + height > size[1]:
+        raise ValueError(f"mockups.csv {row['file']}: vùng in tràn ra ngoài ảnh {size[0]}×{size[1]}")
+    return size, (x, y, width, height)
 
 
 def load(table, images_dir, path=CONFIG):
-    """Mockup của mọi màu có ảnh. Kiểu áo phải có trong bảng màu chuẩn `table`; ảnh có thì phải đúng cỡ ghi trong
-    cấu hình (sai là lỗi lúc khởi động). Thư mục ảnh không có thì không có mockup nào, không phải lỗi."""
+    """Mockup của mọi dòng có ảnh. Kiểu áo và màu phải có trong bảng màu chuẩn `table`, mỗi màu một dòng; ảnh có thì
+    phải đúng cỡ ghi trong bảng (sai là lỗi lúc khởi động). Ảnh không có thì không có mockup, không phải lỗi."""
     found, missing = {}, {}
-    for style, entry in read_config(path).items():
-        if style not in table:
-            raise ValueError(f"mockups.json: kiểu áo {style} không có trong bảng màu chuẩn")
-        box = _box(style, entry)
-        folder = Path(images_dir) / entry["folder"]
-        for color in sorted(table[style]):
-            image = folder / entry["file"].format(slug=slug(color))
-            if not image.is_file():
-                missing.setdefault(style, []).append(color)
-                continue
-            with Image.open(image) as opened:
-                if list(opened.size) != list(entry["image_size"]):
-                    raise ValueError(f"{image.name}: ảnh {opened.width}×{opened.height}, mockups.json ghi "
-                                     f"{entry['image_size'][0]}×{entry['image_size'][1]}")
-            found.setdefault(style, {})[color] = Mockup(image, box)
+    for row in read_rows(path):
+        style, color = row["style_code"], row["color_name"]
+        if color not in table.get(style, {}):
+            raise ValueError(f"mockups.csv {row['file']}: {style} {color} không có trong bảng màu chuẩn")
+        if color in found.get(style, {}) or color in missing.get(style, []):
+            raise ValueError(f"mockups.csv: {style} {color} có hơn một dòng mặt {SIDE}")
+        size, box = _box(row)
+        image = Path(images_dir) / row["file"]
+        if not image.is_file():
+            missing.setdefault(style, []).append(color)
+            continue
+        with Image.open(image) as opened:
+            if opened.size != size:
+                raise ValueError(f"{row['file']}: ảnh {opened.width}×{opened.height}, mockups.csv ghi {size[0]}×{size[1]}")
+        found.setdefault(style, {})[color] = Mockup(image, box)
     return Found(found, missing)
