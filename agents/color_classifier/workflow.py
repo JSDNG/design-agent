@@ -9,7 +9,7 @@ import json
 import time
 from pathlib import Path
 
-from agents.color_classifier import decision, preview, vision
+from agents.color_classifier import decision, mockup, preview, vision
 from tools.color_analysis import garment_hex
 from tools.contrast_analysis import metrics
 from tools.image_analysis import load_design
@@ -49,28 +49,51 @@ def measure(design, style, colors, scope, references):
     }
 
 
-def previews(design, result, references, out_dir=OUT_DIR):
-    """Ảnh design trên từng màu áo, để người xem và để gửi GPT khi không có mockup."""
+MOCKUP_SUFFIX = "-mockup"  # ảnh design trên mockup chuẩn; không có hậu tố là ảnh ghép phẳng
+
+
+def previews(design, result, references, out_dir=OUT_DIR, mockups=None):
+    """Ảnh design trên từng màu áo, để người xem và để gửi GPT.
+
+    mockups: {màu: Mockup} của kiểu áo. Màu có mockup chuẩn thì đặt design vào vùng in của mockup (tên file thêm
+    MOCKUP_SUFFIX); màu chưa có thì đặt giữa ô vuông màu áo (ảnh ghép phẳng).
+    """
     out_dir = Path(out_dir)
     (out_dir / "images").mkdir(parents=True, exist_ok=True)
+    mockups = mockups or {}
     images = {}
     for color in result["colors"]:
         name = color["name"]
         pair_id = f"{result['design_id']}-{name.replace(' ', '_')}"
-        images[name] = preview.compose(Path(design).resolve(), garment_hex.representative(references[name]),
-                                       out_dir / "images" / f"{pair_id}.png")
+        if name in mockups:
+            images[name] = mockup.compose(Path(design).resolve(), mockups[name],
+                                          out_dir / "images" / f"{pair_id}{MOCKUP_SUFFIX}.png")
+        else:
+            images[name] = preview.compose(Path(design).resolve(), garment_hex.representative(references[name]),
+                                           out_dir / "images" / f"{pair_id}.png")
     return images
 
 
+def image_kind(image):
+    """"mockup" nếu ảnh dựng trên mockup chuẩn (previews), còn lại "flat"."""
+    return "mockup" if Path(image).stem.endswith(MOCKUP_SUFFIX) else "flat"
+
+
+def image_kinds(images):
+    return {name: image_kind(image) for name, image in images.items()}
+
+
 def add_vision(result, images, ask, model=None, clock=time.monotonic):
-    """Gửi GPT các màu còn là ca khó; màu đã gửi ghi thêm bản lời dặn, model (nếu biết) và thời gian chờ GPT."""
+    """Gửi GPT các màu còn là ca khó; màu đã gửi ghi thêm bản lời dặn, model (nếu biết), loại ảnh đã xem (mockup hoặc
+    flat) và thời gian chờ GPT."""
     for color in result["colors"]:
         if color["result"]["status"] != "needs_vision":
             continue
         result_rules = decision.rules_for(color["result"]["rule_version"])
+        image = images[color["name"]]
         start = clock()
-        color["result"] = vision.review(color["result"], images[color["name"]], ask, result_rules)
-        color["gpt"] = {"prompt_version": vision.PROMPT_VERSION, "model": model,
+        color["result"] = vision.review(color["result"], image, ask, result_rules)
+        color["gpt"] = {"prompt_version": vision.PROMPT_VERSION, "model": model, "image": image_kind(image),
                         "latency_ms": round(1000 * (clock() - start), 1)}
 
 

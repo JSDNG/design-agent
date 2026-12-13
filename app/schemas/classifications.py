@@ -56,6 +56,8 @@ class Metrics(BaseModel):
 class AiReviewInfo(BaseModel):
     prompt_version: str
     model: str | None = Field(None, description="Model GPT đã xem (OPENAI_MODEL)")
+    image: Literal["mockup", "flat"] | None = Field(
+        None, description="Ảnh AI đã xem: mockup (design trên mockup chuẩn của màu đó) hoặc flat (design giữa ô màu áo)")
     latency_ms: float
 
 

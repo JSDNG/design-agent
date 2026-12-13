@@ -25,6 +25,11 @@ class Settings:
     ai_model: str = openai_api.MODEL  # OPENAI_MODEL: model GPT xem ca khó; ghi vào từng kết quả AI xem
     ai_provider: str = ai.DEFAULT  # AGENT_AI_PROVIDER: openai (OpenAI API, mặc định) hoặc codex (Codex CLI đã đăng nhập)
     public_url: str | None = None  # AGENT_URL: địa chỉ bên ngoài gọi vào agent; deploy thì là https://<tên miền>
+    mockups_dir: Path | None = None  # AGENT_MOCKUPS_DIR: bộ mockup chuẩn (chỉ đọc); bỏ trống: <data_dir>/mockups
+
+    @property
+    def mockup_images(self):
+        return self.mockups_dir or self.data_dir / "mockups"
 
     @property
     def queue_path(self):
@@ -50,4 +55,5 @@ class Settings:
                    docs=(env.get("AGENT_DOCS") or "").strip().lower() in TRUE_VALUES,
                    ai_model=openai_api.model_name(env),
                    ai_provider=ai.provider_name(env),
-                   public_url=(env.get("AGENT_URL") or "").strip().rstrip("/") or None)
+                   public_url=(env.get("AGENT_URL") or "").strip().rstrip("/") or None,
+                   mockups_dir=Path(env["AGENT_MOCKUPS_DIR"]) if env.get("AGENT_MOCKUPS_DIR") else None)

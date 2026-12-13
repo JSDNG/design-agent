@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import logging
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from functools import partial
@@ -10,8 +11,10 @@ from pathlib import Path
 from PIL import Image, UnidentifiedImageError
 
 from agents.color_classifier import shortlist, workflow
-from app.core import colors, download
+from app.core import colors, download, mockups
 from providers import ai
+
+log = logging.getLogger("agent.server")
 
 # File design hiện lớn nhất khoảng 11 MB; giới hạn để một request không làm đầy ổ đĩa.
 MAX_UPLOAD_BYTES = 40 * 1024 * 1024
@@ -50,6 +53,7 @@ class ClassificationService:
     ai_model: str | None = None  # chỉ để ghi vào kết quả; model thật gửi đi nằm trong `ask`
     ai_unavailable: str = ai.get(ai.DEFAULT).UNAVAILABLE  # câu báo 503 khi ai_available() sai
     popular: dict[str, list[str]] = field(default_factory=dict)  # kiểu áo → màu bán chạy, nhiều đơn trước
+    mockups: dict[str, dict] = field(default_factory=dict)  # kiểu áo → {màu: Mockup}; màu không có thì ảnh ghép phẳng
 
     def styles(self):
         """{loại áo: [màu]} kiểm tra được."""
@@ -112,7 +116,8 @@ class ClassificationService:
         except ValueError as error:
             raise InputError(str(error)) from error
         if ai_review:
-            images = workflow.previews(design, result, self.references(style), self.out_dir)
+            images = workflow.previews(design, result, self.references(style), self.out_dir,
+                                       mockups=self.mockups.get(style))
             workflow.add_vision(result, images, self.ask, model=self.ai_model)
         result["input"] = {"source": source, "ai_review": ai_review}
         return workflow.record_run(result, Path(self.out_dir) / "runs.jsonl", channel="api")
@@ -139,7 +144,12 @@ def default_service(settings):
     """
     table = colors.load()
     provider = ai.get(settings.ai_provider)
+    standard = mockups.load(table, settings.mockup_images)
+    for style, missing in standard.missing.items():
+        log.info("Kiểu áo %s: %d màu có mockup chuẩn, %d màu chưa có ảnh (AI xem ảnh ghép phẳng)",
+                 style, len(standard.mockups.get(style, {})), len(missing))
     return ClassificationService(
         scope=colors.scope(table), references=partial(colors.references, table), ask=partial(provider.ask, model=settings.ai_model), ai_model=settings.ai_model,
         download=partial(download.save, folder=settings.designs_dir), ai_available=provider.available, ai_unavailable=provider.UNAVAILABLE,
-        out_dir=settings.runs_dir, designs_dir=settings.designs_dir, popular=colors.load_popular(table))
+        out_dir=settings.runs_dir, designs_dir=settings.designs_dir, popular=colors.load_popular(table),
+        mockups=standard.mockups)

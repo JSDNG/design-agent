@@ -18,11 +18,15 @@ services:
     container_name: design-color-agent
     restart: unless-stopped
     env_file: .env
+    environment:
+      AGENT_MOCKUPS_DIR: /app/mockups
     ports:
       - "127.0.0.1:${AGENT_PORT:-8000}:8000"
     volumes:
       - agent-data:/app/data
       - codex-home:/app/codex-home
+      # Bộ mockup chuẩn trên máy chủ (chỉ đọc), cấu trúc gildan-5000/<màu>/<màu>-front.png. Thiếu thì AI xem ảnh ghép phẳng.
+      - ${AGENT_MOCKUPS_HOST_DIR:-./mockups}:/app/mockups:ro
     # Chỉ ghi được /app/data, /app/codex-home (volume) và /tmp; không thêm quyền hệ thống nào.
     read_only: true
     tmpfs:

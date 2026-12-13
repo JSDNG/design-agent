@@ -14,7 +14,7 @@ from PIL import Image
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agents.color_classifier import workflow  # noqa: E402
+from agents.color_classifier import mockup, workflow  # noqa: E402
 
 SCOPE = {("Hoodie", "BLACK"), ("Hoodie", "WHITE")}
 REFERENCES = {"BLACK": ["#000000"], "WHITE": ["#ffffff"]}
@@ -63,6 +63,31 @@ class PreviewTest(unittest.TestCase):
             images = workflow.previews(design, result, REFERENCES, Path(folder) / "out")
             self.assertEqual(set(images), {"BLACK", "WHITE"})
             self.assertTrue(all(path.is_file() for path in images.values()))
+
+    def test_colour_with_a_mockup_is_shown_on_the_mockup_others_on_a_flat_square(self):
+        with tempfile.TemporaryDirectory() as folder:
+            design = white_square(folder)
+            shirt = Path(folder) / "black-front.png"
+            Image.new("RGBA", (200, 200), (0, 0, 0, 255)).save(shirt)
+            result = workflow.measure(design, "Hoodie", ["BLACK", "WHITE"], SCOPE, REFERENCES)
+            images = workflow.previews(design, result, REFERENCES, Path(folder) / "out",
+                                       mockups={"BLACK": mockup.Mockup(shirt, (50, 40, 100, 120))})
+            self.assertEqual(Image.open(images["BLACK"]).size, (200, 200))
+            self.assertEqual(images["BLACK"].name, f"{result['design_id']}-BLACK-mockup.png")
+            self.assertEqual(Image.open(images["WHITE"]).size, (640, 640))
+            self.assertEqual(workflow.image_kinds(images), {"BLACK": "mockup", "WHITE": "flat"})
+
+
+class AddVisionTest(unittest.TestCase):
+    def test_records_which_kind_of_image_the_ai_saw(self):
+        with tempfile.TemporaryDirectory() as folder:
+            design = white_square(folder)
+            result = workflow.measure(design, "Hoodie", ["BLACK"], SCOPE, REFERENCES)
+            result["colors"][0]["result"] |= {"status": "needs_vision", "label": None, "score": None,
+                                              "decision_source": None, "note": "khó"}
+            answer = {"label": "hop", "score": 8, "reason_codes": [], "reasons": []}
+            workflow.add_vision(result, {"BLACK": Path("x-BLACK-mockup.png")}, lambda *args: answer)
+        self.assertEqual(result["colors"][0]["gpt"]["image"], "mockup")
 
 
 class RecordRunTest(unittest.TestCase):

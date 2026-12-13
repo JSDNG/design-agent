@@ -185,7 +185,12 @@ flowchart TD
 - Bảng màu bán chạy: [`configs/colors/popular.json`](../../configs/colors/popular.json), lấy từ bảng của nhánh training (đơn 10 ngày, màu cộng dồn 90% đơn). Thay bằng đơn 6 tháng khi bên training xong (review 12/12).
 - **Giai đoạn đầu chỉ loại màu do code quyết** (`decision_source = code`, `label = khong_hop`): code bắt ca chìm rõ đúng 17/17. Nhãn Không hợp của AI chỉ ghi lại để so (chạy song song), chưa dùng để loại màu cho tới khi agent qua bộ test mới.
 - Agent lỗi hoặc quá giờ ở bước kiểm kỹ: dùng `selected_colors` của bước chọn sơ bộ, hiện "chưa kiểm kỹ", không chặn người dùng.
-- Kiểm kỹ trên ảnh mockup thật (thay ảnh ghép phẳng) là việc tiếp theo, cần InkMotion gửi ảnh nền áo của bộ mockup.
+- **Kiểm kỹ trên mockup chuẩn:** màu có ảnh trong bộ mockup chuẩn thì AI xem design đặt trên ảnh áo đó, màu chưa có
+  thì xem ảnh ghép phẳng; mỗi màu AI đã xem ghi `ai_review.image` = `mockup` hoặc `flat`. Hiện có G5000 mặt trước
+  (63 màu). Vùng in ở [`configs/mockups.json`](../../configs/mockups.json) do agent dò theo dáng áo, chưa có người duyệt.
+  Ảnh không nằm trong git: đặt bộ mockup trên máy chủ và trỏ `AGENT_MOCKUPS_HOST_DIR` (Docker) hoặc `AGENT_MOCKUPS_DIR`.
+  Comfort Colors 1717 đã có ảnh và vùng in nhưng chờ bảng màu chuẩn (mã hex) mới đo được.
+- Lời dặn GPT bản p6 được chấm trên ảnh ghép phẳng; độ đúng trên ảnh mockup chưa đo (việc của nhánh training).
 
 ## 5. Chạy server
 

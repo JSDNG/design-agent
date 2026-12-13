@@ -13,8 +13,9 @@ from pathlib import Path
 
 from agents.color_classifier.workflow import OUT_DIR, RUNS, add_vision, previews, record_run
 from agents.color_classifier.workflow import measure as run
-from app.core import colors, download
+from app.core import colors, download, mockups
 from app.core.classifier import DESIGNS_DIR
+from app.core.config import Settings
 from providers import ai, openai_api
 
 
@@ -87,7 +88,8 @@ def main():
         table = colors.load()
         references = colors.references(table, args.style_code)
         result = run(args.design, args.style_code, args.color, colors.scope(table), references)
-        images = previews(args.design, result, references)
+        standard = mockups.load(table, Settings.from_env().mockup_images).mockups.get(args.style_code)
+        images = previews(args.design, result, references, mockups=standard)
     except (ValueError, OSError) as error:
         parser.error(str(error))
     # Thông tin người nhập chỉ để đối chiếu, không tham gia phép đo.
@@ -99,6 +101,10 @@ def main():
         sent = {name: args.mockup for name in images} if args.mockup else images
         model = openai_api.model_name()
         add_vision(result, sent, partial(provider.ask, model=model), model=model)
+        if args.mockup:  # ảnh mockup người nhập tự đưa, tên file không theo quy ước của previews
+            for color in result["colors"]:
+                if "gpt" in color:
+                    color["gpt"]["image"] = "mockup"
     record_run(result)
     out = OUT_DIR / f"{result['design_id']}-{args.style_code.replace(' ', '_')}.json"
     text = json.dumps(result, ensure_ascii=False, indent=2) + "\n"

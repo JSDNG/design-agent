@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from agents.color_classifier import workflow  # noqa: E402
+from agents.color_classifier import mockup, workflow  # noqa: E402
 from app.api import main  # noqa: E402
 from app.core import classifier, download, jobs  # noqa: E402
 from app.core.joblog import JobLog  # noqa: E402
@@ -141,6 +141,19 @@ class ApiTest(ApiCase):
         self.assertEqual((sand["label"], sand["decision_source"], sand["ai_review"]["prompt_version"],
                           sand["ai_review"]["model"]), ("can_nhac", "ai_review", "p6", "gpt-thu"))
         self.assertIsNone(black["ai_review"])
+
+    def test_ai_sees_the_standard_mockup_when_the_colour_has_one(self):
+        shirt = Path(self.folder.name) / "sand-front.png"
+        Image.new("RGBA", (200, 200), (203, 185, 148, 255)).save(shirt)
+        self.service = dataclasses.replace(self.service,
+                                           mockups={"Hoodie": {"SAND": mockup.Mockup(shirt, (50, 40, 100, 120))}})
+        result = self.check(colors=["BLACK", "SAND"], ai_review=True).json()["result"]
+        self.assertEqual(self.sent, [f"{result['design_id']}-SAND-mockup.png"])
+        self.assertEqual(result["colors"][1]["ai_review"]["image"], "mockup")
+
+    def test_ai_sees_a_flat_square_without_a_mockup(self):
+        result = self.check(colors=["SAND"], ai_review=True).json()["result"]
+        self.assertEqual(result["colors"][0]["ai_review"]["image"], "flat")
 
     def test_ai_requested_but_not_installed_is_503(self):
         self.service = dataclasses.replace(self.service, ai_available=lambda: False)
