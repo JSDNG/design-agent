@@ -112,23 +112,31 @@ def _touching(rules):
 
 
 def _measure(rgba, value, rules):
+    """Số đo của design trên một mã hex. Mỗi loại khoảng cách (ΔE, |ΔL*|) tính một lần rồi dùng cho mọi mốc."""
     measured = metrics.on_shirt(rgba, value)
+    delta = exposed.distance_map(rgba, value, "delta_e")
     if _kind(rules) == "exposed":
-        measured["exposed"] = exposed.exposed_share(rgba, value, rules["reject_delta"])
+        measured["exposed"] = exposed.exposed_share(rgba, value, rules["reject_delta"], distance=delta)
     if _submerged_deltas(rules):
-        measured["submerged_by_delta"] = {d: exposed.submerged_share(rgba, value, int(d)) for d in _submerged_deltas(rules)}
+        measured["submerged_by_delta"] = {d: exposed.submerged_share(rgba, value, int(d), distance=delta)
+                                          for d in _submerged_deltas(rules)}
     if _exposed_deltas(rules):
-        measured["exposed_by_delta"] = {d: exposed.exposed_share(rgba, value, int(d)) for d in _exposed_deltas(rules)}
+        measured["exposed_by_delta"] = {d: exposed.exposed_share(rgba, value, int(d), distance=delta)
+                                        for d in _exposed_deltas(rules)}
     border, touching = _touching(rules)
     if touching:
-        measured["touching_by_delta"] = {d: exposed.exposed_share(rgba, value, int(d), open_border=border)
+        measured["touching_by_delta"] = {d: exposed.exposed_share(rgba, value, int(d), open_border=border, distance=delta)
                                          for d in touching}
-    if _lightness_submerged_deltas(rules):
-        measured["lightness_submerged_by_delta"] = {d: exposed.submerged_share(rgba, value, int(d), "lightness")
-                                                    for d in _lightness_submerged_deltas(rules)}
-    if _lightness_exposed_deltas(rules):
-        measured["lightness_exposed_by_delta"] = {d: exposed.exposed_share(rgba, value, int(d), "lightness")
-                                                  for d in _lightness_exposed_deltas(rules)}
+    if _lightness_submerged_deltas(rules) or _lightness_exposed_deltas(rules):
+        lightness = exposed.distance_map(rgba, value, "lightness")
+        if _lightness_submerged_deltas(rules):
+            measured["lightness_submerged_by_delta"] = {
+                d: exposed.submerged_share(rgba, value, int(d), "lightness", distance=lightness)
+                for d in _lightness_submerged_deltas(rules)}
+        if _lightness_exposed_deltas(rules):
+            measured["lightness_exposed_by_delta"] = {
+                d: exposed.exposed_share(rgba, value, int(d), "lightness", distance=lightness)
+                for d in _lightness_exposed_deltas(rules)}
     return measured
 
 
