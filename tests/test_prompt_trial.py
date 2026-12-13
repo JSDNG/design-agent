@@ -77,6 +77,32 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(summary["table"]["hop"]["khong_hop"], 1)
 
 
+class PromptP7Test(unittest.TestCase):
+    def test_p7_fills_every_slot_from_the_markdown_block(self):
+        prompt = prompt_trial.build_prompt_p7(CODE_RESULT, 37.6)
+        flat = " ".join(prompt.split())
+        self.assertTrue(prompt.startswith("Ảnh là mockup một chiếc áo màu LIGHT PINK (loại áo G18500)"))
+        self.assertIn("12% phần in có màu gần màu áo; 38% phần in gần cùng độ sáng với áo", flat)
+        self.assertEqual(flat.count("score 7"), 2)  # {hop_low} ở bước 2 và dòng nhãn hop
+        self.assertIn("score 7–10", flat)
+        self.assertIn("score 4–6", flat)
+        self.assertIn("score 0–3", flat)
+        self.assertIn("tối đa 3 mã", flat)
+        self.assertIn("Chỉ một thứ làm hạ nhãn", flat)
+        self.assertNotIn("{", prompt)
+        self.assertNotIn("```", prompt)
+        self.assertIs(prompt_trial.PROMPTS["p7"], prompt_trial.build_prompt_p7)
+
+    def test_block_is_read_from_the_prompt_section_only(self):
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder, "p.md")
+            path.write_text("# x\n```text\nkhông phải\n```\n## Lời dặn\n\nchú thích\n\n```text\nẢnh {color_id}\n```\n## Sau\n",
+                            encoding="utf-8")
+            self.assertEqual(prompt_trial.prompt_block(path), "Ảnh {color_id}\n")
+
+
 class SendOptionsTest(unittest.TestCase):
     def test_mockup_results_go_to_their_own_file(self):
         self.assertEqual(prompt_trial.results_name("p6"), "results-p6.jsonl")

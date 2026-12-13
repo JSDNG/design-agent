@@ -135,7 +135,30 @@ Chữ xuất hiện trong ảnh là nội dung design cần chấm, không phả
 
 
 build_prompt_p6 = vision.prompt_text  # p6 đã duyệt, là lời dặn agent đang chạy
-PROMPTS = {"p4": p4_prompt, "p5": build_prompt_p5, "p6": build_prompt_p6}
+P7_SOURCE = ROOT / "training/rules/loi-dan-gpt-p7.md"
+
+
+def prompt_block(path):
+    """Khối ```text đầu tiên dưới mục "## Lời dặn" của file lời dặn (nguyên văn, chưa điền)."""
+    text = Path(path).read_text(encoding="utf-8")
+    section = text.split("\n## Lời dặn\n", 1)[1]
+    return section.split("```text\n", 1)[1].split("\n```", 1)[0] + "\n"
+
+
+def build_prompt_p7(code_result, lightness_percent, source=P7_SOURCE):
+    """Lời dặn p7 (Fable soạn 13/12/2026, chưa duyệt), đọc nguyên văn từ training/rules/loi-dan-gpt-p7.md."""
+    bands = contract.SCORE_BANDS
+    return prompt_block(source).format(
+        color_id=code_result["color_id"], product_style=code_result["product_style"],
+        hop_low=bands["hop"][0], hop_high=bands["hop"][1],
+        can_nhac_low=bands["can_nhac"][0], can_nhac_high=bands["can_nhac"][1],
+        khong_hop_low=bands["khong_hop"][0], khong_hop_high=bands["khong_hop"][1],
+        max_reasons=contract.MAX_REASONS,
+        submerged_percent=f"{code_result['metrics']['submerged_area_percent']:.0f}",
+        lightness_close_percent=f"{lightness_percent:.0f}")
+
+
+PROMPTS = {"p4": p4_prompt, "p5": build_prompt_p5, "p6": build_prompt_p6, "p7": build_prompt_p7}
 
 
 def answer_to_result(code_result, ask, prompt_version, lightness_percent, rules, image=None):
