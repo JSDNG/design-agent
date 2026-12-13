@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duyệt ảnh mẫu cho từng nhãn</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f4f4f4; color: #111; }
+  header { position: sticky; top: 0; background: #fff; border-bottom: 1px solid #ddd; padding: 12px 20px; z-index: 1; }
+  header p { margin: 0 0 8px; font-size: 14px; max-width: 1100px; }
+  header div { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  h2 { margin: 24px 20px 4px; }
+  .definition { margin: 0 20px; font-size: 14px; max-width: 1100px; color: #333; }
+  section > div { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; padding: 16px 20px; }
+  article { background: #fff; border: 2px solid #ddd; border-radius: 10px; padding: 10px; }
+  article.done { border-color: #2e6b30; }
+  article.changed { border-color: #b3261e; }
+  img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; background: #fff; }
+  .meta { font-size: 13px; color: #555; margin: 6px 0 2px; }
+  .reason { font-size: 14px; margin: 4px 0; }
+  .far { font-size: 12px; color: #8a5300; }
+  .row { display: flex; gap: 6px; margin-top: 8px; }
+  button { flex: 1; padding: 7px 4px; border: 1px solid #bbb; border-radius: 6px; background: #fff; cursor: pointer; font-size: 13px; }
+  button[aria-pressed="true"] { background: #111; color: #fff; border-color: #111; }
+  input[type="text"] { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 6px; border: 1px solid #ccc; border-radius: 6px; }
+  #export { flex: none; background: #1456c4; color: #fff; border-color: #1456c4; }
+</style>
+</head>
+<body>
+<header>
+  <p>Mỗi ảnh là một ca đã có nhãn, ghép lên mockup chuẩn Gildan 5000 cùng tên màu. Xem ảnh có đúng nhãn ghi bên dưới không theo
+     định nghĩa ở đầu mỗi nhóm. Đúng thì bấm <b>Đồng ý</b>; sai thì bấm nhãn đúng phải là và ghi lý do ngắn. Xong bấm <b>Xuất CSV</b>
+     và gửi file <code>answers.csv</code>.</p>
+  <div><span id="progress"></span><button id="export">Xuất CSV</button></div>
+</header>
+<main></main>
+<script>
+const data = __DATA__;
+const STORE = "label-examples";
+const NAMES = { hop: "Hợp", can_nhac: "Cân nhắc", khong_hop: "Không hợp" };
+const DEFINITIONS = {
+  hop: "Design nổi rõ, in đẹp trên màu này. In được nhưng không nổi bật vẫn là Hợp (điểm 7–8). Phần cố ý cùng tông áo mà vẫn nhận ra nhờ viền, nhũ, mảng tương phản (trừ chữ chính) không tính là chìm; tóc, áo tối của nhân vật trên áo tối khi vẫn nhận ra ngay, mặt và chữ rõ cũng không tính là chìm.",
+  can_nhac: "Phần chính (chữ chính, hình chính) rõ; chỉ chi tiết phụ kém nổi (viền, khung, hoa văn nền, chữ nhỏ phụ), thiếu phần đó design vẫn trọn vẹn, vẫn bán được.",
+  khong_hop: "Một phần chính chìm hoặc khó đọc từ khoảng cách nhìn áo bình thường; hoặc mảng chìm chiếm phần lớn design; hoặc lộ nền đặc thành ô vuông; hoặc phần chính gần cùng độ sáng với áo dù khác màu; hoặc chi tiết phụ chìm làm design thủng, rời rạc, mất bố cục. Phân vân giữa hai nhãn thì chọn nhãn chặt hơn.",
+};
+const answers = JSON.parse(localStorage.getItem(STORE) || "{}");
+
+function element(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function save(id, field, value) {
+  answers[id] = { ...answers[id], [field]: value };
+  localStorage.setItem(STORE, JSON.stringify(answers));
+  refresh();
+}
+
+function refresh() {
+  for (const card of document.querySelectorAll("article")) {
+    const verdict = answers[card.dataset.id]?.verdict;
+    for (const button of card.querySelectorAll("button")) button.setAttribute("aria-pressed", verdict === button.value);
+    card.classList.toggle("done", verdict === "dong_y");
+    card.classList.toggle("changed", Boolean(verdict) && verdict !== "dong_y");
+  }
+  const done = data.filter(pair => answers[pair.id]?.verdict).length;
+  document.getElementById("progress").textContent = `Đã duyệt ${done}/${data.length}`;
+}
+
+function card(pair) {
+  const choices = [["dong_y", "Đồng ý"], ...Object.entries(NAMES).filter(([key]) => key !== pair.label)
+    .map(([key, name]) => [key, `Phải là ${name}`])];
+  const row = element("div", { className: "row" }, ...choices.map(([value, text]) => {
+    const button = element("button", { value }, text);
+    button.onclick = () => save(pair.id, "verdict", answers[pair.id]?.verdict === value ? null : value);
+    return button;
+  }));
+  const note = element("input", { type: "text", placeholder: "Lý do ngắn (cần khi không đồng ý)", value: answers[pair.id]?.note || "" });
+  note.onchange = () => save(pair.id, "note", note.value.trim());
+  const article = element("article", {},
+    element("img", { src: `images/${pair.id}.png`, loading: "lazy", alt: `${pair.id} trên áo ${pair.color}` }),
+    element("div", { className: "meta" }, `${pair.id} · áo ${pair.color} · ca gốc ${pair.style}`),
+    element("div", { className: "reason" }, element("b", {}, `${NAMES[pair.label]}: `), pair.reason || "(chưa ghi lý do)"),
+    ...(pair.far ? [element("div", { className: "far" }, "Màu ca gốc lệch rõ với màu mockup này; nếu thấy khó quyết vì màu, ghi vào lý do.")] : []),
+    row, note);
+  article.dataset.id = pair.id;
+  return article;
+}
+
+const main = document.querySelector("main");
+for (const [label, name] of Object.entries(NAMES)) {
+  const group = data.filter(pair => pair.label === label);
+  main.append(element("section", {},
+    element("h2", {}, `${name} (${group.length} ảnh)`),
+    element("p", { className: "definition" }, DEFINITIONS[label]),
+    element("div", {}, ...group.map(card))));
+}
+
+const quote = text => `"${(text || "").replaceAll('"', '""')}"`;
+document.getElementById("export").onclick = () => {
+  const lines = ["pair_id,verdict,note", ...data.map(pair => [pair.id, answers[pair.id]?.verdict ?? "", quote(answers[pair.id]?.note)].join(","))];
+  element("a", {
+    href: URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/csv" })),
+    download: "answers.csv",
+  }).click();
+};
+refresh();
+</script>
+</body>
+</html>
