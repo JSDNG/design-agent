@@ -91,6 +91,22 @@ class ExposedShareTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             exposed.exposed_share(canvas([[CLEAR]]), "#ffffff", 10)
 
+    def test_precomputed_distance_gives_the_same_share(self):
+        # Đo nhiều mốc trên cùng màu áo: truyền bản đồ khoảng cách đã tính phải ra đúng số như tự tính.
+        rgba = canvas([[CLEAR] * 7,
+                       [CLEAR, WHITE, (250, 250, 250, 128), CLEAR, GREEN, BLACK, CLEAR],
+                       [CLEAR, BLACK, BLACK, BLACK, BLACK, BLACK, CLEAR]])
+        for measure in exposed.MEASURES:
+            distance = exposed.distance_map(rgba, "#f0f0f0", measure)
+            for threshold in (5, 20, 40):
+                self.assertEqual(exposed.exposed_share(rgba, "#f0f0f0", threshold, measure, distance=distance),
+                                 exposed.exposed_share(rgba, "#f0f0f0", threshold, measure))
+                self.assertEqual(exposed.submerged_share(rgba, "#f0f0f0", threshold, measure, distance=distance),
+                                 exposed.submerged_share(rgba, "#f0f0f0", threshold, measure))
+                self.assertEqual(
+                    exposed.exposed_share(rgba, "#f0f0f0", threshold, measure, open_border=0.15, distance=distance),
+                    exposed.exposed_share(rgba, "#f0f0f0", threshold, measure, open_border=0.15))
+
 
 if __name__ == "__main__":
     unittest.main()

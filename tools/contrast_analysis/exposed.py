@@ -55,14 +55,22 @@ def distance_map(rgba, shirt_hex, measure="delta_e"):
     return MEASURES[measure](rgba, shirt_hex)
 
 
-def exposed_share(rgba, shirt_hex, threshold, measure="delta_e", open_border=OPEN_BORDER):
-    """Phần diện tích in (0–1) thuộc các mảng chìm (khoảng cách < threshold) có từ open_border đường biên giáp nền áo."""
+def _distance(rgba, shirt_hex, measure, distance):
+    """Bản đồ khoảng cách đã tính sẵn (cùng rgba, màu áo, measure) hoặc tính mới."""
+    return distance_map(rgba, shirt_hex, measure) if distance is None else distance
+
+
+def exposed_share(rgba, shirt_hex, threshold, measure="delta_e", open_border=OPEN_BORDER, distance=None):
+    """Phần diện tích in (0–1) thuộc các mảng chìm (khoảng cách < threshold) có từ open_border đường biên giáp nền áo.
+
+    distance: distance_map(rgba, shirt_hex, measure) đã tính, để đo nhiều mốc trên cùng màu áo không phải tính lại.
+    """
     if not 0 < open_border <= 1:
         raise ValueError(f"open_border phải trong (0, 1]: {open_border}")
     printed = rgba[..., 3] >= ALPHA_MIN
     if not printed.any():
         raise ValueError("Design rỗng: không có pixel in")
-    lost = printed & (distance_map(rgba, shirt_hex, measure) < threshold)
+    lost = printed & (_distance(rgba, shirt_hex, measure, distance) < threshold)
     blobs, count = label(lost, connectivity=2, return_num=True)
     if not count:
         return 0.0
@@ -79,11 +87,14 @@ def exposed_share(rgba, shirt_hex, threshold, measure="delta_e", open_border=OPE
     return round(float(area[1:][is_open[1:]].sum() / weights[printed].sum()), 4)
 
 
-def submerged_share(rgba, shirt_hex, threshold, measure="delta_e"):
-    """Phần diện tích in (0–1) có khoảng cách < threshold tới màu áo; dùng cho mốc mà metrics.THRESHOLDS không có."""
+def submerged_share(rgba, shirt_hex, threshold, measure="delta_e", distance=None):
+    """Phần diện tích in (0–1) có khoảng cách < threshold tới màu áo; dùng cho mốc mà metrics.THRESHOLDS không có.
+
+    distance: như exposed_share.
+    """
     printed = rgba[..., 3] >= ALPHA_MIN
     if not printed.any():
         raise ValueError("Design rỗng: không có pixel in")
     weights = rgba[..., 3] / 255.0
-    lost = printed & (distance_map(rgba, shirt_hex, measure) < threshold)
+    lost = printed & (_distance(rgba, shirt_hex, measure, distance) < threshold)
     return round(float(weights[lost].sum() / weights[printed].sum()), 4)
