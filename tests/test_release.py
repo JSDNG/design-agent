@@ -71,6 +71,29 @@ class VerifyTest(unittest.TestCase):
         self.assertTrue(any("rule_version" in p for p in problems))
 
 
+class AcceptanceTest(unittest.TestCase):
+    def evaluation(self, average=9.5, heavy=2, cases=107, passed=True):
+        return {"average": average, "pass_threshold": 9, "heavy_errors": heavy, "cases": cases, "passed": passed}
+
+    def test_high_score_with_few_heavy_errors_passes(self):
+        self.assertEqual(release.acceptance_failures(self.evaluation(heavy=2)), [])  # 1,9%
+
+    def test_heavy_errors_over_two_percent_fail_even_with_a_high_score(self):
+        [reason] = release.acceptance_failures(self.evaluation(average=9.8, heavy=3))
+        self.assertIn("lỗi nặng 3/107", reason)
+
+    def test_low_score_and_heavy_errors_both_reported(self):
+        self.assertEqual(len(release.acceptance_failures(self.evaluation(average=8.4, heavy=14))), 2)
+
+    def test_verify_rejects_a_manifest_marked_passed_that_fails_the_gate(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root, files = tree(folder)
+            manifest = release.refresh({"evaluation": self.evaluation(heavy=14)}, root, files, {}, "abc", NOW)
+            self.assertEqual(len(release.verify(manifest, root, {})), 1)
+            manifest["evaluation"]["passed"] = False
+            self.assertEqual(release.verify(manifest, root, {}), [])
+
+
 class RegressionTest(unittest.TestCase):
     def test_only_cases_whose_decision_changed_are_listed(self):
         def row(sample, label, score):

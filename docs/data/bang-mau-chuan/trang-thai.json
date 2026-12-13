@@ -21,8 +21,8 @@
       "G5000L"
     ],
     "colors": 76,
-    "status": "da_training",
-    "status_date": "2026-12-12",
-    "note": "agent v0.2.0 chạy thử, trace-v0.4; người quyết đóng gói dù chấm mù V2.1 chưa đạt (TB 8,4)"
+    "status": "dang_training",
+    "status_date": "2026-12-13",
+    "note": "review 12/12: V2.1 lỗi nặng 14/55; chạy ngầm, chỉ cảnh báo màu code đo chìm rõ; chờ trace-v0.5 hai người chấm mù"
   }
 }

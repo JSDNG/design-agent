@@ -1,9 +1,9 @@
 {
   "agent": "design-color-agent",
   "version": "0.3.0",
-  "status": "đang làm, chưa chấm",
+  "status": "đang làm, chạy ngầm",
   "approved_by": null,
-  "note": "Nhánh feat/agent-v0.3 (12/12/2026): bỏ Codex, GPT gọi thẳng OpenAI Responses API (model gpt-6.2-sol, suy luận none, như Codex mặc định đã chấm V2.1) để nhúng được vào InkMotion. Luật v4.2, lời dặn p6 giữ nguyên. Số kiểm chứng dưới đây là của v0.2 (qua Codex); phải chạy lại trace-v0.4 qua API trước khi dùng.",
+  "note": "Nhánh feat/agent-v0.3 (12/12/2026): bỏ Codex, GPT gọi thẳng OpenAI Responses API (model gpt-6.2-sol, suy luận none, như Codex mặc định đã chấm V2.1) để nhúng được vào InkMotion. Luật v4.2, lời dặn p6 giữ nguyên. Số kiểm chứng dưới đây là của v0.2 (qua Codex); phải chạy lại trace-v0.4 qua API trước khi dùng. Review 12/12/2026 (người duyệt 13/12/2026): chạy ngầm, seller chỉ thấy cảnh báo ở màu code tự quyết Không hợp (contract.seller_view); Gildan về dang_training; chưa đạt khi lỗi nặng quá 2% số ca dù điểm cao.",
   "evaluation": {
     "dataset_version": "trace-v0.4",
     "cases": 107,
@@ -34,8 +34,9 @@
   "limits": [
     "Chưa chạy lại bộ test qua OpenAI API: số kiểm chứng là của v0.2 qua Codex.",
     "Chưa đạt mốc nghiệm thu: điểm trung bình 8,4 (mốc 9), còn lỗi nặng.",
-    "Bộ test trace-v0.4 đã dùng nhiều lần trong lúc chọn luật và lời dặn; bộ độc lập trace-v0.5 (100 cặp, design chưa dùng) đang chờ người chấm.",
-    "GPT xem ảnh ghép phẳng trên hex chuẩn, chưa phải mockup."
+    "GPT xem ảnh ghép phẳng trên hex chuẩn, chưa phải mockup.",
+    "Bộ test trace-v0.4 đã dùng nhiều lần trong lúc chọn luật và lời dặn; bộ độc lập trace-v0.5 trên mockup chuẩn (134 cặp, design chưa dùng) chờ hai người chấm mù sau khi định nghĩa nhãn được duyệt bằng ảnh mẫu.",
+    "Chạy ngầm: nhãn Hợp, Cân nhắc và nhãn của GPT không hiện cho seller."
   ],
   "versions": {
     "rule_version": "v4.2",
@@ -50,8 +51,8 @@
       "chi_tiet_manh_mat_khi_in"
     ]
   },
-  "built_from_commit": "692ba41",
-  "built_at": "2026-12-12T01:36:22Z",
+  "built_from_commit": "4a9e5ca",
+  "built_at": "2026-12-13T12:24:03Z",
   "files": [
     {
       "path": "configs/rules-v4.2.json",
@@ -61,12 +62,12 @@
     {
       "path": "agents/color_classifier/contract.py",
       "role": "quyet_dinh",
-      "sha256": "f50f4243758c568c48ac4a775233107ecb64603537a68521460a8dab67b9e82b"
+      "sha256": "707654dc0d3a3ae6d5d8cf6d62655570520cd541678e5ecc7406291ab45cfe9a"
     },
     {
       "path": "agents/color_classifier/decision.py",
       "role": "quyet_dinh",
-      "sha256": "d75636351289f3e1e67314ed105f882e9a50c4938475e6aafdaf54a91ff1cc12"
+      "sha256": "5ef4591a6ac68f984f8dce779af6d92a304341700059fe77242624f34fdd45f7"
     },
     {
       "path": "agents/color_classifier/vision.py",
@@ -106,7 +107,7 @@
     {
       "path": "tools/contrast_analysis/exposed.py",
       "role": "quyet_dinh",
-      "sha256": "64dcb88d17cfd5bdb24312bec8e683e210b2b999b8bd205d496f0694e5a0a64b"
+      "sha256": "4f0865f2200d890de57ab0cd1cabe06a757247595c8c308cb93542ab76063783"
     },
     {
       "path": "tools/contrast_analysis/metrics.py",
@@ -126,7 +127,7 @@
     {
       "path": "agents/color_classifier/SKILL.md",
       "role": "huong_dan",
-      "sha256": "39331142ef0d865673136659b440cddbe5c9a674b65234dd626b0bc3fef6118c"
+      "sha256": "c3f5345d11378475af3d06a8d2500774be8dc4d50aac49bb97fe78d4e635cc2f"
     },
     {
       "path": "agents/color_classifier/references/luat.md",
@@ -146,7 +147,7 @@
     {
       "path": "agents/color_classifier/references/kiem-chung.md",
       "role": "huong_dan",
-      "sha256": "3cb12d20b65a7a063a3192d826915d063fd9a61a2866df021099cdcbcd93a1e2"
+      "sha256": "2d32ec1b4abc90cd6c7be8b0cee5a230b83b38eaed585f18ddd7962d972d3148"
     },
     {
       "path": "app/api/main.py",
@@ -176,7 +177,7 @@
     {
       "path": "app/schemas/checks.py",
       "role": "chay",
-      "sha256": "013138f8a87c71f56842c4c1b7829cfd3c1d4d6badfff963bf42aba8cbc4f178"
+      "sha256": "c8ac10757287947750a3cf72115bd99fc5f3dd9786a75ec5f1180e6c35ea418e"
     },
     {
       "path": "app/schemas/jobs.py",
@@ -271,7 +272,7 @@
     {
       "path": "docs/data/bang-mau-chuan/trang-thai.json",
       "role": "chay",
-      "sha256": "782b99414e6aa0096afe1d2d7608fbb0fe57384ef25d2e1cf2dce507d7e13e2d"
+      "sha256": "d98e7b9a4a9fedf69d7837ae0333937009a7eafb0e870ccd254e47ec93b12163"
     }
   ]
 }

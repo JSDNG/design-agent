@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from agents.color_classifier import contract
+
 Label = Literal["hop", "can_nhac", "khong_hop"]
 Status = Literal["completed", "needs_vision", "error", "pending"]
 MAX_COLORS = 20
@@ -36,6 +38,8 @@ class ColorResult(BaseModel):
     reason_codes: list[str]
     reasons: list[str]
     decision_source: Literal["code", "gpt_vision"] | None
+    seller_view: Literal["canh_bao", "khong_hien"] = Field(
+        description="Chạy ngầm: chỉ canh_bao (code đo chìm rõ) được hiện cho seller; nhãn khác chỉ để lưu, đối chiếu")
     note: str | None = None
     metrics: Metrics
     gpt: GptInfo | None = None
@@ -57,7 +61,7 @@ class CheckResponse(BaseModel):
             colors.append(ColorResult(
                 color=color["name"], status=r["status"], label=r.get("label"), score=r.get("score"),
                 reason_codes=r.get("reason_codes") or [], reasons=r.get("reasons") or [],
-                decision_source=r.get("decision_source"), note=r.get("note"),
+                decision_source=r.get("decision_source"), seller_view=contract.seller_view(r), note=r.get("note"),
                 metrics=Metrics(**{k: r["metrics"].get(k) for k in Metrics.model_fields}), gpt=color.get("gpt")))
         return cls(run_id=result["run_id"], run_at=result["run_at"], design_id=result["design_id"],
                    product_style=result["product_style"], rule_version=result["colors"][0]["result"]["rule_version"],

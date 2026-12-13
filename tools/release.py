@@ -106,9 +106,29 @@ def refresh(manifest, root, files, versions, commit, now):
             "files": [{"path": path, "role": role, "sha256": sha256(root / path)} for path, role in files]}
 
 
+# Ngưỡng chặn cứng (review 12/12/2026): lỗi nặng (đáp án Không hợp mà agent cho Hợp) quá 2% số ca là chưa đạt,
+# dù điểm trung bình cao đến đâu.
+HEAVY_ERROR_LIMIT = 0.02
+
+
+def acceptance_failures(evaluation):
+    """Lý do bản chưa đạt mốc nghiệm thu; rỗng là đạt. Đọc điểm trung bình, mốc điểm, số ca và số lỗi nặng."""
+    failures = []
+    if evaluation["average"] < evaluation["pass_threshold"]:
+        failures.append(f"điểm trung bình {evaluation['average']} dưới mốc {evaluation['pass_threshold']}")
+    share = evaluation["heavy_errors"] / evaluation["cases"]
+    if share > HEAVY_ERROR_LIMIT:
+        failures.append(f"lỗi nặng {evaluation['heavy_errors']}/{evaluation['cases']} ({share:.1%}) quá mốc "
+                        f"{HEAVY_ERROR_LIMIT:.0%}")
+    return failures
+
+
 def verify(manifest, root, versions):
-    """Danh sách chỗ lệch so với bản phát hành; rỗng là khớp."""
+    """Danh sách chỗ lệch so với bản phát hành; rỗng là khớp. Bản ghi "passed" mà không qua mốc cũng là lệch."""
     problems = []
+    evaluation = manifest.get("evaluation")
+    if evaluation and evaluation.get("passed"):
+        problems += [f"evaluation.passed = true nhưng {reason}" for reason in acceptance_failures(evaluation)]
     for key, value in manifest.get("versions", {}).items():
         if versions.get(key) != value:
             problems.append(f"{key}: bản phát hành {value}, hiện tại {versions.get(key)}")

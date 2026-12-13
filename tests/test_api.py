@@ -87,8 +87,8 @@ class ApiTest(unittest.TestCase):
                                                         "colors": ["BLACK", "WHITE"]})
         self.assertEqual(response.status_code, 200)
         body = response.json()
-        self.assertEqual([(c["color"], c["label"], c["decision_source"]) for c in body["colors"]],
-                         [("BLACK", "hop", "code"), ("WHITE", "khong_hop", "code")])
+        self.assertEqual([(c["color"], c["label"], c["decision_source"], c["seller_view"]) for c in body["colors"]],
+                         [("BLACK", "hop", "code", "khong_hien"), ("WHITE", "khong_hop", "code", "canh_bao")])
         self.assertIn("-api-", body["run_id"])
         self.assertNotIn("zipimgs", response.text)
         self.assertEqual(self.runs()[0]["run_id"], body["run_id"])
@@ -106,8 +106,8 @@ class ApiTest(unittest.TestCase):
                                                     "colors": ["BLACK", "SAND"], "use_gpt": True}).json()
         black, sand = body["colors"]
         self.assertEqual(self.sent, [f"{body['design_id']}-SAND.png"])
-        self.assertEqual((sand["label"], sand["decision_source"], sand["gpt"]["prompt_version"]),
-                         ("can_nhac", "gpt_vision", "p6"))
+        self.assertEqual((sand["label"], sand["decision_source"], sand["gpt"]["prompt_version"], sand["seller_view"]),
+                         ("can_nhac", "gpt_vision", "p6", "khong_hien"))
         self.assertIsNone(black["gpt"])
 
     def test_gpt_requested_but_not_installed_is_service_unavailable(self):
