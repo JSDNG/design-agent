@@ -15,6 +15,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from agents.color_classifier import contract
+
 MAX_COLORS = 20
 DATE_TIME = {"format": "date-time"}
 
@@ -69,6 +71,9 @@ class ColorResult(BaseModel):
     reason_codes: list[str]
     reasons: list[str] = Field(description="Tối đa 3 lý do tiếng Việt")
     decision_source: DecisionSource | None
+    seller_view: Literal["canh_bao", "khong_hien"] = Field(
+        description="Hiện gì cho seller. Agent đang chạy ngầm: chỉ canh_bao (code đo chìm rõ) được hiện; khong_hien "
+                    "là không hiện nhãn, chip hay điểm của màu đó, kể cả Hợp. Nhãn vẫn trả để lưu và đối chiếu")
     note: str | None = None
     metrics: Metrics
     ai_review: AiReviewInfo | None = None
@@ -91,7 +96,8 @@ class ClassificationResult(BaseModel):
             colors.append(ColorResult(
                 color=color["name"], status=r["status"], label=r.get("label"), score=r.get("score"),
                 reason_codes=r.get("reason_codes") or [], reasons=r.get("reasons") or [],
-                decision_source=DECISION_SOURCES[source] if source else None, note=r.get("note"),
+                decision_source=DECISION_SOURCES[source] if source else None, seller_view=contract.seller_view(r),
+                note=r.get("note"),
                 metrics=Metrics(**{k: r["metrics"].get(k) for k in Metrics.model_fields}), ai_review=color.get("gpt")))
         return cls(run_id=result["run_id"], run_at=result["run_at"], design_id=result["design_id"],
                    style_code=result["product_style"], rule_version=result["colors"][0]["result"]["rule_version"],

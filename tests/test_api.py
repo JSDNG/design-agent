@@ -122,8 +122,8 @@ class ApiTest(ApiCase):
         self.assertEqual(body["status"], "completed")
         result = body["result"]
         self.assertEqual(result["style_code"], "Hoodie")
-        self.assertEqual([(c["color"], c["label"], c["decision_source"]) for c in result["colors"]],
-                         [("BLACK", "hop", "code"), ("WHITE", "khong_hop", "code")])
+        self.assertEqual([(c["color"], c["label"], c["decision_source"], c["seller_view"]) for c in result["colors"]],
+                         [("BLACK", "hop", "code", "khong_hien"), ("WHITE", "khong_hop", "code", "canh_bao")])
         self.assertIn("-api-", result["run_id"])
         self.assertNotIn("zipimgs", response.text)
         self.assertEqual(self.runs()[0]["run_id"], result["run_id"])
@@ -139,7 +139,7 @@ class ApiTest(ApiCase):
         black, sand = result["colors"]
         self.assertEqual(self.sent, [f"{result['design_id']}-SAND.png"])
         self.assertEqual((sand["label"], sand["decision_source"], sand["ai_review"]["prompt_version"],
-                          sand["ai_review"]["model"]), ("can_nhac", "ai_review", "p6", "gpt-thu"))
+                          sand["ai_review"]["model"], sand["seller_view"]), ("can_nhac", "ai_review", "p6", "gpt-thu", "khong_hien"))
         self.assertIsNone(black["ai_review"])
 
     def test_ai_sees_the_standard_mockup_when_the_colour_has_one(self):

@@ -184,6 +184,7 @@ flowchart TD
 
 - Bảng màu bán chạy: [`configs/colors/popular.json`](../../configs/colors/popular.json), lấy từ bảng của nhánh training (đơn 10 ngày, màu cộng dồn 90% đơn). Thay bằng đơn 6 tháng khi bên training xong (review 12/12).
 - **Giai đoạn đầu chỉ loại màu do code quyết** (`decision_source = code`, `label = khong_hop`): code bắt ca chìm rõ đúng 17/17. Nhãn Không hợp của AI chỉ ghi lại để so (chạy song song), chưa dùng để loại màu cho tới khi agent qua bộ test mới.
+- **Seller thấy gì (chạy ngầm, người duyệt 13/12/2026):** mỗi màu API trả `seller_view`. Chỉ `canh_bao` được hiện (cảnh báo kèm lý do); `khong_hien` thì không hiện nhãn, chip hay điểm, **kể cả Hợp** (V2.1 để lọt 14/55 ca Không hợp thành Hợp). Nhãn vẫn lưu vào bảng gợi ý để đối chiếu với màu seller giữ lại. Hiện thêm nhãn chỉ khi có bản agent mới đạt: điểm TB ≥ 9 **và** lỗi nặng ≤ 2% số ca, trên bộ test hai người chấm mù.
 - Agent lỗi hoặc quá giờ ở bước kiểm kỹ: dùng `selected_colors` của bước chọn sơ bộ, hiện "chưa kiểm kỹ", không chặn người dùng.
 - **Kiểm kỹ trên mockup chuẩn:** màu có ảnh trong bộ mockup chuẩn thì AI xem design đặt trên ảnh áo đó, màu chưa có
   thì xem ảnh ghép phẳng; mỗi màu AI đã xem ghi `ai_review.image` = `mockup` hoặc `flat`. Hiện có G5000 mặt trước

@@ -164,14 +164,14 @@ Ví dụ đã xong (kết quả thật, `ai_review: true`; WHITE code tự quy�
         "color": "BLACK", "status": "completed", "label": "khong_hop", "score": 2,
         "reason_codes": ["chim_net_chinh"],
         "reasons": ["Hai dòng chữ chính “Mom” và “Class of 2027” có nét xám tối chìm vào nền áo đen, phải nhìn kỹ mới đọc được."],
-        "decision_source": "ai_review", "note": null,
+        "decision_source": "ai_review", "seller_view": "khong_hien", "note": null,
         "metrics": {"delta_e": 54.59, "submerged_area_percent": 20.32, "exposed_percent": 0.26, "has_opaque_background": false},
         "ai_review": {"prompt_version": "p6", "model": "gpt-6.2-sol", "latency_ms": 3102}
       },
       {
         "color": "WHITE", "status": "completed", "label": "hop", "score": 7.1,
         "reason_codes": [], "reasons": [],
-        "decision_source": "code", "note": null,
+        "decision_source": "code", "seller_view": "khong_hien", "note": null,
         "metrics": {"delta_e": 32.24, "submerged_area_percent": 8, "exposed_percent": 0.12, "has_opaque_background": false},
         "ai_review": null
       }
@@ -190,6 +190,7 @@ Ví dụ đã xong (kết quả thật, `ai_review: true`; WHITE code tự quy�
 | `score` | 0–10: Không hợp 0–3, Cân nhắc 4–6, Hợp 7–10 |
 | `reasons`, `reason_codes` | Tối đa 3 lý do tiếng Việt và mã lý do; màu Hợp thường để trống |
 | `decision_source` | `code` (luật tự quyết) hoặc `ai_review` (AI xem ảnh ghép quyết) |
+| `seller_view` | **Hiện gì cho seller.** Agent đang chạy ngầm (chưa qua nghiệm thu): chỉ `canh_bao` (code đo chìm rõ: `decision_source = code`, `label = khong_hop`) được hiện, kèm `reasons`. `khong_hien`: không hiện nhãn, chip hay điểm của màu đó, **kể cả Hợp**; vẫn lưu để đối chiếu |
 | `note` | Ghi chú khi chưa có nhãn, vd. `Chưa chấm được: RateLimitError 429 …` |
 | `metrics` | Số đo để tra lại; lưu jsonb, không cần hiện |
 | `ai_review` | Chỉ có khi màu đó đã gửi AI: bản lời dặn, model, thời gian chờ AI |
@@ -222,7 +223,7 @@ for i in $(seq 60); do
 done
 
 curl -s "$DESIGN_CLASSIFIER_URL/v1/design-classifications/$ID" -H "Authorization: Bearer $DESIGN_CLASSIFIER_API_KEY" \
-  | jq '{id, status, error, colors: [.result.colors[]? | {color, status, label, score, decision_source, reasons, note}]}'
+  | jq '{id, status, error, colors: [.result.colors[]? | {color, status, label, score, decision_source, seller_view, reasons, note}]}'
 ```
 
 `ID` rỗng hoặc `null` nghĩa là POST bị từ chối: chạy lại lệnh POST bỏ `| jq -r .id` để xem lỗi.
