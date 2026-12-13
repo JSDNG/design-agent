@@ -51,8 +51,8 @@
       "chi_tiet_manh_mat_khi_in"
     ]
   },
-  "built_from_commit": "4a9e5ca",
-  "built_at": "2026-12-13T12:24:03Z",
+  "built_from_commit": "7f85c9a",
+  "built_at": "2026-12-13T12:32:08Z",
   "files": [
     {
       "path": "configs/rules-v4.2.json",
@@ -72,7 +72,7 @@
     {
       "path": "agents/color_classifier/vision.py",
       "role": "quyet_dinh",
-      "sha256": "c94b6a4b66e68cae6e791be3fab47b78c63e44cb2038030c7a85b39b9950d6a6"
+      "sha256": "7cb7b0ea5164197b04ed5374d50438154e3e592c58e9e3758532688f984fd5c0"
     },
     {
       "path": "agents/color_classifier/workflow.py",
@@ -190,9 +190,14 @@
       "sha256": "6fdbb63504e9d9d20fdc2567ea2e4a0c1be481a0ab707e470dadfd28efd7f442"
     },
     {
+      "path": "providers/errors.py",
+      "role": "chay",
+      "sha256": "33d7e38005aae85e0726ee161e3f33786f0ca355fbd65b00e7d968d6e200dec4"
+    },
+    {
       "path": "providers/openai_api.py",
       "role": "chay",
-      "sha256": "139af0f424f114bb0fb9222875217e3d41a7c78c67d087bfb81b88c73f6622b2"
+      "sha256": "68f6f56e379db1ea43629d3f571486f733261cd0fa44efb0de10324638f6d70b"
     },
     {
       "path": "training/datasets/base_source.py",

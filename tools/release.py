@@ -55,6 +55,7 @@ FILES = [
     ("app/schemas/checks.py", "chay"),
     ("app/schemas/jobs.py", "chay"),
     ("tools/measure_design.py", "chay"),
+    ("providers/errors.py", "chay"),
     ("providers/openai_api.py", "chay"),
     ("training/datasets/base_source.py", "chay"),
     ("training/datasets/build_case_list.py", "chay"),

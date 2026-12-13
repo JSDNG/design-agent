@@ -77,5 +77,35 @@ class SummaryTest(unittest.TestCase):
         self.assertEqual(summary["table"]["hop"]["khong_hop"], 1)
 
 
+class SendOptionsTest(unittest.TestCase):
+    def test_mockup_results_go_to_their_own_file(self):
+        self.assertEqual(prompt_trial.results_name("p6"), "results-p6.jsonl")
+        self.assertEqual(prompt_trial.results_name("p6", "mockup"), "results-p6-mockup.jsonl")
+
+    def test_send_stops_before_calling_ai_when_images_are_missing(self):
+        import json
+        import tempfile
+        from unittest import mock
+
+        from providers import codex
+
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(codex, "available", return_value=True), \
+                mock.patch.object(codex, "ask") as ask:
+            Path(folder, "cases.jsonl").write_text(json.dumps({"case_id": "r1"}) + "\n", encoding="utf-8")
+            with self.assertRaises(SystemExit) as stopped:
+                prompt_trial.send("p6", 1, folder=Path(folder), image="mockup", provider="codex")
+        self.assertIn("images-mockup", str(stopped.exception))
+        ask.assert_not_called()
+
+    def test_unavailable_provider_is_named(self):
+        from unittest import mock
+
+        from providers import codex
+
+        with mock.patch.object(codex, "available", return_value=False), self.assertRaises(SystemExit) as stopped:
+            prompt_trial.send("p6", 1, provider="codex")
+        self.assertEqual(str(stopped.exception), codex.UNAVAILABLE)
+
+
 if __name__ == "__main__":
     unittest.main()

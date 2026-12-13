@@ -4,6 +4,12 @@ Chạy từ gốc repo:
     python -m training.backtracking.prompt_trial select            # chọn ca luật v4.2 gửi GPT, dựng ảnh (không gửi gì)
     python -m training.backtracking.prompt_trial send --prompt p5 [--workers 4] [--limit 5]   # gửi ảnh tới OpenAI
     python -m training.backtracking.prompt_trial report            # bảng nhãn người × GPT cho mỗi bản, trang ca lệch
+    python -m training.backtracking.prompt_trial mockups           # dựng ảnh ca trên mockup chuẩn G5000 (không gửi gì)
+    python -m training.backtracking.prompt_trial send --prompt p6 --image mockup --provider codex   # GPT xem mockup, qua Codex
+
+--image mockup: GPT xem design trên mockup chuẩn cùng tên màu (như server), kết quả ghi results-<bản>-mockup.jsonl,
+không đè bản ảnh phẳng. --provider: openai (OPENAI_API_KEY) hoặc codex (codex exec, tài khoản ChatGPT đã đăng nhập);
+bỏ trống theo AGENT_AI_PROVIDER.
 
 Không đụng bộ test. p4 (agent v0.1) và p5 (không duyệt) giữ nguyên văn ở đây để so; p6 (duyệt 12/12/2026) lấy từ vision.
 Ca được chọn đúng như agent làm: tool A (decision.classify) với luật v4.2 trên hex chuẩn; ca nào luật không tự quyết
@@ -20,7 +26,7 @@ from functools import partial
 from pathlib import Path
 
 from agents.color_classifier import contract, decision, vision
-from providers import openai_api
+from providers import ai, openai_api
 from tools.contrast_analysis import exposed
 from tools.image_analysis import load_design
 from training.backtracking import rating_pairs
@@ -30,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 FOLDER = ROOT / "data/evaluation/thu_loi_dan"
 RULES = ROOT / "configs/rules-v4.2.json"
 LIGHTNESS_DELTA = 15  # p5: phần in có |ΔL*| < 15 (l15 của luật v4.2)
+IMAGES = {"flat": "images", "mockup": "images-mockup"}  # thư mục ảnh trong FOLDER
 NAMES = {"hop": "Hợp", "can_nhac": "Cân nhắc", "khong_hop": "Không hợp", None: "Lỗi"}
 
 
@@ -199,20 +206,44 @@ def select(folder=FOLDER):
     print(f"{len(cases)} ca: luật tự quyết {dict(decided)}, gửi GPT {len(hard)} → {folder / 'cases.jsonl'}")
 
 
-def send(prompt_version, workers, limit=None, model=None, folder=FOLDER):
-    if not openai_api.available():
-        raise SystemExit(f"Chưa đặt {openai_api.KEY_ENV}")
+def results_name(prompt_version, image="flat"):
+    return f"results-{prompt_version}.jsonl" if image == "flat" else f"results-{prompt_version}-{image}.jsonl"
+
+
+def mockups(folder=FOLDER):
+    """Ảnh mỗi ca trên mockup chuẩn G5000 cùng tên màu (bảng chuẩn: cùng tên màu cùng hex ở mọi kiểu áo)."""
+    from training.datasets import hex_table, standard_mockups
+
+    cases = _read(folder / "cases.jsonl")
+    table = standard_mockups.rows()
+    missing = [c["case_id"] for c in cases if c["color_id"] not in table
+               or hex_table.hexes(standard_mockups.STYLE, c["color_id"]) != [c["hex"]]]
+    if missing:
+        raise SystemExit(f"Ca không có mockup cùng hex: {', '.join(missing)}")
+    for case in cases:
+        standard_mockups.compose(design_store.ensure(ROOT / f"data/designs/{case['design']}.png"), case["color_id"],
+                                 folder / IMAGES["mockup"] / f"{case['case_id']}.png", table=table)
+    print(f"{len(cases)} ảnh mockup → {folder / IMAGES['mockup']}")
+
+
+def send(prompt_version, workers, limit=None, model=None, folder=FOLDER, image="flat", provider=None):
+    backend = ai.get(provider or ai.provider_name())
+    if not backend.available():
+        raise SystemExit(backend.UNAVAILABLE)
     cases = _read(folder / "cases.jsonl")
     if not cases:
         raise SystemExit("Chưa có cases.jsonl; chạy select trước")
-    out = folder / f"results-{prompt_version}.jsonl"
+    images = folder / IMAGES[image]
+    if not all((images / f"{c['case_id']}.png").exists() for c in cases):
+        raise SystemExit(f"Thiếu ảnh trong {images}; chạy {'mockups' if image == 'mockup' else 'select'} trước")
+    out = folder / results_name(prompt_version, image)
     done = {r["case_id"]: r for r in _read(out) if r["status"] == "completed"}
     todo = [c for c in cases if c["case_id"] not in done][:limit]
     rules = decision.load_rules(RULES)
-    ask = partial(openai_api.ask, model=model or openai_api.MODEL)
+    ask = partial(backend.ask, model=model or openai_api.MODEL)
 
     def one(case):
-        image = folder / "images" / f"{case['case_id']}.png"
+        image = images / f"{case['case_id']}.png"
         return answer_to_result(case, ask, prompt_version, case["lightness15_percent"], rules, image)
 
     errors = 0
@@ -242,10 +273,11 @@ def report(folder=FOLDER):
     humans = collections.Counter(labels[c] for c in cases)
     lines = [f"Ca gửi GPT: {len(cases)} (người: {dict(humans)})"]
     by_version = {}
-    for version in PROMPTS:
-        results = _read(folder / f"results-{version}.jsonl")
+    for version, image in ((v, i) for v in PROMPTS for i in IMAGES):
+        results = _read(folder / results_name(version, image))
         if not results:
             continue
+        version = version if image == "flat" else f"{version} {image}"
         by_version[version] = {r["case_id"]: r for r in results}
         s = summarize(results, labels)
         lines.append(f"\n{version}: chấm {len(results) - len(s['errors'])}/{len(cases)}, lỗi {len(s['errors'])}")
@@ -293,16 +325,20 @@ def render_page(cases, labels, by_version):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("select", "send", "report"))
+    parser.add_argument("command", choices=("select", "mockups", "send", "report"))
     parser.add_argument("--prompt", choices=sorted(PROMPTS), default="p5")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--limit", type=int)
     parser.add_argument("--model")
+    parser.add_argument("--image", choices=sorted(IMAGES), default="flat")
+    parser.add_argument("--provider", choices=sorted(ai.PROVIDERS))
     args = parser.parse_args()
     if args.command == "select":
         select()
+    elif args.command == "mockups":
+        mockups()
     elif args.command == "send":
-        send(args.prompt, args.workers, args.limit, args.model)
+        send(args.prompt, args.workers, args.limit, args.model, image=args.image, provider=args.provider)
     else:
         report()
 
