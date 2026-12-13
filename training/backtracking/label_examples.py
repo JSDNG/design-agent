@@ -17,17 +17,17 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from training.datasets import standard_mockups
+
 ROOT = Path(__file__).resolve().parents[2]
 FOLDER = ROOT / "data/evaluation/vi_du_nhan"
 TEMPLATE = Path(__file__).with_name("label_examples.html")
-MOCKUP_STYLE = "G5000"
-MOCKUP_TABLE = ROOT / "configs/mockups.csv"
-MOCKUPS_DIR = ROOT / "data/mockups"
 PER_LABEL = 20
 MAX_PER_COLOR = 4
 CLOSE_HEX = 5.0  # ΔE2000 giữa hex của ca và hex G5000 cùng tên màu: dưới mốc này ảnh mockup đúng màu ca đã chấm
 LABELS = {"hop": "Hợp", "can_nhac": "Cân nhắc", "khong_hop": "Không hợp"}
-TEST_SETS = ("data/evaluation/trace_v0*/cases.jsonl", "data/evaluation/cham_trace_v0.5/pairs.jsonl")
+TEST_SETS = ("data/evaluation/trace_v0*/cases.jsonl", "data/evaluation/cham_trace_v0.5/pairs.jsonl",
+             "data/evaluation/cham_trace_v0.5/mockup/pairs.jsonl")
 # Các vòng chấm trước, xếp từ cũ đến mới; vòng sau ghi đè lý do của vòng trước.
 ROUNDS = ("data/evaluation/relabel/page-*", "data/evaluation/cham_lai_v4_2",
           "data/evaluation/cham_lai_v4_2/can-nhac", "data/evaluation/cham_lai_v4_2/vong-2")
@@ -131,13 +131,6 @@ def _orders():
         return {row["case_id"]: int(row["order_count"] or 0) for row in csv.DictReader(handle)}
 
 
-def mockup_rows(path=MOCKUP_TABLE, style=MOCKUP_STYLE):
-    """{tên màu: (file, (x, y, rộng, cao))} mặt trước của một kiểu áo trong configs/mockups.csv."""
-    with open(path, encoding="utf-8", newline="") as handle:
-        return {row["color_name"]: (row["file"], tuple(int(row[k]) for k in ("print_x", "print_y", "print_width", "print_height")))
-                for row in csv.DictReader(handle) if row["style_code"] == style and row["side"] == "front"}
-
-
 def candidates():
     from tools.color_analysis import garment_hex
     from training.backtracking import rule_v4_2
@@ -145,12 +138,12 @@ def candidates():
 
     test, listed, orders = _test_designs(), _listed_reasons(), _orders()
     notes, human = reasons_from_rounds([p for pattern in ROUNDS for p in sorted(ROOT.glob(pattern))])
-    mockups = mockup_rows()
+    mockups = standard_mockups.rows()
     found = []
     for case in rule_v4_2.load_cases():
         if case["design"] in test or case["color_name"] not in mockups:
             continue
-        [standard] = hex_table.hexes(MOCKUP_STYLE, case["color_name"])
+        [standard] = hex_table.hexes(standard_mockups.STYLE, case["color_name"])
         found.append(Candidate(
             case_id=case["case_id"], design=case["design"], label=case["label"], product_style=case["product_style"],
             color_name=case["color_name"], hex=case["hex"], mockup_delta=garment_hex.delta_e(case["hex"], standard),
@@ -160,17 +153,15 @@ def candidates():
 
 
 def build_page(picked, folder=FOLDER):
-    from agents.color_classifier import mockup
     from training.datasets import design_store
 
-    mockups = mockup_rows()
+    mockups = standard_mockups.rows()
     pairs = []
     for label in LABELS:
         for n, c in enumerate(picked[label], 1):
             pair_id = f"{label}-{n:02d}"
-            file, box = mockups[c.color_name]
             source = design_store.ensure(ROOT / "data/designs" / f"{c.design}.png")
-            mockup.compose(source, mockup.Mockup(MOCKUPS_DIR / file, box), folder / "images" / f"{pair_id}.png")
+            standard_mockups.compose(source, c.color_name, folder / "images" / f"{pair_id}.png", table=mockups)
             pairs.append({"pair_id": pair_id, "case_id": c.case_id, "label": label, "product_style": c.product_style,
                           "color_name": c.color_name, "case_hex": c.hex, "mockup_delta": round(c.mockup_delta, 1),
                           "confirmed": c.confirmed, "orders": c.orders, "reason": c.reason})

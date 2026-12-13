@@ -74,7 +74,8 @@ class SummaryTest(unittest.TestCase):
 
 class MockupRowsTest(unittest.TestCase):
     def test_reads_front_rows_of_one_style(self):
-        rows = ex.mockup_rows()
+        from training.datasets import standard_mockups
+        rows = standard_mockups.rows()
         self.assertEqual(len(rows), 63)
         self.assertEqual(rows["BLACK"], ("gildan-5000/black-front.png", (326, 187, 366, 439)))
 

@@ -44,5 +44,53 @@ class SelectTest(unittest.TestCase):
         self.assertEqual(new_trace.select(candidates, {"nguy": 5}, 3), new_trace.select(candidates[::-1], {"nguy": 5}, 3))
 
 
+def pair(pair_id, design, hex_value="#000000", style="G5000", color="BLACK", close=None):
+    found = {"pair_id": pair_id, "design_id": design, "color_hex": hex_value, "color_name": color,
+             "product_style": style, "local_path": f"data/designs/{design}.png"}
+    return found | ({"close": close} if close is not None else {})
+
+
+class MockupSetTest(unittest.TestCase):
+    def test_keeps_only_pairs_with_a_standard_mockup(self):
+        pairs = [pair("t5-001", "a"), pair("t5-002", "b", style="G18000"), pair("t5-003", "c", color="ORCHID")]
+        kept = new_trace.keep_on_mockup(pairs, {"BLACK": ("x.png", (0, 0, 1, 1))})
+        self.assertEqual([p["pair_id"] for p in kept], ["t5-001"])
+
+    def test_top_up_counts_existing_pairs_and_continues_ids(self):
+        existing = [pair("t5-004", "a", close=0.9), pair("t5-009", "b", close=0.9)]
+        candidates = ([candidate("a", "#000001", 0.9)] + [candidate(f"n{n}", f"#00000{n}", 0.9) for n in range(5)]
+                      + [candidate(f"g{n}", "#00000g", 0.3) for n in range(3)])
+        added = new_trace.top_up(existing, candidates, {"nguy": 3, "giua": 2}, max_per_hex=2)
+        self.assertEqual(len(added), 3)
+        self.assertNotIn("a", {p["design_id"] for p in added})
+        self.assertEqual(sorted(p["pair_id"] for p in added), ["t5-010", "t5-011", "t5-012"])
+        self.assertEqual(sum(p["color_hex"] == "#00000g" for p in added), 2)
+        self.assertEqual(set(added[0]) & {"close", "group"}, set())
+
+    def test_top_up_respects_hex_cap_from_existing_pairs(self):
+        existing = [pair("t5-001", "a", "#000000", close=0.9), pair("t5-002", "b", "#000000", close=0.9)]
+        added = new_trace.top_up(existing, [candidate("c", "#000000", 0.9)], {"nguy": 5}, max_per_hex=2)
+        self.assertEqual(added, [])
+
+
+class AgreementTest(unittest.TestCase):
+    def test_kappa_perfect_chance_and_empty(self):
+        same = {"a": "hop", "b": "khong_hop", "c": "can_nhac"}
+        self.assertAlmostEqual(new_trace.cohen_kappa(same, same), 1.0)
+        first = {"a": "hop", "b": "hop", "c": "khong_hop", "d": "khong_hop"}
+        second = {"a": "hop", "b": "khong_hop", "c": "hop", "d": "khong_hop"}
+        self.assertAlmostEqual(new_trace.cohen_kappa(first, second), 0.0)
+        self.assertIsNone(new_trace.cohen_kappa({"a": "hop"}, {"b": "hop"}))
+        self.assertIsNone(new_trace.cohen_kappa({"a": "hop"}, {"a": "hop"}))
+
+    def test_report_lists_disagreements_and_missing(self):
+        pairs = [pair("t5-001", "a"), pair("t5-002", "b"), pair("t5-003", "c")]
+        lines = new_trace.agreement_report(pairs, {"t5-001": "hop", "t5-002": "hop"},
+                                           {"t5-001": "hop", "t5-002": "khong_hop", "t5-003": "hop"})
+        self.assertTrue(lines[0].startswith("Cả hai cùng chấm 2/3 cặp; cùng nhãn 1; kappa"))
+        self.assertIn("  lệch t5-002: Hợp / Không hợp", lines)
+        self.assertEqual(lines[-1], "Chưa đủ hai người chấm: t5-003")
+
+
 if __name__ == "__main__":
     unittest.main()

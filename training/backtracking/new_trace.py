@@ -2,6 +2,12 @@
 
 Chạy từ gốc repo:
     python -m training.backtracking.new_trace page    # chọn cặp, dựng ảnh và trang chấm data/evaluation/cham_trace_v0.5/
+    python -m training.backtracking.new_trace mockup  # bản trên mockup chuẩn G5000, 150 cặp, hai trang cho hai người chấm mù
+    python -m training.backtracking.new_trace agree   # sau khi có mockup/nguoi-1.csv và nguoi-2.csv: kappa và cặp lệch
+
+Bản mockup (review 12/12: ~150 cặp, hai người chấm mù, kappa ≥ 0,6): giữ cặp của bản đầu có màu G5000 trên mockup
+chuẩn (bỏ cặp loại áo khác: chưa có mockup), thêm cặp mới từ design chưa dùng × màu G5000 cho đủ QUOTA_MOCKUP. Ghi ở
+thư mục con mockup/, không sửa bản đầu. Hai trang chấm giống nhau, lưu câu trả lời riêng; mỗi người chỉ mở trang của mình.
 
 "Chưa từng dùng": design không có trong dữ liệu tìm luật, các bộ trace, trang chấm, kết quả đo nào trong data/evaluation/
 và ca chấm tay. Mỗi design một cặp. Cặp chọn theo phần in gần màu áo (gần màu ΔE < 20 hoặc gần cùng độ sáng
@@ -28,6 +34,11 @@ VERSION = "trace-v0.5"
 FOLDER = ROOT / "data/evaluation/cham_trace_v0.5"
 GROUPS = {"nguy": (0.5, 1.01), "giua": (0.2, 0.5), "ro": (0.0, 0.05)}
 QUOTA = {"nguy": 55, "giua": 30, "ro": 15}
+MOCKUP_FOLDER = FOLDER / "mockup"
+QUOTA_MOCKUP = {"nguy": 80, "giua": 45, "ro": 25}
+RATERS = ("nguoi-1", "nguoi-2")
+LABELS = {"hop": "Hợp", "can_nhac": "Cân nhắc", "khong_hop": "Không hợp"}
+KAPPA_TARGET = 0.6
 MAX_PER_HEX = 3
 MEASURE_SIDE = 512  # chỉ để chọn cặp, không phải số đo của agent
 CLOSE_DELTA_E, CLOSE_LIGHTNESS = 20, 15
@@ -60,6 +71,72 @@ def select(candidates, quota, max_per_hex=MAX_PER_HEX):
     picked.sort(key=lambda c: _order(f"t5|{c['design_id']}|{c['color_hex']}"))
     return [{key: value for key, value in c.items() if key not in ("close", "group")} | {"pair_id": f"t5-{n:03d}"}
             for n, c in enumerate(picked, start=1)]
+
+
+def _strip(pair):
+    return {key: value for key, value in pair.items() if key not in ("close", "group")}
+
+
+def keep_on_mockup(pairs, table, style="G5000"):
+    """Cặp của bản đầu có mockup chuẩn: đúng kiểu áo và có ảnh màu đó."""
+    return [p for p in pairs if p["product_style"] == style and p["color_name"] in table]
+
+
+def top_up(existing, candidates, quota, max_per_hex=MAX_PER_HEX):
+    """Cặp mới cho đủ quota mỗi nhóm, tính cả cặp đã có (mang "close"); không lặp design, mỗi hex tối đa max_per_hex.
+
+    pair_id nối tiếp số lớn nhất đã có; thứ tự cố định theo mã băm."""
+    used = {p["design_id"] for p in existing}
+    per_hex = {}
+    for p in existing:
+        per_hex[p["color_hex"]] = per_hex.get(p["color_hex"], 0) + 1
+    have = {name: sum(group_of(p["close"]) == name for p in existing) for name in quota}
+    ordered = sorted(candidates, key=lambda c: _order(f"{c['design_id']}|{c['color_hex']}"))
+    picked = []
+    for name, need in quota.items():
+        for item in ordered:
+            if have[name] >= need:
+                break
+            if (item["design_id"] in used or per_hex.get(item["color_hex"], 0) >= max_per_hex
+                    or group_of(item["close"]) != name):
+                continue
+            picked.append(item)
+            used.add(item["design_id"])
+            per_hex[item["color_hex"]] = per_hex.get(item["color_hex"], 0) + 1
+            have[name] += 1
+    picked.sort(key=lambda c: _order(f"t5|{c['design_id']}|{c['color_hex']}"))
+    start = max((int(p["pair_id"].split("-")[1]) for p in existing), default=0)
+    return [_strip(c) | {"pair_id": f"t5-{n:03d}"} for n, c in enumerate(picked, start=start + 1)]
+
+
+def cohen_kappa(first, second, labels=tuple(LABELS)):
+    """Kappa của Cohen trên các cặp cả hai cùng chấm; None khi không có cặp nào hoặc kỳ vọng trùng bằng 1."""
+    shared = sorted(set(first) & set(second))
+    if not shared:
+        return None
+    n = len(shared)
+    observed = sum(first[k] == second[k] for k in shared) / n
+    expected = sum((sum(first[k] == label for k in shared) / n) * (sum(second[k] == label for k in shared) / n)
+                   for label in labels)
+    return None if expected == 1 else (observed - expected) / (1 - expected)
+
+
+def agreement_report(pairs, first, second):
+    """Dòng báo cáo: số cặp, trùng, kappa (mốc KAPPA_TARGET), bảng chéo và cặp lệch."""
+    shared = [p["pair_id"] for p in pairs if p["pair_id"] in first and p["pair_id"] in second]
+    missing = [p["pair_id"] for p in pairs if p["pair_id"] not in first or p["pair_id"] not in second]
+    same = sum(first[k] == second[k] for k in shared)
+    kappa = cohen_kappa(first, second)
+    verdict = "chưa tính được" if kappa is None else f"{kappa:.2f} ({'đạt' if kappa >= KAPPA_TARGET else 'chưa đạt'} mốc {KAPPA_TARGET})"
+    lines = [f"Cả hai cùng chấm {len(shared)}/{len(pairs)} cặp; cùng nhãn {same}; kappa {verdict}",
+             "Bảng chéo (dòng người 1, cột người 2): " + " | ".join(LABELS.values())]
+    for row, name in LABELS.items():
+        lines.append(f"  {name}: " + " | ".join(str(sum(first[k] == row and second[k] == col for k in shared))
+                                               for col in LABELS))
+    lines += [f"  lệch {k}: {LABELS[first[k]]} / {LABELS[second[k]]}" for k in shared if first[k] != second[k]]
+    if missing:
+        lines.append("Chưa đủ hai người chấm: " + ", ".join(missing))
+    return lines
 
 
 def used_designs():
@@ -125,11 +202,50 @@ def page(folder=FOLDER):
           f"{folder / 'index.html'}")
 
 
+def _read_pairs(folder):
+    return [json.loads(line) for line in (folder / "pairs.jsonl").read_text(encoding="utf-8").splitlines()]
+
+
+def mockup_page(source=FOLDER, folder=MOCKUP_FOLDER):
+    from training.datasets import standard_mockups
+
+    if (folder / "pairs.jsonl").exists():
+        raise SystemExit(f"Đã có {folder}; không tạo lại để câu trả lời không lệch cặp.")
+    table = standard_mockups.rows()
+    palette = [(value, "G5000", name) for name, value in standard_colors.load()["G5000"].items() if name in table]
+    kept = keep_on_mockup(_read_pairs(source), table)
+    with ProcessPoolExecutor() as pool:
+        kept = [p | {"close": m["close"]} for p, found in zip(kept, pool.map(
+                    _measure, [(Path(p["local_path"]).stem, [(p["color_hex"], "G5000", p["color_name"])]) for p in kept]))
+                for m in found]
+        designs = free_designs()
+        candidates = [c for found in pool.map(_measure, [(sha, palette) for sha in designs]) for c in found]
+    pairs = [_strip(p) for p in kept] + top_up(kept, candidates, QUOTA_MOCKUP)
+    for pair in pairs:
+        standard_mockups.compose(design_store.ensure(ROOT / pair["local_path"]), pair["color_name"],
+                                 folder / "images" / f"{pair['pair_id']}.png", table=table)
+    (folder / "pairs.jsonl").write_text("".join(json.dumps(p, ensure_ascii=False) + "\n" for p in pairs),
+                                        encoding="utf-8")
+    for rater in RATERS:
+        (folder / f"index-{rater}.html").write_text(
+            rating_pairs.render_page(pairs, f"trace_v0_5_{rater.replace('-', '_')}"), encoding="utf-8")
+    groups = {name: sum(group_of(p["close"]) == name for p in kept) for name in QUOTA_MOCKUP}
+    print(f"giữ {len(kept)} cặp bản đầu {groups}, thêm {len(pairs) - len(kept)} từ {len(designs)} design chưa dùng, "
+          f"tổng {len(pairs)} → {folder}")
+
+
+def agree(folder=MOCKUP_FOLDER):
+    from training.backtracking import analyze_ratings
+
+    answers = [analyze_ratings.parse_answers((folder / f"{rater}.csv").read_text(encoding="utf-8")) for rater in RATERS]
+    print("\n".join(agreement_report(_read_pairs(folder), *answers)))
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("page",))
-    parser.parse_args()
-    page()
+    parser.add_argument("command", choices=("page", "mockup", "agree"))
+    command = parser.parse_args().command
+    {"page": page, "mockup": mockup_page, "agree": agree}[command]()
 
 
 if __name__ == "__main__":
