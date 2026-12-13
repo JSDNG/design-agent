@@ -19,7 +19,18 @@ MAX_REASON_LENGTH = 160
 SCORE_BANDS = {"khong_hop": (0, 3), "can_nhac": (4, 6), "hop": (7, 10)}
 IDENTITY = ("sample_id", "design_id", "design_version", "product_style", "color_id")
 FIELDS = (*IDENTITY, "status", "label", "score", "reason_codes", "reasons", "metrics", "decision_source", "rule_version")
+# Seller thấy gì (review 12/12/2026, người duyệt 13/12/2026): bản chưa qua mốc nghiệm thu chạy ngầm. Chỉ màu code đo
+# chìm rõ (Không hợp do code tự quyết; 17/17 đúng trên trace-v0.4) được cảnh báo; nhãn Hợp, Cân nhắc và mọi nhãn của
+# GPT chỉ lưu để đối chiếu, không hiện. Muốn hiện thêm phải ra bản mới qua mốc (tools/release.acceptance_failures).
+SELLER_VIEWS = ("canh_bao", "khong_hien")
 LEAK = re.compile(r"https?://|www\.|[\\/]\w+[\\/]")
+
+
+def seller_view(result):
+    """"canh_bao" khi code tự quyết Không hợp; còn lại "khong_hien" (kể cả lỗi, chờ GPT, nhãn của GPT)."""
+    warned = (result.get("status") == "completed" and result.get("label") == "khong_hop"
+              and result.get("decision_source") == "code")
+    return "canh_bao" if warned else "khong_hien"
 
 
 def score_matches(label, score):

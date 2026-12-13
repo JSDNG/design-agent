@@ -67,5 +67,19 @@ class ScoreTest(unittest.TestCase):
         self.assertFalse(contract.score_matches("hop", 5))
 
 
+class SellerViewTest(unittest.TestCase):
+    def test_only_a_code_reject_is_shown_as_a_warning(self):
+        self.assertEqual(contract.seller_view(completed()), "canh_bao")
+
+    def test_everything_else_is_hidden(self):
+        hidden = [completed(decision_source="gpt_vision"),
+                  completed(label="hop", score=9.0, reason_codes=[], reasons=[]),
+                  completed(label="can_nhac", score=5.0, decision_source="gpt_vision"),
+                  {**CASE, "status": "needs_vision", "label": None, "decision_source": None},
+                  {**CASE, "status": "error", "label": None, "decision_source": None}]
+        self.assertEqual({contract.seller_view(r) for r in hidden}, {"khong_hien"})
+        self.assertEqual(set(contract.SELLER_VIEWS), {"canh_bao", "khong_hien"})
+
+
 if __name__ == "__main__":
     unittest.main()
