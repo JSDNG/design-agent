@@ -345,11 +345,36 @@ def disagreement_page(folder=BESTSELLER_FOLDER):
     print(f"{len(rows)} cặp lệch ({sum(r['kind'] == 'nguoc' for r in rows)} ngược hẳn) → {folder / 'lech.html'}")
 
 
+def kappa_by_group(first, second, groups):
+    """Mỗi nhóm chọn cặp (nguy, giua, ro) một dòng: số cặp, cùng nhãn, kappa. Ca khó là chỗ đáp án cần vững nhất."""
+    lines = []
+    for name in GROUPS:
+        ids = [k for k, group in groups.items() if group == name and k in first and k in second]
+        if not ids:
+            lines.append(f"  {name}: 0 cặp")
+            continue
+        same = sum(first[k] == second[k] for k in ids)
+        kappa = cohen_kappa({k: first[k] for k in ids}, {k: second[k] for k in ids})
+        lines.append(f"  {name}: {len(ids)} cặp, cùng nhãn {same} ({same / len(ids):.0%}), kappa "
+                     + ("chưa tính được" if kappa is None else f"{kappa:.2f}"))
+    return lines
+
+
+def pair_groups(pairs):
+    """{cặp: nhóm} đo lại từ design và hex (pairs.jsonl không ghi số đo để trang chấm không lộ)."""
+    jobs = [(Path(p["local_path"]).stem, [(p["color_hex"], p["product_style"], p["color_name"])]) for p in pairs]
+    with ProcessPoolExecutor() as pool:
+        found = list(pool.map(_measure, jobs))
+    return {p["pair_id"]: group_of(m[0]["close"]) for p, m in zip(pairs, found) if m}
+
+
 def agree(folder=MOCKUP_FOLDER):
     from training.backtracking import analyze_ratings
 
     answers = [analyze_ratings.parse_answers((folder / f"{rater}.csv").read_text(encoding="utf-8")) for rater in RATERS]
-    print("\n".join(agreement_report(_read_pairs(folder), *answers)))
+    pairs = _read_pairs(folder)
+    print("\n".join(agreement_report(pairs, *answers)))
+    print("Theo nhóm chọn cặp:\n" + "\n".join(kappa_by_group(*answers, pair_groups(pairs))))
 
 
 def main():

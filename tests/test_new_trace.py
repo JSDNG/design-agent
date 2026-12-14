@@ -135,3 +135,13 @@ class DisagreementPageTest(unittest.TestCase):
         self.assertEqual([r["id"] for r in rows], ["t5-004", "t5-002", "t5-003"])
         self.assertEqual(rows[0]["kind"], "nguoc")
         self.assertEqual((rows[0]["first"], rows[0]["second_note"]), ("hop", "chữ chìm"))
+
+
+class KappaByGroupTest(unittest.TestCase):
+    def test_each_group_reports_its_own_agreement(self):
+        first = {"a": "hop", "b": "khong_hop", "c": "hop", "d": "hop"}
+        second = {"a": "hop", "b": "hop", "c": "hop", "d": "hop"}
+        groups = {"a": "nguy", "b": "nguy", "c": "ro", "d": "ro"}
+        lines = new_trace.kappa_by_group(first, second, groups)
+        self.assertEqual(lines[0], "  nguy: 2 cặp, cùng nhãn 1 (50%), kappa 0.00")
+        self.assertEqual(lines[2], "  ro: 2 cặp, cùng nhãn 2 (100%), kappa chưa tính được")

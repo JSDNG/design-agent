@@ -27,7 +27,8 @@ MAX_PER_COLOR = 4
 CLOSE_HEX = 5.0  # ΔE2000 giữa hex của ca và hex G5000 cùng tên màu: dưới mốc này ảnh mockup đúng màu ca đã chấm
 LABELS = {"hop": "Hợp", "can_nhac": "Cân nhắc", "khong_hop": "Không hợp"}
 TEST_SETS = ("data/evaluation/trace_v0*/cases.jsonl", "data/evaluation/cham_trace_v0.5/pairs.jsonl",
-             "data/evaluation/cham_trace_v0.5/mockup/pairs.jsonl")
+             "data/evaluation/cham_trace_v0.5/mockup/pairs.jsonl",
+             "data/evaluation/cham_trace_v0.5/ban_chay/pairs.jsonl")
 # Các vòng chấm trước, xếp từ cũ đến mới; vòng sau ghi đè lý do của vòng trước.
 ROUNDS = ("data/evaluation/relabel/page-*", "data/evaluation/cham_lai_v4_2",
           "data/evaluation/cham_lai_v4_2/can-nhac", "data/evaluation/cham_lai_v4_2/vong-2")
