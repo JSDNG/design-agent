@@ -6,7 +6,7 @@ Bộ test `trace-v0.4`: 107 cặp design × màu áo có đáp án, khoá cố �
 
 | Chỉ số | Kết quả |
 |---|---|
-| Luật / lời dặn GPT | v4.2 / p6 |
+| Luật / lời dặn GPT | v4.2 / p7 |
 | Điểm trung bình | 8.4 (đạt khi ≥ 9) |
 | Khớp đáp án | 74/107 |
 | Code tự quyết / GPT quyết | 50 / 57 |

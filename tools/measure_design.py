@@ -104,7 +104,7 @@ def main():
 
     if args.send:
         sent = {name: args.mockup for name in images} if args.mockup else images
-        add_vision(result, sent, openai_api.ask)
+        add_vision(result, sent, openai_api.ask, image_kind="mockup" if args.mockup else "flat")
     record_run(result)
     out = OUT_DIR / f"{result['design_id']}-{args.style.replace(' ', '_')}.json"
     text = json.dumps(result, ensure_ascii=False, indent=2) + "\n"

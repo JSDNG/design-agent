@@ -62,15 +62,17 @@ def previews(design, result, references, out_dir=OUT_DIR):
     return images
 
 
-def add_vision(result, images, ask, clock=time.monotonic):
-    """Gửi GPT các màu còn là ca khó; màu đã gửi ghi thêm bản lời dặn và thời gian chờ GPT."""
+def add_vision(result, images, ask, clock=time.monotonic, image_kind="flat"):
+    """Gửi GPT các màu còn là ca khó; màu đã gửi ghi thêm bản lời dặn, loại ảnh đã xem (image_kind: flat | mockup,
+    chọn lời dặn) và thời gian chờ GPT."""
     for color in result["colors"]:
         if color["result"]["status"] != "needs_vision":
             continue
         result_rules = decision.rules_for(color["result"]["rule_version"])
         start = clock()
-        color["result"] = vision.review(color["result"], images[color["name"]], ask, result_rules)
-        color["gpt"] = {"prompt_version": vision.PROMPT_VERSION, "latency_ms": round(1000 * (clock() - start), 1)}
+        color["result"] = vision.review(color["result"], images[color["name"]], ask, result_rules, image_kind)
+        color["gpt"] = {"prompt_version": vision.PROMPT_VERSIONS[image_kind], "image": image_kind,
+                        "latency_ms": round(1000 * (clock() - start), 1)}
 
 
 def record_run(result, path=RUNS, now=None, channel="manual"):

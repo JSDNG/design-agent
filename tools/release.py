@@ -88,6 +88,7 @@ def current_versions():
     from tools.contrast_analysis import metrics
 
     return {"rule_version": decision.load_rules()["version"], "prompt_version": vision.PROMPT_VERSION,
+            "prompt_versions": dict(vision.PROMPT_VERSIONS),
             "metrics_version": metrics.METRICS_VERSION, "reason_codes": list(contract.REASON_CODES)}
 
 

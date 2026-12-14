@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "status": "đang làm, chạy ngầm",
   "approved_by": null,
-  "note": "Nhánh feat/agent-v0.3 (12/12/2026): bỏ Codex, GPT gọi thẳng OpenAI Responses API (model gpt-6.2-sol, suy luận none, như Codex mặc định đã chấm V2.1) để nhúng được vào InkMotion. Luật v4.2, lời dặn p6 giữ nguyên. Số kiểm chứng dưới đây là của v0.2 (qua Codex); phải chạy lại trace-v0.4 qua API trước khi dùng. Review 12/12/2026 (người duyệt 13/12/2026): chạy ngầm, seller chỉ thấy cảnh báo ở màu code tự quyết Không hợp (contract.seller_view); Gildan về dang_training; chưa đạt khi lỗi nặng quá 2% số ca dù điểm cao.",
+  "note": "Nhánh feat/agent-v0.3 (12/12/2026): bỏ Codex, GPT gọi thẳng OpenAI Responses API (model gpt-6.2-sol, suy luận none, như Codex mặc định đã chấm V2.1) để nhúng được vào InkMotion. Luật v4.2. Lời dặn GPT theo loại ảnh (người duyệt 14/12/2026): p7 cho ảnh mockup chuẩn, p6 cho ảnh ghép phẳng (màu chưa có mockup). Số kiểm chứng dưới đây là của v0.2 (qua Codex); phải chạy lại trace-v0.4 qua API trước khi dùng. Review 12/12/2026 (người duyệt 13/12/2026): chạy ngầm, seller chỉ thấy cảnh báo ở màu code tự quyết Không hợp (contract.seller_view); Gildan về dang_training; chưa đạt khi lỗi nặng quá 2% số ca dù điểm cao.",
   "evaluation": {
     "dataset_version": "trace-v0.4",
     "cases": 107,
@@ -36,11 +36,16 @@
     "Chưa đạt mốc nghiệm thu: điểm trung bình 8,4 (mốc 9), còn lỗi nặng.",
     "GPT xem ảnh ghép phẳng trên hex chuẩn, chưa phải mockup.",
     "Bộ test trace-v0.4 đã dùng nhiều lần trong lúc chọn luật và lời dặn; bộ độc lập trace-v0.5 trên mockup chuẩn (134 cặp, design chưa dùng) chờ hai người chấm mù sau khi định nghĩa nhãn được duyệt bằng ảnh mẫu.",
-    "Chạy ngầm: nhãn Hợp, Cân nhắc và nhãn của GPT không hiện cho seller."
+    "Chạy ngầm: nhãn Hợp, Cân nhắc và nhãn của GPT không hiện cho seller.",
+    "p7 mới đo trên 156 ca khó của dữ liệu tìm luật (hai lần qua Codex: lỗi nặng 0 và 1/34, hạ Hợp 21/100), sau khi người chấm lại 33 ca có xem câu trả lời p7; chưa đo trên bộ test. Số của trace-v0.4 dưới đây là của p6 trên ảnh phẳng."
   ],
   "versions": {
     "rule_version": "v4.2",
-    "prompt_version": "p6",
+    "prompt_version": "p7",
+    "prompt_versions": {
+      "flat": "p6",
+      "mockup": "p7"
+    },
     "metrics_version": "m2",
     "reason_codes": [
       "chim_net_chinh",
@@ -51,8 +56,8 @@
       "chi_tiet_manh_mat_khi_in"
     ]
   },
-  "built_from_commit": "7f85c9a",
-  "built_at": "2026-12-13T12:32:08Z",
+  "built_from_commit": "2b7828f",
+  "built_at": "2026-12-14T07:41:53Z",
   "files": [
     {
       "path": "configs/rules-v4.2.json",
@@ -72,12 +77,12 @@
     {
       "path": "agents/color_classifier/vision.py",
       "role": "quyet_dinh",
-      "sha256": "7cb7b0ea5164197b04ed5374d50438154e3e592c58e9e3758532688f984fd5c0"
+      "sha256": "e19bf20e1d0bbf10d49a19af8f525e51aaa5a5417ab3cad335cebe1f0d790d1f"
     },
     {
       "path": "agents/color_classifier/workflow.py",
       "role": "quyet_dinh",
-      "sha256": "9b9bc85f0cad6e9e1d53ced6e11469df26c2129fcaf7f2f23eb6516c8dbfda32"
+      "sha256": "a778827c9c212215e86e833f51a0b90fe2ae9cba7c711a3990916bf46669a6ef"
     },
     {
       "path": "agents/color_classifier/preview.py",
@@ -127,7 +132,7 @@
     {
       "path": "agents/color_classifier/SKILL.md",
       "role": "huong_dan",
-      "sha256": "c3f5345d11378475af3d06a8d2500774be8dc4d50aac49bb97fe78d4e635cc2f"
+      "sha256": "fdb91243086f00eb6a2345cf8fc7861c397817d92bd2c2a3349ef911b98b376e"
     },
     {
       "path": "agents/color_classifier/references/luat.md",
@@ -137,7 +142,7 @@
     {
       "path": "agents/color_classifier/references/dau-vao-dau-ra.md",
       "role": "huong_dan",
-      "sha256": "501d507eaecb355f05329b6cdc7f3744ecb1300bbde216e6a0b4ae86f4e13b22"
+      "sha256": "716861d2c39c918720092b9d2bb2e8df8b9c94d8bcabbf26f63f8a76b15d3acb"
     },
     {
       "path": "agents/color_classifier/references/bang-mau-hex.md",
@@ -147,12 +152,12 @@
     {
       "path": "agents/color_classifier/references/kiem-chung.md",
       "role": "huong_dan",
-      "sha256": "2d32ec1b4abc90cd6c7be8b0cee5a230b83b38eaed585f18ddd7962d972d3148"
+      "sha256": "061170038d8a4bef92b73874e5be4fc4b7503f22b8dad93ad7f988e2f3d24b0f"
     },
     {
       "path": "app/api/main.py",
       "role": "chay",
-      "sha256": "2230199ee0caeab9e75263bcb0c6bfcdd7090a202e6d50db4513fb4a748b99f3"
+      "sha256": "19a10e2423005343b3c532f4e51aad2535a12d6708f942659f29c0a57d2874b9"
     },
     {
       "path": "app/core/callbacks.py",
@@ -177,7 +182,7 @@
     {
       "path": "app/schemas/checks.py",
       "role": "chay",
-      "sha256": "c8ac10757287947750a3cf72115bd99fc5f3dd9786a75ec5f1180e6c35ea418e"
+      "sha256": "45894b49b2c692ad12527f8883a6b3f3a7016695503aed6814f79396e6428dc3"
     },
     {
       "path": "app/schemas/jobs.py",
@@ -187,7 +192,7 @@
     {
       "path": "tools/measure_design.py",
       "role": "chay",
-      "sha256": "6fdbb63504e9d9d20fdc2567ea2e4a0c1be481a0ab707e470dadfd28efd7f442"
+      "sha256": "68c0556890d003cf1ee874815c75681d0c67f392fdf7cf49e67ddc3a0206d744"
     },
     {
       "path": "providers/errors.py",

@@ -76,7 +76,8 @@ class ApiTest(unittest.TestCase):
 
     def test_health_reports_rule_and_prompt_versions(self):
         body = self.client.get("/health").json()
-        self.assertEqual((body["status"], body["rule_version"], body["prompt_version"]), ("ok", "v4.2", "p6"))
+        self.assertEqual((body["status"], body["rule_version"], body["prompt_version"]), ("ok", "v4.2", "p7"))
+        self.assertEqual(body["prompt_versions"], {"flat": "p6", "mockup": "p7"})
 
     def test_styles_list_the_colours_that_can_be_checked(self):
         body = self.client.get("/v1/styles").json()

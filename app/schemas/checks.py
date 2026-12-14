@@ -27,6 +27,7 @@ class Metrics(BaseModel):
 
 class GptInfo(BaseModel):
     prompt_version: str
+    image: Literal["flat", "mockup"] = "flat"  # loại ảnh GPT đã xem, quyết định bản lời dặn
     latency_ms: float
 
 
@@ -71,5 +72,6 @@ class CheckResponse(BaseModel):
 class Health(BaseModel):
     status: Literal["ok"]
     rule_version: str
-    prompt_version: str
+    prompt_version: str  # bản chính (ảnh mockup)
+    prompt_versions: dict[str, str]  # loại ảnh → bản lời dặn
     metrics_version: str

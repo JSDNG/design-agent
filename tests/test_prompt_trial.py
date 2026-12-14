@@ -93,6 +93,11 @@ class PromptP7Test(unittest.TestCase):
         self.assertNotIn("```", prompt)
         self.assertIs(prompt_trial.PROMPTS["p7"], prompt_trial.build_prompt_p7)
 
+    def test_agent_runs_p7_word_for_word_on_mockup_images(self):
+        metrics = {**CODE_RESULT["metrics"], "lightness_submerged_by_delta": {"15": 37.6}}
+        self.assertEqual(prompt_trial.build_prompt_p7(CODE_RESULT, 37.6),
+                         vision.build_prompt({**CODE_RESULT, "metrics": metrics}, "mockup"))
+
     def test_block_is_read_from_the_prompt_section_only(self):
         import tempfile
 

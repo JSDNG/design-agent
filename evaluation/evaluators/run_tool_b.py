@@ -3,7 +3,7 @@
 Chạy từ gốc repo (sau run_tool_a):
     python -m evaluation.evaluators.run_tool_b                    # chỉ đếm, không gửi gì
     python -m evaluation.evaluators.run_tool_b --send --limit 5   # gửi ảnh design tới OpenAI
-Chạy lại sẽ bỏ qua ca đã chấm xong với cùng bản lời dặn (vision.PROMPT_VERSION); mỗi bản ghi results-<bản>.jsonl riêng.
+Chạy lại sẽ bỏ qua ca đã chấm xong với cùng bản lời dặn (lời dặn ảnh phẳng, vision.PROMPT_VERSIONS["flat"]); mỗi bản ghi results-<bản>.jsonl riêng.
 Ảnh gửi đi là ảnh phẳng, chưa phải mockup.
 Kết quả chấm theo định dạng cũ (trước hợp đồng dữ liệu) nằm ở results-v0.jsonl, không đọc lại.
 Mỗi ca GPT chấm được nối thêm vào <bộ trace đang dùng>/runs.jsonl ngay sau khi chấm (kể cả ca lỗi).
@@ -23,7 +23,7 @@ from training.backtracking import rating_pairs
 
 OUT = TRACE / "tool_b"
 # Bản lời dặn kèm nhà cung cấp: kết quả p6 qua Codex (V2.1) ở results-p6.jsonl, qua API ở results-p6-api.jsonl.
-RESULT_TAG = f"{vision.PROMPT_VERSION}-{openai_api.RESULT_TAG}"
+RESULT_TAG = f"{vision.PROMPT_VERSIONS['flat']}-{openai_api.RESULT_TAG}"  # bộ test chấm trên ảnh ghép phẳng
 
 
 def report_path(version, tag=openai_api.RESULT_TAG):

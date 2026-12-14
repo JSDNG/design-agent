@@ -147,7 +147,9 @@ def prompt_block(path):
 
 
 def build_prompt_p7(code_result, lightness_percent, source=P7_SOURCE):
-    """Lời dặn p7 (Fable soạn 13/12/2026, chưa duyệt), đọc nguyên văn từ training/rules/loi-dan-gpt-p7.md."""
+    """Lời dặn p7 (Fable soạn 13/12/2026, duyệt 14/12/2026), đọc nguyên văn từ training/rules/loi-dan-gpt-p7.md.
+
+    Agent chép nguyên văn khối này ở vision.PROMPT_TEMPLATE_P7 (test kiểm hai bản trùng nhau)."""
     bands = contract.SCORE_BANDS
     return prompt_block(source).format(
         color_id=code_result["color_id"], product_style=code_result["product_style"],
