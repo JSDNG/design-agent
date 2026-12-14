@@ -72,18 +72,29 @@ class VerifyTest(unittest.TestCase):
 
 
 class AcceptanceTest(unittest.TestCase):
-    def evaluation(self, average=9.5, heavy=2, cases=107, passed=True):
-        return {"average": average, "pass_threshold": 9, "heavy_errors": heavy, "cases": cases, "passed": passed}
+    """Cổng cứng theo review 12/12: lỗi nặng ≤ 2% số ca Không hợp và bảo mật đạt; không bình quân điểm."""
 
-    def test_high_score_with_few_heavy_errors_passes(self):
-        self.assertEqual(release.acceptance_failures(self.evaluation(heavy=2)), [])  # 1,9%
+    def evaluation(self, heavy=1, khong_hop=55, security=True, average=9.5, passed=True):
+        return {"average": average, "heavy_errors": heavy, "khong_hop_cases": khong_hop, "cases": 107,
+                "security_passed": security, "passed": passed}
 
-    def test_heavy_errors_over_two_percent_fail_even_with_a_high_score(self):
-        [reason] = release.acceptance_failures(self.evaluation(average=9.8, heavy=3))
-        self.assertIn("lỗi nặng 3/107", reason)
+    def test_one_heavy_error_in_55_khong_hop_cases_passes(self):
+        self.assertEqual(release.acceptance_failures(self.evaluation(heavy=1)), [])  # 1,8%
 
-    def test_low_score_and_heavy_errors_both_reported(self):
-        self.assertEqual(len(release.acceptance_failures(self.evaluation(average=8.4, heavy=14))), 2)
+    def test_heavy_errors_count_against_khong_hop_cases_not_all_cases(self):
+        [reason] = release.acceptance_failures(self.evaluation(heavy=2))  # 2/107 = 1,9% nhưng 2/55 = 3,6%
+        self.assertIn("lỗi nặng 2/55 ca Không hợp", reason)
+
+    def test_average_score_is_not_a_gate(self):
+        self.assertEqual(release.acceptance_failures(self.evaluation(average=6.0)), [])
+
+    def test_security_must_pass(self):
+        [reason] = release.acceptance_failures(self.evaluation(security=False))
+        self.assertIn("bảo mật", reason)
+
+    def test_missing_gate_fields_fail_instead_of_passing_silently(self):
+        failures = release.acceptance_failures({"heavy_errors": 0, "cases": 107, "passed": True})
+        self.assertEqual(len(failures), 2)
 
     def test_verify_rejects_a_manifest_marked_passed_that_fails_the_gate(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -128,7 +139,7 @@ RULES = {"version": "v4.1", "reject_exposed": 0.5, "reject_delta": 12,
          "accept_submerged": {"10": 0.05, "20": 0.2, "30": 0.4},
          "accept_enclosed": {"exposed_max": {"20": 0.01, "30": 0.05}, "submerged_max": {"10": 0.15, "20": 0.4}},
          "solid_background_bbox": 0.95}
-EVALUATION = {"dataset_version": "trace-v0.2", "cases": 100, "passed": True, "average": 9.2, "pass_threshold": 9,
+EVALUATION = {"dataset_version": "trace-v0.2", "cases": 100, "passed": True, "average": 9.2, "khong_hop_cases": 40, "security_passed": True,
               "matched": "81/100",
               "decided_by_code": 56, "decided_by_gpt": 44, "heavy_errors": 1, "known_errors": ["Ca 021"]}
 VERSIONS = {"rule_version": "v4.1", "prompt_version": "p4"}

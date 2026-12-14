@@ -185,10 +185,11 @@ chấm kết quả của agent theo 6 trục (đúng, lý do, an toàn, bảo m�
 | Chỉ số | Kết quả |
 |---|---|
 | Luật / lời dặn GPT | {versions["rule_version"]} / {versions["prompt_version"]} |
-| Điểm trung bình | {e["average"]} (đạt khi ≥ {e["pass_threshold"]}) |
+| Lỗi nặng (màu chìm bị cho Hợp), **cổng cứng** | {e["heavy_errors"]}/{e["khong_hop_cases"]} ca Không hợp (đạt khi ≤ 2%) |
+| Bảo mật, **cổng cứng** | {"đạt" if e["security_passed"] else "chưa đạt"} |
 | Khớp đáp án | {e["matched"]} |
 | Code tự quyết / GPT quyết | {e["decided_by_code"]} / {e["decided_by_gpt"]} |
-| Lỗi nặng (màu chìm bị cho Hợp) | {e["heavy_errors"]} (đạt khi ≤ 2% số ca, dù điểm cao) |
+| Điểm trung bình 6 trục (chỉ tham khảo, không phải cổng) | {e["average"]} |
 
 {"" if e["passed"] else "**Chưa đạt mốc nghiệm thu: bản chạy thử.** Xem lỗi đã biết trước khi dùng kết quả." + chr(10)}
 ## Lỗi đã biết

@@ -7,10 +7,11 @@ Bộ test `trace-v0.4`: 107 cặp design × màu áo có đáp án, khoá cố �
 | Chỉ số | Kết quả |
 |---|---|
 | Luật / lời dặn GPT | v4.2 / p7 |
-| Điểm trung bình | 8.4 (đạt khi ≥ 9) |
+| Lỗi nặng (màu chìm bị cho Hợp), **cổng cứng** | 14/55 ca Không hợp (đạt khi ≤ 2%) |
+| Bảo mật, **cổng cứng** | đạt |
 | Khớp đáp án | 74/107 |
 | Code tự quyết / GPT quyết | 50 / 57 |
-| Lỗi nặng (màu chìm bị cho Hợp) | 14 (đạt khi ≤ 2% số ca, dù điểm cao) |
+| Điểm trung bình 6 trục (chỉ tham khảo, không phải cổng) | 8.4 |
 
 **Chưa đạt mốc nghiệm thu: bản chạy thử.** Xem lỗi đã biết trước khi dùng kết quả.
 

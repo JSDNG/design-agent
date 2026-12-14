@@ -17,9 +17,10 @@
       "20261212T001034Z-tool_b-v4.2-p6"
     ],
     "average": 8.4,
-    "pass_threshold": 9,
     "matched": "74/107",
     "heavy_errors": 14,
+    "khong_hop_cases": 55,
+    "security_passed": true,
     "decided_by_code": 50,
     "decided_by_gpt": 57,
     "report": "docs/reports/p06-tool-b-trace-v0.4.md",
@@ -56,8 +57,8 @@
       "chi_tiet_manh_mat_khi_in"
     ]
   },
-  "built_from_commit": "2b7828f",
-  "built_at": "2026-12-14T07:41:53Z",
+  "built_from_commit": "043a019",
+  "built_at": "2026-12-14T07:53:36Z",
   "files": [
     {
       "path": "configs/rules-v4.2.json",
@@ -132,7 +133,7 @@
     {
       "path": "agents/color_classifier/SKILL.md",
       "role": "huong_dan",
-      "sha256": "fdb91243086f00eb6a2345cf8fc7861c397817d92bd2c2a3349ef911b98b376e"
+      "sha256": "59bdf5e4f489b5841e85005adc3bdccaa4bfd67a55128930abfd67e7f6f5f2a0"
     },
     {
       "path": "agents/color_classifier/references/luat.md",
@@ -152,7 +153,7 @@
     {
       "path": "agents/color_classifier/references/kiem-chung.md",
       "role": "huong_dan",
-      "sha256": "061170038d8a4bef92b73874e5be4fc4b7503f22b8dad93ad7f988e2f3d24b0f"
+      "sha256": "7c785e85e2208fd29d08ec7a542aa87459f136a59149d0917e6579daff8394cf"
     },
     {
       "path": "app/api/main.py",

@@ -23,7 +23,7 @@ Bản này **chưa qua mốc nghiệm thu** (V2.1: lỗi nặng 14/55 ca Không 
 - **Chỉ cảnh báo** màu mà **code** tự quyết Không hợp (`seller_view = canh_bao`; trên `trace-v0.4` đúng 17/17).
 - **Không hiện** nhãn Hợp, Cân nhắc, hay bất kỳ nhãn nào của GPT (`seller_view = khong_hien`). Các nhãn này vẫn trả về và lưu để đối chiếu với lựa chọn thật của seller.
 - Khi báo cho người dùng, không nói màu nào "Hợp"; chỉ nêu màu bị cảnh báo kèm lý do. Hàm: `contract.seller_view`.
-- Hiện thêm nhãn chỉ khi có bản mới qua mốc: điểm trung bình ≥ 9 **và** lỗi nặng ≤ 2% số ca (`tools.release.acceptance_failures`), chấm trên bộ test hai người chấm mù.
+- Hiện thêm nhãn chỉ khi có bản mới qua cổng cứng, không bình quân điểm: lỗi nặng ≤ 2% số ca Không hợp **và** bảo mật đạt (`tools.release.acceptance_failures`), đo một lần trên bộ test hai người chấm mù.
 
 ## Cách quyết định
 1. **Code đo** design trên mã hex của màu áo: bao nhiêu % phần in gần màu áo, bao nhiêu % là mảng gần màu áo lộ ra nền áo (không có viền bao), design to hay nhỏ.

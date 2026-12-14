@@ -108,20 +108,27 @@ def refresh(manifest, root, files, versions, commit, now):
             "files": [{"path": path, "role": role, "sha256": sha256(root / path)} for path, role in files]}
 
 
-# Ngưỡng chặn cứng (review 12/12/2026): lỗi nặng (đáp án Không hợp mà agent cho Hợp) quá 2% số ca là chưa đạt,
-# dù điểm trung bình cao đến đâu.
+# Cổng cứng (review 12/12/2026, không bình quân điểm): lỗi nặng (đáp án Không hợp mà agent cho Hợp) quá 2% số ca
+# Không hợp của bộ test là chưa đạt; bảo mật phải đạt. Điểm trung bình chỉ để tham khảo, không phải cổng.
 HEAVY_ERROR_LIMIT = 0.02
 
 
 def acceptance_failures(evaluation):
-    """Lý do bản chưa đạt mốc nghiệm thu; rỗng là đạt. Đọc điểm trung bình, mốc điểm, số ca và số lỗi nặng."""
+    """Lý do bản chưa đạt cổng nghiệm thu; rỗng là đạt. Đọc heavy_errors, khong_hop_cases, security_passed.
+
+    Thiếu trường nào thì tính là chưa đạt, không cho qua vì thiếu số.
+    """
     failures = []
-    if evaluation["average"] < evaluation["pass_threshold"]:
-        failures.append(f"điểm trung bình {evaluation['average']} dưới mốc {evaluation['pass_threshold']}")
-    share = evaluation["heavy_errors"] / evaluation["cases"]
-    if share > HEAVY_ERROR_LIMIT:
-        failures.append(f"lỗi nặng {evaluation['heavy_errors']}/{evaluation['cases']} ({share:.1%}) quá mốc "
-                        f"{HEAVY_ERROR_LIMIT:.0%}")
+    khong_hop = evaluation.get("khong_hop_cases")
+    if not khong_hop:
+        failures.append("chưa ghi số ca Không hợp của bộ test (khong_hop_cases)")
+    else:
+        share = evaluation["heavy_errors"] / khong_hop
+        if share > HEAVY_ERROR_LIMIT:
+            failures.append(f"lỗi nặng {evaluation['heavy_errors']}/{khong_hop} ca Không hợp ({share:.1%}) quá mốc "
+                            f"{HEAVY_ERROR_LIMIT:.0%}")
+    if evaluation.get("security_passed") is not True:
+        failures.append("bảo mật chưa ghi là đạt (security_passed)")
     return failures
 
 
