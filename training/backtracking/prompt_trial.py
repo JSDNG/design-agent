@@ -37,6 +37,7 @@ FOLDER = ROOT / "data/evaluation/thu_loi_dan"
 RULES = ROOT / "configs/rules-v4.2.json"
 LIGHTNESS_DELTA = 15  # p5: phần in có |ΔL*| < 15 (l15 của luật v4.2)
 IMAGES = {"flat": "images", "mockup": "images-mockup"}  # thư mục ảnh trong FOLDER
+MAX_RUNS = 5  # số lần chạy lại tối đa cùng một lời dặn (đo độ ổn định)
 NAMES = {"hop": "Hợp", "can_nhac": "Cân nhắc", "khong_hop": "Không hợp", None: "Lỗi"}
 
 
@@ -229,8 +230,19 @@ def select(folder=FOLDER):
     print(f"{len(cases)} ca: luật tự quyết {dict(decided)}, gửi GPT {len(hard)} → {folder / 'cases.jsonl'}")
 
 
-def results_name(prompt_version, image="flat"):
-    return f"results-{prompt_version}.jsonl" if image == "flat" else f"results-{prompt_version}-{image}.jsonl"
+def results_name(prompt_version, image="flat", run=1):
+    """Lần chạy 1 giữ tên cũ; lần sau thêm -runN để đo độ ổn định mà không ghi đè."""
+    stem = f"results-{prompt_version}" if image == "flat" else f"results-{prompt_version}-{image}"
+    return f"{stem}.jsonl" if run == 1 else f"{stem}-run{run}.jsonl"
+
+
+def flips(first, second):
+    """Ca chấm xong ở cả hai lần mà nhãn khác nhau: {case_id: (nhãn lần đầu, nhãn lần sau)}."""
+    def labels(results):
+        return {r["case_id"]: r["label"] for r in results if r["status"] == "completed"}
+
+    a, b = labels(first), labels(second)
+    return {case_id: (a[case_id], b[case_id]) for case_id in a if case_id in b and a[case_id] != b[case_id]}
 
 
 def mockups(folder=FOLDER):
@@ -249,7 +261,7 @@ def mockups(folder=FOLDER):
     print(f"{len(cases)} ảnh mockup → {folder / IMAGES['mockup']}")
 
 
-def send(prompt_version, workers, limit=None, model=None, folder=FOLDER, image="flat", provider=None):
+def send(prompt_version, workers, limit=None, model=None, folder=FOLDER, image="flat", provider=None, run=1):
     backend = ai.get(provider or ai.provider_name())
     if not backend.available():
         raise SystemExit(backend.UNAVAILABLE)
@@ -259,7 +271,7 @@ def send(prompt_version, workers, limit=None, model=None, folder=FOLDER, image="
     images = folder / IMAGES[image]
     if not all((images / f"{c['case_id']}.png").exists() for c in cases):
         raise SystemExit(f"Thiếu ảnh trong {images}; chạy {'mockups' if image == 'mockup' else 'select'} trước")
-    out = folder / results_name(prompt_version, image)
+    out = folder / results_name(prompt_version, image, run)
     done = {r["case_id"]: r for r in _read(out) if r["status"] == "completed"}
     todo = [c for c in cases if c["case_id"] not in done][:limit]
     rules = decision.load_rules(RULES)
@@ -296,11 +308,19 @@ def report(folder=FOLDER):
     humans = collections.Counter(labels[c] for c in cases)
     lines = [f"Ca gửi GPT: {len(cases)} (người: {dict(humans)})"]
     by_version = {}
-    for version, image in ((v, i) for v in PROMPTS for i in IMAGES):
-        results = _read(folder / results_name(version, image))
+    for version, image, run in ((v, i, n) for v in PROMPTS for i in IMAGES for n in range(1, MAX_RUNS + 1)):
+        results = _read(folder / results_name(version, image, run))
         if not results:
             continue
-        version = version if image == "flat" else f"{version} {image}"
+        name = version if image == "flat" else f"{version} {image}"
+        if run > 1:
+            first = _read(folder / results_name(version, image))
+            changed = flips(first, results)
+            name = f"{name} lần {run}"
+            lines.append(f"\n{name}: đổi nhãn so với lần 1: {len(changed)} ca"
+                         + "".join(f"\n  {c}: {NAMES[a]} → {NAMES[b]} (người {NAMES[labels[c]]})"
+                                   for c, (a, b) in sorted(changed.items())))
+        version = name
         by_version[version] = {r["case_id"]: r for r in results}
         s = summarize(results, labels)
         lines.append(f"\n{version}: chấm {len(results) - len(s['errors'])}/{len(cases)}, lỗi {len(s['errors'])}")
@@ -355,13 +375,15 @@ def main():
     parser.add_argument("--model")
     parser.add_argument("--image", choices=sorted(IMAGES), default="flat")
     parser.add_argument("--provider", choices=sorted(ai.PROVIDERS))
+    parser.add_argument("--run", type=int, default=1, choices=range(1, MAX_RUNS + 1),
+                        help="lần chạy; lần 2 trở đi ghi file riêng để đo độ ổn định")
     args = parser.parse_args()
     if args.command == "select":
         select()
     elif args.command == "mockups":
         mockups()
     elif args.command == "send":
-        send(args.prompt, args.workers, args.limit, args.model, image=args.image, provider=args.provider)
+        send(args.prompt, args.workers, args.limit, args.model, image=args.image, provider=args.provider, run=args.run)
     else:
         report()
 

@@ -108,6 +108,25 @@ class SendOptionsTest(unittest.TestCase):
         self.assertEqual(prompt_trial.results_name("p6"), "results-p6.jsonl")
         self.assertEqual(prompt_trial.results_name("p6", "mockup"), "results-p6-mockup.jsonl")
 
+    def test_later_runs_get_their_own_file_and_first_run_keeps_old_name(self):
+        self.assertEqual(prompt_trial.results_name("p7", "mockup", run=1), "results-p7-mockup.jsonl")
+        self.assertEqual(prompt_trial.results_name("p7", "mockup", run=2), "results-p7-mockup-run2.jsonl")
+        self.assertEqual(prompt_trial.results_name("p7", run=3), "results-p7-run3.jsonl")
+
+
+class StabilityTest(unittest.TestCase):
+    def test_lists_cases_whose_label_changed_between_runs(self):
+        first = [{"case_id": "a", "status": "completed", "label": "hop"},
+                 {"case_id": "b", "status": "completed", "label": "can_nhac"},
+                 {"case_id": "c", "status": "completed", "label": "khong_hop"},
+                 {"case_id": "d", "status": "error"}]
+        second = [{"case_id": "a", "status": "completed", "label": "hop"},
+                  {"case_id": "b", "status": "completed", "label": "khong_hop"},
+                  {"case_id": "c", "status": "completed", "label": "hop"},
+                  {"case_id": "d", "status": "completed", "label": "hop"}]
+        flips = prompt_trial.flips(first, second)
+        self.assertEqual(flips, {"b": ("can_nhac", "khong_hop"), "c": ("khong_hop", "hop")})
+
     def test_send_stops_before_calling_ai_when_images_are_missing(self):
         import json
         import tempfile
