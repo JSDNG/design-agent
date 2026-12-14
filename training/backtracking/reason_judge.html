@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chấm câu lý do của agent</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f4f4f4; color: #111; }
+  header { position: sticky; top: 0; background: #fff; border-bottom: 1px solid #ddd; padding: 12px 20px; z-index: 1; }
+  header p { margin: 0 0 8px; font-size: 14px; max-width: 1100px; }
+  header div { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; }
+  main { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; padding: 16px 20px; }
+  article { background: #fff; border: 2px solid #ddd; border-radius: 10px; padding: 10px; }
+  article.dung { border-color: #2e6b30; }
+  article.sai { border-color: #b3261e; }
+  img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; background: #fff; }
+  .meta { font-size: 13px; color: #555; margin: 6px 0 2px; }
+  ul { font-size: 14px; margin: 4px 0; padding-left: 18px; }
+  .row { display: flex; gap: 6px; margin-top: 8px; }
+  button { flex: 1; padding: 7px 4px; border: 1px solid #bbb; border-radius: 6px; background: #fff; cursor: pointer; font-size: 13px; }
+  button[aria-pressed="true"] { background: #111; color: #fff; border-color: #111; }
+  input[type="text"] { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 6px; border: 1px solid #ccc; border-radius: 6px; }
+  #export { flex: none; background: #1456c4; color: #fff; border-color: #1456c4; }
+</style>
+</head>
+<body>
+<header>
+  <p>Mỗi ảnh kèm nhãn và câu lý do agent đưa ra. Chỉ chấm <b>câu lý do</b>, không chấm nhãn. <b>Đúng</b>: câu lý do nói đúng phần
+     design bị chìm hoặc kém nổi trên ảnh (đúng phần, đúng màu trên đúng màu áo), không nêu thứ không có. <b>Sai</b>: nói sai phần,
+     sai màu, hoặc nêu thứ không thấy trên ảnh. Có nhiều câu mà một câu sai thì chọn Sai và ghi câu nào. Xong bấm <b>Xuất CSV</b>
+     và gửi file <code>answers.csv</code>.</p>
+  <div><span id="progress"></span><button id="export">Xuất CSV</button></div>
+</header>
+<main></main>
+<script>
+const data = __DATA__;
+const STORE = "reason-judge";
+const answers = JSON.parse(localStorage.getItem(STORE) || "{}");
+
+function element(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function save(id, field, value) {
+  answers[id] = { ...answers[id], [field]: value };
+  localStorage.setItem(STORE, JSON.stringify(answers));
+  refresh();
+}
+
+function refresh() {
+  for (const card of document.querySelectorAll("article")) {
+    const verdict = answers[card.dataset.id]?.verdict;
+    for (const button of card.querySelectorAll("button")) button.setAttribute("aria-pressed", verdict === button.value);
+    card.classList.toggle("dung", verdict === "dung");
+    card.classList.toggle("sai", verdict === "sai");
+  }
+  const done = data.filter(pair => answers[pair.id]?.verdict).length;
+  document.getElementById("progress").textContent = `Đã chấm ${done}/${data.length}`;
+}
+
+function card(pair) {
+  const row = element("div", { className: "row" }, ...[["dung", "Đúng"], ["sai", "Sai"]].map(([value, text]) => {
+    const button = element("button", { value }, text);
+    button.onclick = () => save(pair.id, "verdict", answers[pair.id]?.verdict === value ? null : value);
+    return button;
+  }));
+  const note = element("input", { type: "text", placeholder: "Ghi chú (cần khi chọn Sai)", value: answers[pair.id]?.note || "" });
+  note.onchange = () => save(pair.id, "note", note.value.trim());
+  const article = element("article", {},
+    element("img", { src: `images/${pair.id}.png`, loading: "lazy", alt: `${pair.id} trên áo ${pair.color}` }),
+    element("div", { className: "meta" }, `${pair.id} · áo ${pair.color} · agent: ${pair.label}`),
+    element("ul", {}, ...pair.reasons.map(reason => element("li", {}, reason))),
+    row, note);
+  article.dataset.id = pair.id;
+  return article;
+}
+
+document.querySelector("main").append(...data.map(card));
+
+const quote = text => `"${(text || "").replaceAll('"', '""')}"`;
+document.getElementById("export").onclick = () => {
+  const lines = ["pair_id,verdict,note", ...data.map(pair => [pair.id, answers[pair.id]?.verdict ?? "", quote(answers[pair.id]?.note)].join(","))];
+  element("a", {
+    href: URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/csv" })),
+    download: "answers.csv",
+  }).click();
+};
+refresh();
+</script>
+</body>
+</html>

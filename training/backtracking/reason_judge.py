@@ -1,0 +1,170 @@
+"""Hiệu chỉnh AI chấm câu lý do của agent (review 12/12 bước 3): trục "Đúng" tính bằng code; AI chỉ chấm câu lý do,
+và chỉ được tin khi khớp người ≥ 85% trên ít nhất 30 ca.
+
+Chạy từ gốc repo:
+    python -m training.backtracking.reason_judge page                    # 30 ca, trang cho người chấm lý do Đúng / Sai
+    python -m training.backtracking.reason_judge send --provider codex   # AI chấm cùng 30 ca (cần file lời dặn)
+    python -m training.backtracking.reason_judge agree                   # sau khi có answers.csv của người
+
+Ca lấy từ dữ liệu tìm luật (156 ca khó, câu trả lời p7 trên ảnh mockup ở data/evaluation/thu_loi_dan/), không từ bộ
+test: nửa ca p7 chấm khớp nhãn người, nửa không khớp, để có cả lý do sai. Lý do "Đúng" khi nó nói đúng phần design bị
+chìm hoặc kém nổi trên ảnh (đúng phần, đúng màu trên đúng màu áo) và không bịa phần không có; "Sai" khi nói sai phần,
+sai màu, hoặc nêu thứ không thấy trên ảnh. Lời dặn cho AI chấm do phiên Fable soạn trong training/rules/cham-ly-do.md
+(giao việc: training/rules/giao-viec-cham-ly-do.md); thiếu file thì send dừng trước khi gọi AI.
+"""
+
+import argparse
+import hashlib
+import json
+import shutil
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from functools import partial
+from pathlib import Path
+
+from providers import ai, openai_api
+from training.backtracking import prompt_trial
+
+ROOT = Path(__file__).resolve().parents[2]
+SOURCE = prompt_trial.FOLDER  # data/evaluation/thu_loi_dan
+ANSWERS = SOURCE / prompt_trial.results_name("p7", "mockup")
+IMAGES = SOURCE / prompt_trial.IMAGES["mockup"]
+FOLDER = ROOT / "data/evaluation/cham_ly_do"
+RULES = ROOT / "training/rules/cham-ly-do.md"
+TEMPLATE = Path(__file__).with_name("reason_judge.html")
+TOTAL = 30
+AGREEMENT_TARGET = 0.85
+VERDICTS = ("dung", "sai")
+NAMES = {"hop": "Hợp", "can_nhac": "Cân nhắc", "khong_hop": "Không hợp"}
+SCHEMA = {
+    "type": "object",
+    "additionalProperties": False,
+    "required": ["verdict", "note"],
+    "properties": {"verdict": {"type": "string", "enum": list(VERDICTS)}, "note": {"type": "string"}},
+}
+
+
+def _order(case_id):
+    return hashlib.sha256(f"ly-do|{case_id}".encode()).hexdigest()
+
+
+def select(answers, labels, total=TOTAL):
+    """total ca có lý do (nhãn khác Hợp, đã chấm xong): nửa p7 khớp nhãn người, nửa không; thiếu bên nào bù bên kia."""
+    reasoned = sorted((a for a in answers if a["status"] == "completed" and a["label"] != "hop" and a["reasons"]
+                       and a["case_id"] in labels), key=lambda a: _order(a["case_id"]))
+    matching = [a for a in reasoned if a["label"] == labels[a["case_id"]]]
+    other = [a for a in reasoned if a["label"] != labels[a["case_id"]]]
+    half = total // 2
+    picked = matching[:half] + other[:total - half]
+    picked += [a for a in matching + other if a not in picked][:total - len(picked)]
+    return sorted(picked, key=lambda a: _order(a["case_id"]))
+
+
+def build_prompt(case, rules=RULES):
+    if not Path(rules).exists():
+        raise SystemExit(f"Chưa có {rules}: lời dặn AI chấm lý do do phiên Fable soạn "
+                         "(training/rules/giao-viec-cham-ly-do.md)")
+    reasons = "\n".join(f"- {reason}" for reason in case["reasons"])
+    return prompt_trial.prompt_block(Path(rules)).format(
+        color_id=case["color_id"], product_style=case["product_style"], label_name=NAMES[case["label"]],
+        reasons=reasons)
+
+
+def agreement(human, ai_verdicts, target=AGREEMENT_TARGET, minimum=TOTAL):
+    shared = sorted(set(human) & set(ai_verdicts))
+    same = sum(human[k] == ai_verdicts[k] for k in shared)
+    rate = same / len(shared) if shared else 0
+    return {"shared": len(shared), "same": same, "rate": rate,
+            "disagree": [k for k in shared if human[k] != ai_verdicts[k]],
+            "trusted": len(shared) >= minimum and rate >= target}
+
+
+def _read(path):
+    return [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines()] if Path(path).exists() else []
+
+
+def _write(path, rows):
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
+
+
+def page(folder=FOLDER):
+    if (folder / "pairs.jsonl").exists():
+        raise SystemExit(f"Đã có {folder}; không tạo lại để câu trả lời không lệch ca.")
+    cases = {c["case_id"]: c for c in _read(SOURCE / "cases.jsonl")}
+    picked = select(_read(ANSWERS), prompt_trial._labels())
+    (folder / "images").mkdir(parents=True, exist_ok=True)
+    pairs = []
+    for n, answer in enumerate(picked, start=1):
+        pair_id = f"ld-{n:03d}"
+        shutil.copyfile(IMAGES / f"{answer['case_id']}.png", folder / "images" / f"{pair_id}.png")
+        pairs.append({"pair_id": pair_id, "case_id": answer["case_id"], "color_id": cases[answer["case_id"]]["color_id"],
+                      "product_style": cases[answer["case_id"]]["product_style"], "label": answer["label"],
+                      "reasons": answer["reasons"]})
+    _write(folder / "pairs.jsonl", pairs)
+    shown = [{"id": p["pair_id"], "color": p["color_id"], "label": NAMES[p["label"]], "reasons": p["reasons"]}
+             for p in pairs]
+    (folder / "index.html").write_text(
+        TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", json.dumps(shown, ensure_ascii=False)), encoding="utf-8")
+    print(f"{len(pairs)} ca → {folder / 'index.html'}")
+
+
+def send(provider, workers, model=None, folder=FOLDER):
+    pairs = _read(folder / "pairs.jsonl")
+    if not pairs:
+        raise SystemExit("Chưa có pairs.jsonl; chạy page trước")
+    prompts = {p["pair_id"]: build_prompt(p) for p in pairs}  # thiếu lời dặn thì dừng trước khi gọi AI
+    backend = ai.get(provider)
+    if not backend.available():
+        raise SystemExit(backend.UNAVAILABLE)
+    ask = partial(backend.ask, model=model or openai_api.MODEL)
+    out = folder / f"ai-{provider}.jsonl"
+    done = {r["pair_id"]: r for r in _read(out) if r.get("verdict") in VERDICTS}
+
+    def one(pair):
+        try:
+            answer = ask(folder / "images" / f"{pair['pair_id']}.png", prompts[pair["pair_id"]], SCHEMA)
+            if answer.get("verdict") not in VERDICTS:
+                raise ValueError(f"verdict={answer.get('verdict')!r}")
+            return {"pair_id": pair["pair_id"], **answer}
+        except Exception as error:  # noqa: BLE001 — ghi lỗi từng ca, chạy lại gửi lại ca lỗi
+            return {"pair_id": pair["pair_id"], "verdict": None, "note": f"Lỗi: {error}"}
+
+    todo = [p for p in pairs if p["pair_id"] not in done]
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        for number, future in enumerate(as_completed([pool.submit(one, p) for p in todo]), start=1):
+            result = future.result()
+            done[result["pair_id"]] = result
+            _write(out, [done[p["pair_id"]] for p in pairs if p["pair_id"] in done])
+            print(f"{number}/{len(todo)} {result['pair_id']} {result['verdict']}", flush=True)
+
+
+def agree(provider, folder=FOLDER):
+    from training.backtracking import label_examples
+
+    human = {k: v["verdict"] for k, v in
+             label_examples.parse_answers((folder / "answers.csv").read_text(encoding="utf-8")).items()}
+    ai_verdicts = {r["pair_id"]: r["verdict"] for r in _read(folder / f"ai-{provider}.jsonl") if r["verdict"]}
+    report = agreement(human, ai_verdicts)
+    print(f"Người và AI cùng chấm {report['shared']} ca; khớp {report['same']} ({report['rate']:.0%}); mốc "
+          f"≥ {AGREEMENT_TARGET:.0%} trên ≥ {TOTAL} ca: {'tin được' if report['trusted'] else 'chưa tin được'}")
+    for pair_id in report["disagree"]:
+        print(f"  lệch {pair_id}: người {human[pair_id]}, AI {ai_verdicts[pair_id]}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("command", choices=("page", "send", "agree"))
+    parser.add_argument("--provider", choices=sorted(ai.PROVIDERS), default=ai.provider_name())
+    parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--model")
+    args = parser.parse_args()
+    if args.command == "page":
+        page()
+    elif args.command == "send":
+        send(args.provider, args.workers, args.model)
+    else:
+        agree(args.provider)
+
+
+if __name__ == "__main__":
+    main()
