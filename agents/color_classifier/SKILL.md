@@ -28,22 +28,24 @@ Bản này **chưa qua mốc nghiệm thu** (V2.1: lỗi nặng 14/55 ca Không 
 ## Cách quyết định
 1. **Code đo** design trên mã hex của màu áo: bao nhiêu % phần in gần màu áo, bao nhiêu % là mảng gần màu áo lộ ra nền áo (không có viền bao), design to hay nhỏ.
 2. **Code áp luật**, xét từ trên xuống: rõ chìm thì Không hợp, rõ nổi thì Hợp, còn lại là ca khó. Luật và ngưỡng: [luat.md](references/luat.md).
-3. **GPT xem ảnh** chỉ cho ca khó, và chỉ khi người gọi bật gọi GPT. Màu có mockup chuẩn (`mockup.py`, mỗi ảnh một vùng in trong `configs/mockups.csv`) thì design đặt vào vùng in trên ảnh áo đó; màu chưa có thì đặt giữa ô vuông màu áo (ảnh ghép phẳng). Kết quả ghi loại ảnh đã xem.
+3. **GPT xem ảnh** chỉ cho ca khó, và chỉ khi người gọi bật gọi GPT. Màu có mockup chuẩn (`mockup.py`, mỗi ảnh một vùng in trong `configs/mockups.csv`) thì design đặt vào vùng in trên ảnh áo đó; màu chưa có thì đặt giữa ô vuông màu áo (ảnh ghép phẳng). Ảnh mockup dùng lời dặn p7, ảnh phẳng dùng p6; kết quả ghi loại ảnh và bản lời dặn đã dùng.
 4. **Kiểm câu trả lời GPT**: sai định dạng thì không nhận. GPT nói Hợp mà mảng lộ ra nền áo ở mức Không hợp thì hạ xuống Cân nhắc 5. GPT lỗi hoặc quá giờ thì ghi trạng thái lỗi, không tự gán Không hợp.
 
 ## Chọn sơ bộ màu (bản s1, `shortlist.py`)
 Trước khi gen mockup: đo design trên các màu bán chạy của kiểu áo (`configs/colors/popular.json`, nhiều đơn trước), **bỏ màu code quyết Không hợp**, giữ mọi màu còn lại (cả ca khó, màu lỗi) theo thứ tự bán chạy, lấy tối đa `limit` màu, phần dư trả riêng. Chỉ dùng code, không gọi GPT. Không dùng nhãn Hợp để xếp hạng và không dùng nhãn Không hợp của GPT để loại: chưa đủ tin (review 12/12).
 
-## Lời dặn GPT (bản p6)
+## Lời dặn GPT (bản p7 cho ảnh mockup; ảnh phẳng vẫn p6)
 - Chấm gắt: cho qua một màu bị chìm tệ hơn nhiều so với hạ nhầm một màu tốt; phân vân thì chọn nhãn chặt hơn. Chỉ hạ nhãn vì thứ người mặc áo thật sự thấy thiếu hoặc khó đọc.
-- Một phần bị chìm khi gần trùng màu áo, hoặc khác màu nhưng gần cùng độ sáng với áo (tối trên áo tối, nhạt trên áo nhạt).
+- Chỉ một thứ làm hạ nhãn: **màu** của một phần design không tách khỏi màu áo. Chữ nhỏ, nét mảnh, design nhiều chi tiết không phải lý do hạ. Chỉ chấm design, không chấm nếp vải hay dáng áo; in to hay nhỏ chấm như nhau.
+- Một phần bị chìm khi gần trùng màu áo, hoặc khác màu nhưng gần cùng độ sáng với áo (tối trên áo tối, nhạt trên áo nhạt). Riêng áo đen: màu tươi (đỏ tươi, xanh lá, xanh dương, tím tươi, cam) đọc được ngay thì không chìm, Hợp điểm thấp; màu sẫm gần đen vẫn chìm.
 - Viền mảnh không cứu được một phần chính đã chìm gần hết; chỉ viền dày, đậm, liền nét mới giữ được dáng.
-- Chữ chính phải đọc được ngay, không có ngoại lệ. Chữ tô hoạ tiết: màu chiếm phần lớn thân chữ gần màu áo thì chìm; chỉ vài mảng hoạ tiết lẫn vào áo mà chữ vẫn đọc ngay thì không.
-- Tóc, quần áo, mảng tối của nhân vật lẫn vào áo tối không tính là chìm khi nhìn lướt vẫn nhận ra, mặt và chữ chính rõ, phần lẫn không phải gần hết hình.
-- Phối màu theo áo: một phần của hình cố ý cùng tông áo mà vẫn nhận ra nhờ viền, ánh nhũ hoặc mảng tương phản thì không tính là chìm (không áp dụng cho chữ chính). Gồm cả design in một màu sáng lấy màu áo làm phần tối của hình.
-- Chi tiết phụ chìm mà design còn trọn vẹn: Cân nhắc; không còn trọn vẹn: Không hợp. Viền ngoài cùng trùng màu áo biến mất mà hình bên trong nguyên dáng thì không tính.
-- Ảnh chụp hoặc tranh hình chữ nhật có chủ ý: chấm nội dung bên trong; ảnh sáng đứng thành ô đặc trên áo là Không hợp.
-- Chấm đúng như ảnh đang thấy, không suy đoán chuyện in nhỏ hay in mờ. Nhãn phải khớp với câu lý do.
+- Chữ chính phải đọc được ngay, không có ngoại lệ. Một hai chữ cái kém nổi mà cả từ vẫn đọc ngay thì không tính là chìm. Chữ tô hoạ tiết: màu chiếm phần lớn thân chữ gần màu áo thì chìm.
+- Tóc, quần áo, mảng tối của nhân vật lẫn vào áo tối không tính là chìm khi nhìn lướt vẫn nhận ra, mặt (mảng sáng) và chữ chính rõ. Cả con vật hoặc nhân vật tối trên áo tối thì vẫn chìm, phụ kiện màu nổi không cứu được.
+- Phối màu theo áo: một phần của hình cố ý cùng tông áo mà vẫn nhận ra nhờ viền, ánh nhũ hoặc mảng tương phản thì không tính là chìm (mũ đỏ viền lông trắng trên áo đỏ). Không áp dụng cho chữ chính, hay mảng lớn của hình chính chỉ có viền mảnh.
+- Chi tiết phụ chìm mà design còn trọn vẹn: Cân nhắc; không còn trọn vẹn: Không hợp. Không tính: hiệu ứng cố ý tan vào áo (quầng sáng, mép xước, mép mờ), viền ngoài cùng trùng màu áo, một hai chi tiết trang trí lẻ rất nhỏ.
+- Ảnh chụp hoặc tranh hình chữ nhật có chủ ý: chấm nội dung bên trong; ảnh sáng cạnh thẳng đứng thành khối trên áo tối không phải lộ nền. Nền đặc ngoài ý muốn lộ thành ô vuông là Không hợp.
+- Chấm đúng như ảnh đang thấy, không suy đoán chuyện in nhỏ hay in mờ. Nhãn phải khớp với câu lý do; lý do phải nói màu gì trên màu áo gì.
+- Ảnh phẳng (p6) khác p7 ở chỗ: không có đoạn "chỉ hạ vì màu", "riêng áo đen", chi tiết lẻ, hiệu ứng tan vào áo; ảnh sáng đứng thành ô đặc trên áo là Không hợp.
 
 ## Cách chạy
 Cần Python 3.12+ và uv; gọi GPT thì cần biến môi trường `OPENAI_API_KEY` (OpenAI Responses API, model `gpt-6.2-sol`), hoặc đặt `AGENT_AI_PROVIDER=codex` để gọi qua Codex CLI đã đăng nhập.

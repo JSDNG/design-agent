@@ -92,8 +92,9 @@ def add_vision(result, images, ask, model=None, clock=time.monotonic):
         result_rules = decision.rules_for(color["result"]["rule_version"])
         image = images[color["name"]]
         start = clock()
-        color["result"] = vision.review(color["result"], image, ask, result_rules)
-        color["gpt"] = {"prompt_version": vision.PROMPT_VERSION, "model": model, "image": image_kind(image),
+        kind = image_kind(image)  # mockup: lời dặn p7; ảnh ghép phẳng: p6
+        color["result"] = vision.review(color["result"], image, ask, result_rules, kind)
+        color["gpt"] = {"prompt_version": vision.PROMPT_VERSIONS[kind], "model": model, "image": kind,
                         "latency_ms": round(1000 * (clock() - start), 1)}
 
 

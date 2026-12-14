@@ -14,7 +14,8 @@ import httpx2
 import openai
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 from agents.color_classifier import vision  # noqa: E402
 from providers import openai_api  # noqa: E402
@@ -201,8 +202,34 @@ class PromptTest(unittest.TestCase):
 
 
 class PromptVersionTest(unittest.TestCase):
-    def test_agent_uses_the_approved_prompt(self):
-        self.assertEqual(vision.PROMPT_VERSION, "p6")
+    def test_mockup_image_gets_p7_and_flat_image_keeps_p6(self):
+        self.assertEqual(vision.PROMPT_VERSIONS, {"flat": "p6", "mockup": "p7"})
+        self.assertEqual(vision.PROMPT_VERSION, "p7")
+        mockup = " ".join(vision.build_prompt(PENDING, "mockup").split())
+        self.assertTrue(mockup.startswith("Ảnh là mockup một chiếc áo màu NAVY (loại áo Hoodie), mặt trước có in"))
+        self.assertIn("Chỉ một thứ làm hạ nhãn: MÀU", mockup)
+        self.assertEqual(mockup.count("score 7"), 2)
+        self.assertNotIn("{", mockup)
+        self.assertEqual(vision.build_prompt(PENDING), vision.build_prompt(PENDING, "flat"))
+        with self.assertRaises(ValueError):
+            vision.build_prompt(PENDING, "anh_la")
+
+    def test_review_sends_the_prompt_for_the_image_kind(self):
+        prompts = []
+
+        def ask(image, prompt, schema):
+            prompts.append(prompt)
+            return ANSWER
+
+        vision.review(PENDING, "a.png", ask, image_kind="mockup")
+        vision.review(PENDING, "a.png", ask)
+        self.assertTrue(prompts[0].startswith("Ảnh là mockup"))
+        self.assertTrue(prompts[1].startswith("Ảnh là một design in đặt trên nền"))
+
+    def test_p7_is_word_for_word_the_block_in_its_reference_file(self):
+        text = (ROOT / "agents/color_classifier/references/loi-dan-gpt-p7.md").read_text(encoding="utf-8")
+        block = text.split("\n## Lời dặn\n", 1)[1].split("```text\n", 1)[1].split("```", 1)[0]
+        self.assertEqual(vision.PROMPT_TEMPLATE_P7, block)
 
 
 if __name__ == "__main__":

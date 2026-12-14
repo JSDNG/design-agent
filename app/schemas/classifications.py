@@ -179,7 +179,8 @@ class Health(BaseModel):
     status: Literal["ok"]
     version: str
     rule_version: str
-    prompt_version: str
+    prompt_version: str = Field(description="Bản lời dặn chính, cho ảnh mockup")
+    prompt_versions: dict[str, str] = Field(description="Loại ảnh AI xem (mockup, flat) → bản lời dặn")
     ai_model: str = Field(description="Model GPT dùng khi ai_review (OPENAI_MODEL)")
     ai_provider: Literal["openai", "codex"] = Field(description="Đường gọi AI xem ca khó (AGENT_AI_PROVIDER)")
     metrics_version: str

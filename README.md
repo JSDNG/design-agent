@@ -9,7 +9,7 @@ Code đo màu và áp luật cho ca rõ; ca khó gửi GPT xem ảnh. Chạy th�
 | | |
 |---|---|
 | Luật | v4.2 (`configs/rules-v4.2.json`) |
-| Lời dặn GPT | p6, model `gpt-6.2-sol` qua OpenAI Responses API, hoặc qua Codex khi `AGENT_AI_PROVIDER=codex` |
+| Lời dặn GPT | p7 cho ảnh mockup, p6 cho ảnh phẳng, model `gpt-6.2-sol` qua OpenAI Responses API, hoặc qua Codex khi `AGENT_AI_PROVIDER=codex` |
 | Bảng màu | Gildan (FlashPOD), 9 kiểu áo, 276 màu; Comfort Colors 1717 (`C1717`), 56 màu đo từ bộ mockup chuẩn (`configs/colors/`); chưa được Tan duyệt |
 
 ## Chạy
@@ -64,7 +64,7 @@ Kiểm tự động trong `tests/test_conventions.py`.
 | Giá trị enum viết thường snake_case (`hop`, `can_nhac`, `queued`) | Riêng dự án: nhãn theo hợp đồng kết quả đã duyệt (Zalando chỉ *nên* viết hoa) |
 | Không tên nhà cung cấp AI trong API: `ai_review`, không `gpt` | Riêng dự án |
 
-**Thuật ngữ:** *lượt phân loại* (design classification) là một lần phân loại một design trên các màu áo của một kiểu áo; mỗi màu nhận nhãn Hợp / Cân nhắc / Không hợp. Trong code, phần hàng đợi bên dưới gọi là *job* (`app/core/jobs.py`). *AI xem ca khó* (`ai_review`) hiện do GPT làm, lời dặn p6.
+**Thuật ngữ:** *lượt phân loại* (design classification) là một lần phân loại một design trên các màu áo của một kiểu áo; mỗi màu nhận nhãn Hợp / Cân nhắc / Không hợp. Trong code, phần hàng đợi bên dưới gọi là *job* (`app/core/jobs.py`). *AI xem ca khó* (`ai_review`) hiện do GPT làm, lời dặn p7 (ảnh mockup) hoặc p6 (ảnh phẳng).
 
 ## Cấu trúc
 

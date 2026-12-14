@@ -1,6 +1,6 @@
 # API agent phân loại design theo màu áo: lệnh curl cho InkMotion
 
-> Bản API: `v1` (agent 0.3.0, luật v4.2, lời dặn AI p6, model `gpt-6.2-sol`). Đi kèm [nhung-agent-vao-inkmotion.md](nhung-agent-vao-inkmotion.md), mục 4.
+> Bản API: `v1` (agent 0.3.0, luật v4.2, lời dặn AI p7 cho ảnh mockup và p6 cho ảnh phẳng, model `gpt-6.2-sol`). Đi kèm [nhung-agent-vao-inkmotion.md](nhung-agent-vao-inkmotion.md), mục 4.
 > Agent **chỉ gợi ý**, chưa đạt nghiệm thu: ghi vào bảng gợi ý, chưa hiện cho seller.
 
 ## 0. Chuẩn bị
@@ -37,10 +37,10 @@ curl -s "$DESIGN_CLASSIFIER_URL/health"
 ```
 
 ```json
-{"status": "ok", "version": "0.3.0", "rule_version": "v4.2", "prompt_version": "p6", "ai_model": "gpt-6.2-sol", "ai_provider": "openai", "metrics_version": "m2"}
+{"status": "ok", "version": "0.3.0", "rule_version": "v4.2", "prompt_version": "p7", "prompt_versions": {"flat": "p6", "mockup": "p7"}, "ai_model": "gpt-6.2-sol", "ai_provider": "openai", "metrics_version": "m2"}
 ```
 
-Ghi `rule_version` và `prompt_version` cùng kết quả: hai số này đổi nghĩa là agent đổi luật hoặc lời dặn AI, nên chấm lại. `ai_model` là model GPT agent dùng cho ca khó, `ai_provider` là đường gọi (`openai` hoặc `codex`); mỗi màu AI đã xem cũng ghi model trong `ai_review.model`.
+Ghi `rule_version` và `prompt_version` cùng kết quả: hai số này đổi nghĩa là agent đổi luật hoặc lời dặn AI, nên chấm lại. `prompt_versions` cho biết bản nào dùng cho loại ảnh nào; mỗi màu AI đã xem ghi bản thật sự đã dùng ở `ai_review.prompt_version`. `ai_model` là model GPT agent dùng cho ca khó, `ai_provider` là đường gọi (`openai` hoặc `codex`); mỗi màu AI đã xem cũng ghi model trong `ai_review.model`.
 
 ## 2. Kiểu áo và màu kiểm được
 
@@ -166,7 +166,7 @@ Ví dụ đã xong (kết quả thật, `ai_review: true`; WHITE code tự quy�
         "reasons": ["Hai dòng chữ chính “Mom” và “Class of 2027” có nét xám tối chìm vào nền áo đen, phải nhìn kỹ mới đọc được."],
         "decision_source": "ai_review", "seller_view": "khong_hien", "note": null,
         "metrics": {"delta_e": 54.59, "submerged_area_percent": 20.32, "exposed_percent": 0.26, "has_opaque_background": false},
-        "ai_review": {"prompt_version": "p6", "model": "gpt-6.2-sol", "latency_ms": 3102}
+        "ai_review": {"prompt_version": "p7", "model": "gpt-6.2-sol", "image": "mockup", "latency_ms": 3102}
       },
       {
         "color": "WHITE", "status": "completed", "label": "hop", "score": 7.1,

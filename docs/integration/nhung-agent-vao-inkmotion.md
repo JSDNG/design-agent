@@ -35,7 +35,7 @@
 
 | | |
 |---|---|
-| Bản đã đóng gói | v0.2.0 "chạy thử, chưa đạt nghiệm thu": luật v4.2, lời dặn GPT p6 |
+| Bản đã đóng gói | v0.2.0 "chạy thử, chưa đạt nghiệm thu": luật v4.2, lời dặn GPT p6. Nhánh hiện tại: p7 cho ảnh mockup, p6 cho ảnh phẳng |
 | Bản đang làm | 0.3.0: bỏ Codex, GPT gọi thẳng OpenAI API; **server phân loại design qua API** (mục 4). Server chạy từ nhánh `feat/agent-server`; training ở nhánh `feat/agent-v0.3`. **Chưa chạy lại bộ test qua API** |
 | Phạm vi màu | Bảng màu chuẩn Gildan (FlashPOD): 9 kiểu áo, 276 cặp kiểu áo × màu; Comfort Colors 1717 (`C1717`): 56 màu, hex đo từ màu vải trên bộ mockup chuẩn (cách đo kiểm trên G5000: lệch hex chuẩn tối đa ΔE 0,9). **Bảng chưa được Tan duyệt** |
 | Kết quả V2.1 (`trace-v0.4`, 107 ca) | Khớp đáp án 74/107. Còn 4 lỗi nặng thật: phần chính gần cùng độ sáng với áo sáng hoặc rực. Code tự quyết 50 ca, GPT chấm 57 ca |
@@ -50,7 +50,7 @@ Lỗi đã biết và giới hạn: [`agents/color_classifier/references/kiem-ch
 | ADR-0001 | Việc nền của InkMotion là task Trigger.dev, không dựng worker riêng | Hàng đợi phía InkMotion là task Trigger.dev. Agent là **dịch vụ bên ngoài**, như API của xưởng hay TikTok |
 | `CLAUDE.md` §3 | Mọi lời gọi API ngoài đi qua `packages/integrations`, có mock | Adapter `packages/integrations/src/ai-design-classifier/` gọi HTTP tới agent, có `*.mock.ts` |
 | ADR-0003 | AI chỉ đề xuất; kết quả ghi bảng gợi ý kèm `model`, `prompt_version`, `needs_review` | Kết quả agent có `rule_version`, `prompt_version`, `decision_source`; InkMotion ghi vào `design_classifications` |
-| ADR-0003 | Prompt lưu trong repo, có version | Lời dặn nằm trong repo `design-agent` (`agents/color_classifier/vision.py`, `agents/color_classifier/references/loi-dan-gpt-p6.md`), có số bản trả kèm kết quả. **Khác:** không nằm trong repo InkMotion |
+| ADR-0003 | Prompt lưu trong repo, có version | Lời dặn nằm trong repo `design-agent` (`agents/color_classifier/vision.py`, `agents/color_classifier/references/loi-dan-gpt-p7.md` cho ảnh mockup, `loi-dan-gpt-p6.md` cho ảnh phẳng), có số bản trả kèm kết quả. **Khác:** không nằm trong repo InkMotion |
 | `.claude/rules/database.md` | Bảng mới: migration kèm RLS, pgTAP, sinh lại `db:types` / `db:modules` / `db:schema` | Một bảng `design_classifications` |
 | `trigger/README.md` | Task phải chịu được chạy lại | Agent chống trùng theo `Idempotency-Key`; InkMotion ghi bằng upsert |
 | `docs/modules/design/contract.md` | File design ở R2: `design_files (design_id, side, r2_key, sha256, …)`. Design dùng được hỏi qua `design_usable_ids` | Mỗi mặt in là một lượt phân loại; khoá chống trùng dựa trên `sha256` |
@@ -82,7 +82,7 @@ Mọi đường dẫn `/v1/*` cần header `Authorization: Bearer <AGENT_API_KEY
 | `GET /v1/design-classifications/{classification_id}` | Trạng thái `queued` / `running` / `completed` / `failed`, kèm `result` hoặc `error`. Không có thì **404** |
 | `GET /v1/styles` | Mã kiểu áo → tên màu agent kiểm được (theo bảng chuẩn) |
 | `POST /v1/color-shortlists` | Chọn sơ bộ màu khi tạo mockup: đo một mặt design trên màu bán chạy của kiểu áo, bỏ màu code đo là chìm rõ, giữ tối đa `limit` (mặc định 10) theo thứ tự bán chạy. Trả **200** ngay, không xếp hàng, không gọi AI. Xem mục 4.5 |
-| `GET /health` | `version` của server, `rule_version`, `prompt_version`, `ai_model`, `ai_provider`, `metrics_version` đang chạy |
+| `GET /health` | `version` của server, `rule_version`, `prompt_version` (bản cho ảnh mockup), `prompt_versions` (loại ảnh → bản), `ai_model`, `ai_provider`, `metrics_version` đang chạy |
 | `POST /v1/instant-classifications` | **Chỉ để người thử:** tải file PNG lên (multipart), đợi kết quả ngay trong response. Hệ thống gọi dùng `/v1/design-classifications` |
 
 Request của `POST /v1/design-classifications`:
@@ -109,7 +109,7 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
        "decision_source": "code", "metrics": {"delta_e": …, "submerged_area_percent": 0.0, "exposed_percent": 0.0,
        "has_opaque_background": false}, "ai_review": null},
       {"color": "BLACK", "status": "completed", "label": "can_nhac", "score": 5, "reason_codes": ["chim_vien_manh"],
-       "reasons": ["…"], "decision_source": "ai_review", "ai_review": {"prompt_version": "p6", "model": "gpt-6.2-sol", "latency_ms": 8000}}
+       "reasons": ["…"], "decision_source": "ai_review", "ai_review": {"prompt_version": "p7", "model": "gpt-6.2-sol", "image": "mockup", "latency_ms": 8000}}
     ]
   },
   "error": null
@@ -164,7 +164,7 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 | `AGENT_API_KEY` | Khoá InkMotion gửi. Ít nhất 32 ký tự. Không đặt thì server chỉ chạy được `--no-auth` trên 127.0.0.1 |
 | `AGENT_AI_PROVIDER` | GPT xem ca khó gọi qua đâu: `openai` (mặc định, OpenAI API) hoặc `codex` (Codex CLI đăng nhập tài khoản ChatGPT trên máy, mục 5.5). Giá trị khác thì agent không chạy |
 | `OPENAI_API_KEY` | Để GPT chấm ca khó khi `AGENT_AI_PROVIDER=openai` |
-| `OPENAI_MODEL` | Model GPT (cả openai và codex), bỏ trống là `gpt-6.2-sol`. Lời dặn p6 kiểm với model này: đổi model thì chấm lại bộ test trước khi tin kết quả |
+| `OPENAI_MODEL` | Model GPT (cả openai và codex), bỏ trống là `gpt-6.2-sol`. Lời dặn p6, p7 kiểm với model này: đổi model thì chấm lại bộ test trước khi tin kết quả |
 | `AGENT_WORKERS` | Số lượt phân loại xử lý cùng lúc (mặc định 2) |
 | `AGENT_DATA_DIR` | Thư mục duy nhất server ghi: `queue.sqlite` (hàng đợi), `designs/` (file design theo sha256), `runs/` (nhật ký, ảnh ghép), `logs/` (nhật ký theo id lượt phân loại). Mặc định `data/` của repo; image Docker đặt `/app/data`. Không tự xoá: đĩa đầy thì xoá file cũ trong `designs/` và `runs/images/` |
 | `AGENT_PORT` | Chỉ cho Docker: cổng trên máy chủ, mở ở 127.0.0.1 (mặc định 8001) |
@@ -191,7 +191,7 @@ flowchart TD
   (63 màu) và Comfort Colors 1717 mặt trước (56 màu). Bảng [`configs/mockups.csv`](../../configs/mockups.csv): mỗi ảnh một dòng, vùng in riêng, nhóm vùng in (`print_area_group`); vùng in đặt theo quy tắc rút từ mockup cũ (set 3: rộng 82,3% thân áo, cách đỉnh 14,7% chiều cao), tạo bằng `tools/mockup_table.py`, sửa tay được từng dòng;
   chưa có người duyệt.
   Ảnh không nằm trong git: đặt bộ mockup trên máy chủ và trỏ `AGENT_MOCKUPS_HOST_DIR` (Docker) hoặc `AGENT_MOCKUPS_DIR`.
-- Lời dặn GPT bản p6 được chấm trên ảnh ghép phẳng; độ đúng trên ảnh mockup chưa đo (việc của nhánh training).
+- Lời dặn GPT theo loại ảnh (duyệt 14/12/2026): ảnh mockup dùng **p7**, ảnh ghép phẳng dùng **p6**; mỗi màu AI đã xem ghi bản đã dùng ở `ai_review.prompt_version`. p7 mới đo trên 156 ca khó của dữ liệu tìm luật (hai lần chạy: lỗi nặng 0 và 1/34, hạ Hợp 21/100), chưa đo trên bộ test độc lập.
 
 ## 5. Chạy server
 
@@ -299,7 +299,7 @@ curl -s https://<tên miền thật>/health      # đi qua lớp HTTPS đứng t
 | `design_file_id` → `design_files`, `file_sha256` | mỗi mặt in chấm riêng; file đổi thì kết quả cũ thành cũ |
 | `style_code`, `color` | |
 | `status`, `label`, `score`, `reason_codes`, `reasons`, `metrics` (jsonb, vài trăm byte) | theo kết quả agent |
-| `decision_source`, `rule_version`, `metrics_version`, `prompt_version`, `model` (= `ai_review.model`), `agent_classification_id` (= `id` của agent) | |
+| `decision_source`, `rule_version`, `metrics_version`, `prompt_version` (= `ai_review.prompt_version` của màu đó: p7 nếu AI xem mockup, p6 nếu ảnh phẳng), `model` (= `ai_review.model`), `agent_classification_id` (= `id` của agent) | |
 | `needs_review` | true cho mọi ca giai đoạn đầu |
 
 - Khoá duy nhất `(design_file_id, file_sha256, style_code, color, rule_version, prompt_version)`; ghi bằng upsert.
@@ -355,7 +355,7 @@ curl -s https://<tên miền thật>/health      # đi qua lớp HTTPS đứng t
 
 ### 5.5 Dùng Codex thay OpenAI API (tuỳ chọn)
 
-Đặt `AGENT_AI_PROVIDER=codex` thì ca khó gửi qua `codex exec` bằng tài khoản ChatGPT đã đăng nhập, không cần `OPENAI_API_KEY`. Lời dặn p6 và model như cũ. Cân nhắc trước ở mục 10.
+Đặt `AGENT_AI_PROVIDER=codex` thì ca khó gửi qua `codex exec` bằng tài khoản ChatGPT đã đăng nhập, không cần `OPENAI_API_KEY`. Lời dặn và model như cũ. Cân nhắc trước ở mục 10.
 
 **Trước khi đăng nhập: bật đăng nhập bằng mã thiết bị** (làm một lần cho tài khoản ChatGPT). Máy chủ không có trình duyệt nên đăng nhập bằng `codex login --device-auth`. Chưa bật thì trang nhập mã báo *"Bật tính năng đăng nhập bằng mã thiết bị cho Codex…"* và nút **Tiếp tục** bị khoá.
 

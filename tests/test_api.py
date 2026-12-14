@@ -110,7 +110,8 @@ class ApiTest(ApiCase):
     def test_health_reports_rule_prompt_and_ai_model(self):
         body = self.client.get("/health").json()
         self.assertEqual((body["status"], body["rule_version"], body["prompt_version"], body["ai_model"]),
-                         ("ok", "v4.2", "p6", "gpt-thu"))
+                         ("ok", "v4.2", "p7", "gpt-thu"))
+        self.assertEqual(body["prompt_versions"], {"flat": "p6", "mockup": "p7"})
 
     def test_styles_list_the_colours_that_can_be_checked(self):
         body = self.client.get("/v1/styles").json()
@@ -150,10 +151,12 @@ class ApiTest(ApiCase):
         result = self.check(colors=["BLACK", "SAND"], ai_review=True).json()["result"]
         self.assertEqual(self.sent, [f"{result['design_id']}-SAND-mockup.png"])
         self.assertEqual(result["colors"][1]["ai_review"]["image"], "mockup")
+        self.assertEqual(result["colors"][1]["ai_review"]["prompt_version"], "p7")
 
     def test_ai_sees_a_flat_square_without_a_mockup(self):
         result = self.check(colors=["SAND"], ai_review=True).json()["result"]
         self.assertEqual(result["colors"][0]["ai_review"]["image"], "flat")
+        self.assertEqual(result["colors"][0]["ai_review"]["prompt_version"], "p6")
 
     def test_ai_requested_but_not_installed_is_503(self):
         self.service = dataclasses.replace(self.service, ai_available=lambda: False)

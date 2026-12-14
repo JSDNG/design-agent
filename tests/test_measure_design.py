@@ -60,7 +60,7 @@ class RunLogTest(unittest.TestCase):
         measure_design.add_vision(data, {"BLACK": "b.png", "WHITE": "w.png"}, ask, model="gpt-thu",
                                   clock=lambda: next(ticks))
         black, white = data["colors"]
-        self.assertEqual(black["gpt"], {"prompt_version": vision.PROMPT_VERSION, "model": "gpt-thu", "image": "flat",
+        self.assertEqual(black["gpt"], {"prompt_version": "p6", "model": "gpt-thu", "image": "flat",
                                         "latency_ms": 2500.0})
         self.assertNotIn("gpt", white)
 
