@@ -123,3 +123,15 @@ class BestsellerTest(unittest.TestCase):
             (root / "pairs.jsonl").write_text(json.dumps(pair("t5-001", "aa")) + "\n", encoding="utf-8")
             (root / "mockup/pairs.jsonl").write_text(json.dumps(pair("t5-101", "bb")) + "\n", encoding="utf-8")
             self.assertEqual(new_trace.trace_designs(root), {"aa", "bb"})
+
+
+class DisagreementPageTest(unittest.TestCase):
+    def test_opposite_labels_come_first_then_one_step_and_agreed_pairs_are_left_out(self):
+        pairs = [pair("t5-001", "a"), pair("t5-002", "b"), pair("t5-003", "c"), pair("t5-004", "d")]
+        first = {"t5-001": ("hop", ""), "t5-002": ("hop", ""), "t5-003": ("can_nhac", ""), "t5-004": ("hop", "x")}
+        second = {"t5-001": ("hop", ""), "t5-002": ("can_nhac", "n"), "t5-003": ("khong_hop", ""),
+                  "t5-004": ("khong_hop", "chữ chìm")}
+        rows = new_trace.disagreements(pairs, first, second)
+        self.assertEqual([r["id"] for r in rows], ["t5-004", "t5-002", "t5-003"])
+        self.assertEqual(rows[0]["kind"], "nguoc")
+        self.assertEqual((rows[0]["first"], rows[0]["second_note"]), ("hop", "chữ chìm"))

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cặp hai người chấm lệch: trace-v0.5</title>
+<style>
+  :root { --hop: #2e6b30; --can_nhac: #9a6a00; --khong_hop: #b3261e; }
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f4f4f4; color: #111; }
+  header { position: sticky; top: 0; background: #fff; border-bottom: 1px solid #ddd; padding: 12px 20px; z-index: 1; }
+  header p { margin: 0 0 8px; font-size: 14px; max-width: 1150px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 14px; }
+  select, .bar button { padding: 6px 8px; border: 1px solid #bbb; border-radius: 6px; background: #fff; font-size: 14px; }
+  #export { background: #1456c4; color: #fff; border-color: #1456c4; cursor: pointer; }
+  h2 { margin: 22px 20px 0; font-size: 18px; }
+  .lead { margin: 4px 20px 0; font-size: 14px; color: #444; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; padding: 14px 20px; }
+  article { background: #fff; border: 2px solid #ddd; border-radius: 10px; padding: 10px; }
+  article.decided { border-color: #1456c4; }
+  img { width: 100%; aspect-ratio: 1; object-fit: contain; display: block; background: #fff; cursor: zoom-in; }
+  .meta { font-size: 13px; color: #555; margin: 6px 0; }
+  .vote { display: grid; grid-template-columns: 64px 1fr; gap: 2px 8px; font-size: 14px; margin: 4px 0; }
+  .tag { font-weight: 700; }
+  .tag.hop { color: var(--hop); } .tag.can_nhac { color: var(--can_nhac); } .tag.khong_hop { color: var(--khong_hop); }
+  .note { grid-column: 2; font-size: 13px; color: #444; }
+  .row { display: flex; gap: 6px; margin-top: 8px; }
+  .row button { flex: 1; padding: 7px 4px; border: 1px solid #bbb; border-radius: 6px; background: #fff; cursor: pointer; font-size: 13px; }
+  .row button[aria-pressed="true"] { background: #111; color: #fff; border-color: #111; }
+  input[type="text"] { width: 100%; box-sizing: border-box; margin-top: 8px; padding: 6px; border: 1px solid #ccc; border-radius: 6px; }
+  dialog { padding: 0; border: none; background: transparent; }
+  dialog img { width: min(92vw, 92vh); cursor: zoom-out; }
+  dialog::backdrop { background: rgba(0,0,0,.7); }
+</style>
+</head>
+<body>
+<header>
+  <p>Các cặp mà người 1 (chấm tay) và người 2 (Fable) chấm khác nhau, trên ảnh mockup như lúc chấm. Bấm vào ảnh để phóng to.
+     Người thứ ba (trọng tài) chọn nhãn cuối cho từng cặp nếu muốn, rồi bấm <b>Xuất trong-tai.csv</b> và đặt file vào thư mục
+     <code>ban_chay/</code>. Cặp không chọn thì bị bỏ khỏi điểm.</p>
+  <div class="bar">
+    <label>Kiểu lệch <select id="kind"><option value="">Tất cả</option><option value="nguoc">Ngược hẳn (Hợp ↔ Không hợp)</option><option value="mot_bac">Lệch một bậc</option></select></label>
+    <label>Màu áo <select id="color"><option value="">Tất cả</option></select></label>
+    <span id="progress"></span>
+    <button id="export">Xuất trong-tai.csv</button>
+  </div>
+</header>
+<main></main>
+<dialog id="zoom"><img alt=""></dialog>
+<script>
+const data = __DATA__;
+const STORE = "trace-v0-5-trong-tai";
+const NAMES = { hop: "Hợp", can_nhac: "Cân nhắc", khong_hop: "Không hợp" };
+const KINDS = {
+  nguoc: ["Lệch ngược hẳn", "Một người Hợp, người kia Không hợp."],
+  mot_bac: ["Lệch một bậc", "Một trong hai người chọn Cân nhắc."],
+};
+const answers = JSON.parse(localStorage.getItem(STORE) || "{}");
+
+function element(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+
+function save(id, field, value) {
+  answers[id] = { ...answers[id], [field]: value };
+  localStorage.setItem(STORE, JSON.stringify(answers));
+  refresh();
+}
+
+function refresh() {
+  for (const card of document.querySelectorAll("article")) {
+    const verdict = answers[card.dataset.id]?.verdict;
+    for (const button of card.querySelectorAll(".row button")) button.setAttribute("aria-pressed", verdict === button.value);
+    card.classList.toggle("decided", Boolean(verdict));
+  }
+  const done = data.filter(row => answers[row.id]?.verdict).length;
+  document.getElementById("progress").textContent = `Trọng tài đã chọn ${done}/${data.length}`;
+}
+
+function vote(who, label, note) {
+  return [element("span", {}, who), element("span", { className: `tag ${label}` }, NAMES[label]),
+          ...(note ? [element("span", { className: "note" }, note)] : [])];
+}
+
+function card(row) {
+  const choices = element("div", { className: "row" }, ...Object.entries(NAMES).map(([value, text]) => {
+    const button = element("button", { value }, text);
+    button.onclick = () => save(row.id, "verdict", answers[row.id]?.verdict === value ? null : value);
+    return button;
+  }));
+  const note = element("input", { type: "text", placeholder: "Ghi chú của trọng tài", value: answers[row.id]?.note || "" });
+  note.onchange = () => save(row.id, "note", note.value.trim());
+  const image = element("img", { src: `images/${row.id}.png`, loading: "lazy", alt: `${row.id} trên áo ${row.color}` });
+  image.onclick = () => { const zoom = document.getElementById("zoom"); zoom.querySelector("img").src = image.src; zoom.showModal(); };
+  const article = element("article", {}, image,
+    element("div", { className: "meta" }, `${row.id} · áo ${row.color} · ${row.style}`),
+    element("div", { className: "vote" }, ...vote("Người 1", row.first, row.first_note), ...vote("Người 2", row.second, row.second_note)),
+    choices, note);
+  article.dataset.id = row.id;
+  return article;
+}
+
+function render() {
+  const kind = document.getElementById("kind").value, color = document.getElementById("color").value;
+  const main = document.querySelector("main");
+  main.replaceChildren();
+  for (const [key, [title, lead]] of Object.entries(KINDS)) {
+    if (kind && kind !== key) continue;
+    const rows = data.filter(row => row.kind === key && (!color || row.color === color));
+    if (!rows.length) continue;
+    main.append(element("h2", {}, `${title} (${rows.length})`), element("p", { className: "lead" }, lead),
+                element("div", { className: "grid" }, ...rows.map(card)));
+  }
+  refresh();
+}
+
+const colors = [...new Set(data.map(row => row.color))].sort();
+document.getElementById("color").append(...colors.map(c => element("option", { value: c }, `${c} (${data.filter(r => r.color === c).length})`)));
+document.getElementById("kind").onchange = render;
+document.getElementById("color").onchange = render;
+document.getElementById("zoom").onclick = event => event.currentTarget.close();
+
+const quote = text => `"${(text || "").replaceAll('"', '""')}"`;
+document.getElementById("export").onclick = () => {
+  const lines = ["pair_id,verdict,note", ...data.map(row => [row.id, answers[row.id]?.verdict ?? "", quote(answers[row.id]?.note)].join(","))];
+  element("a", {
+    href: URL.createObjectURL(new Blob([lines.join("\n") + "\n"], { type: "text/csv" })),
+    download: "trong-tai.csv",
+  }).click();
+};
+render();
+</script>
+</body>
+</html>

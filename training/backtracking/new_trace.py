@@ -4,6 +4,7 @@ Chạy từ gốc repo:
     python -m training.backtracking.new_trace page    # chọn cặp, dựng ảnh và trang chấm data/evaluation/cham_trace_v0.5/
     python -m training.backtracking.new_trace mockup  # bản trên mockup chuẩn G5000, 150 cặp, hai trang cho hai người chấm mù
     python -m training.backtracking.new_trace ban-chay  # bản dùng để đo: chỉ màu bán chạy, ~150 cặp, ghi ban_chay/
+    python -m training.backtracking.new_trace lech    # trang xem cặp hai người lệch, trọng tài xuất trong-tai.csv
     python -m training.backtracking.new_trace agree   # sau khi có ban_chay/nguoi-1.csv và nguoi-2.csv: kappa và cặp lệch
 
 Bản mockup (review 12/12: ~150 cặp, hai người chấm mù, kappa ≥ 0,6): giữ cặp của bản đầu có màu G5000 trên mockup
@@ -312,6 +313,38 @@ def bestseller_page(folder=BESTSELLER_FOLDER):
           f"{len({p['color_hex'] for p in pairs})} hex → {folder}")
 
 
+DISAGREEMENT_TEMPLATE = Path(__file__).with_name("new_trace_lech.html")
+
+
+def disagreements(pairs, first, second):
+    """Cặp hai người chấm khác nhau, lệch ngược hẳn (Hợp ↔ Không hợp) trước, rồi lệch một bậc; giữ thứ tự cặp.
+
+    first, second: {cặp: (nhãn, ghi chú)}."""
+    rows = []
+    for p in pairs:
+        pair_id = p["pair_id"]
+        if pair_id not in first or pair_id not in second or first[pair_id][0] == second[pair_id][0]:
+            continue
+        kind = "nguoc" if {first[pair_id][0], second[pair_id][0]} == {"hop", "khong_hop"} else "mot_bac"
+        rows.append({"id": pair_id, "kind": kind, "color": p["color_name"], "style": p["product_style"],
+                     "first": first[pair_id][0], "first_note": first[pair_id][1],
+                     "second": second[pair_id][0], "second_note": second[pair_id][1]})
+    return sorted(rows, key=lambda row: row["kind"] != "nguoc")
+
+
+def disagreement_page(folder=BESTSELLER_FOLDER):
+    """Trang xem cặp lệch (lech.html) cạnh images/ của bộ test; trọng tài chọn nhãn cuối, xuất trong-tai.csv."""
+    def answers(rater):
+        with (folder / f"{rater}.csv").open(encoding="utf-8") as handle:
+            return {row["pair_id"]: (row["verdict"], (row.get("note") or "").strip())
+                    for row in csv.DictReader(handle) if row["verdict"]}
+
+    rows = disagreements(_read_pairs(folder), *(answers(rater) for rater in RATERS))
+    page = DISAGREEMENT_TEMPLATE.read_text(encoding="utf-8").replace("__DATA__", json.dumps(rows, ensure_ascii=False))
+    (folder / "lech.html").write_text(page, encoding="utf-8")
+    print(f"{len(rows)} cặp lệch ({sum(r['kind'] == 'nguoc' for r in rows)} ngược hẳn) → {folder / 'lech.html'}")
+
+
 def agree(folder=MOCKUP_FOLDER):
     from training.backtracking import analyze_ratings
 
@@ -321,11 +354,13 @@ def agree(folder=MOCKUP_FOLDER):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("page", "mockup", "ban-chay", "agree"))
+    parser.add_argument("command", choices=("page", "mockup", "ban-chay", "agree", "lech"))
     parser.add_argument("--folder", type=Path, default=BESTSELLER_FOLDER, help="thư mục của bản cần tính kappa (agree)")
     args = parser.parse_args()
     if args.command == "agree":
         agree(args.folder)
+    elif args.command == "lech":
+        disagreement_page(args.folder)
     else:
         {"page": page, "mockup": mockup_page, "ban-chay": bestseller_page}[args.command]()
 
