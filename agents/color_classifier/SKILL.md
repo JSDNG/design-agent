@@ -51,7 +51,7 @@ Cần Python 3.12+ và uv; gọi GPT thì cần biến môi trường `OPENAI_AP
 git clone -b feat/agent-server <repo> design-agent && cd design-agent
 uv sync --frozen --no-dev
 .venv/bin/python -m tools.measure_design --design a.png --style-code G18500 --color BLACK --color WHITE [--ai-review]
-AGENT_API_KEY=… .venv/bin/python -m app.api.main   # server phân loại qua API trên 127.0.0.1:8000; AGENT_DOCS=true thì thử ở /docs
+AGENT_API_KEY=… .venv/bin/python -m app.api.main   # server phân loại qua API trên 127.0.0.1:8001; AGENT_DOCS=true thì thử ở /docs
 ```
 Server cấu hình bằng biến môi trường (`.env.example`); chạy trên Debian bằng `deploy/debian/`. Mọi đường dẫn `/v1/*` cần header `Authorization: Bearer <AGENT_API_KEY>`.
 

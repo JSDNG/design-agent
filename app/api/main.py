@@ -4,7 +4,7 @@ Không ghi database của hệ thống gọi; chỉ lưu hàng đợi job của 
 Cấu hình bằng biến môi trường, xem `.env.example` và docs/integration/nhung-agent-vao-inkmotion.md.
 
 Chạy từ gốc repo:
-    AGENT_API_KEY=… .venv/bin/python -m app.api.main                 # http://127.0.0.1:8000/docs
+    AGENT_API_KEY=… .venv/bin/python -m app.api.main                 # http://127.0.0.1:8001/docs
     .venv/bin/python -m app.api.main --no-auth                        # thử trên máy, chỉ 127.0.0.1
     AGENT_API_KEY=… .venv/bin/python -m app.api.main --host 0.0.0.0  # cho máy khác gọi (đặt sau HTTPS)
 """
@@ -271,7 +271,7 @@ def check_public_url(url):
         return
     parts = urllib.parse.urlparse(url)
     if parts.scheme not in ("http", "https") or not parts.hostname:
-        raise SystemExit("AGENT_URL phải có dạng https://<tên miền> (máy thử: http://127.0.0.1:8000)")
+        raise SystemExit("AGENT_URL phải có dạng https://<tên miền> (máy thử: http://127.0.0.1:8001)")
     if parts.scheme != "https" and not _loopback(parts.hostname):
         raise SystemExit("AGENT_URL phải là https khi không chạy trên chính máy này: khoá API đi qua mạng")
 
@@ -296,7 +296,7 @@ def check_startup(settings, host, no_auth):
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--host", default="127.0.0.1", help="mặc định chỉ máy này truy cập được")
-    parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--port", type=int, default=8001)
     parser.add_argument("--no-auth", action="store_true", help="bỏ kiểm khoá API, chỉ khi nghe 127.0.0.1")
     return parser.parse_args(argv)
 
