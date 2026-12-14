@@ -4,16 +4,16 @@ Chạy từ gốc repo:
     python -m evaluation.evaluators.run_trace_mockup run --provider codex [--limit 5] [--workers 4]
     python -m evaluation.evaluators.run_trace_mockup report
 
-run: code đo và áp luật mọi cặp của data/evaluation/cham_trace_v0.5/mockup/pairs.jsonl; ca khó gửi AI xem đúng ảnh
+run: code đo và áp luật mọi cặp của data/evaluation/cham_trace_v0.5/ban_chay/pairs.jsonl; ca khó gửi AI xem đúng ảnh
 mockup người chấm đã xem (images/<cặp>.png), lời dặn của ảnh mockup (vision.PROMPT_VERSIONS["mockup"]). Không đọc
-câu trả lời của người chấm. Kết quả ở mockup/agent/results-<luật>-<lời dặn>-<đường gọi AI>.jsonl, ghi sau mỗi ca;
-chạy lại bỏ qua ca đã xong. Mọi ca nối vào mockup/agent/runs.jsonl.
+câu trả lời của người chấm. Kết quả ở ban_chay/agent/results-<luật>-<lời dặn>-<đường gọi AI>.jsonl, ghi sau mỗi ca;
+chạy lại bỏ qua ca đã xong. Mọi ca nối vào ban_chay/agent/runs.jsonl.
 
 report: đọc nguoi-1.csv, nguoi-2.csv (xuất từ hai trang chấm) và trong-tai.csv nếu có. Nhãn cuối của một cặp là nhãn
 hai người cùng chọn; hai người lệch thì lấy nhãn trọng tài (người thứ ba chấm riêng các cặp lệch), chưa có thì cặp đó
 không tính điểm và được liệt kê. Ghi labels.jsonl và báo bảng chéo, số khớp, lỗi nặng (người Không hợp, agent Hợp)
 trên số ca Không hợp theo mốc tools.release.HEAVY_ERROR_LIMIT (cổng cứng, review 12/12), cùng hai chỉ số chính: bắt được
-màu chìm và hạ nhầm màu Hợp. Lần report đầu khoá bộ test cho bản đã đo (mockup/agent/da-doi-chieu.json): bản luật hoặc
+màu chìm và hạ nhầm màu Hợp. Lần report đầu khoá bộ test cho bản đã đo (ban_chay/agent/da-doi-chieu.json): bản luật hoặc
 lời dặn khác không chạy được trên bộ này nữa, phải đo trên bộ test kế tiếp.
 """
 
@@ -33,7 +33,7 @@ from training.backtracking import analyze_ratings, new_trace
 from training.datasets import hex_table
 
 VERSION = new_trace.VERSION
-FOLDER = new_trace.MOCKUP_FOLDER
+FOLDER = new_trace.BESTSELLER_FOLDER  # bản màu bán chạy (review 12/12 bước 2)
 OUT = FOLDER / "agent"
 IMAGE_KIND = "mockup"
 PROMPT_VERSION = vision.PROMPT_VERSIONS[IMAGE_KIND]

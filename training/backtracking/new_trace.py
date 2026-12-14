@@ -3,7 +3,8 @@
 Chạy từ gốc repo:
     python -m training.backtracking.new_trace page    # chọn cặp, dựng ảnh và trang chấm data/evaluation/cham_trace_v0.5/
     python -m training.backtracking.new_trace mockup  # bản trên mockup chuẩn G5000, 150 cặp, hai trang cho hai người chấm mù
-    python -m training.backtracking.new_trace agree   # sau khi có mockup/nguoi-1.csv và nguoi-2.csv: kappa và cặp lệch
+    python -m training.backtracking.new_trace ban-chay  # bản dùng để đo: chỉ màu bán chạy, ~150 cặp, ghi ban_chay/
+    python -m training.backtracking.new_trace agree   # sau khi có ban_chay/nguoi-1.csv và nguoi-2.csv: kappa và cặp lệch
 
 Bản mockup (review 12/12: ~150 cặp, hai người chấm mù, kappa ≥ 0,6): giữ cặp của bản đầu có màu G5000 trên mockup
 chuẩn (bỏ cặp loại áo khác: chưa có mockup), thêm cặp mới từ design chưa dùng × màu G5000 cho đủ QUOTA_MOCKUP. Ghi ở
@@ -39,6 +40,15 @@ QUOTA_MOCKUP = {"nguy": 80, "giua": 45, "ro": 25}
 RATERS = ("nguoi-1", "nguoi-2")
 LABELS = {"hop": "Hợp", "can_nhac": "Cân nhắc", "khong_hop": "Không hợp"}
 KAPPA_TARGET = 0.6
+# Bản dựng lại theo review 12/12 bước 2 (người dùng 14/12: file đơn đang dùng thay cho đơn 6 tháng): chỉ màu bán chạy
+# (90% đơn mỗi loại áo, docs/data/mau-ban-chay-theo-loai-ao.md) có mockup chuẩn G5000 cùng hex. Ít màu hơn nên mỗi hex
+# được nhiều cặp hơn. Nhóm "nguy" lớn để có ≥ 50 ca Không hợp (đếm thật sau khi chấm).
+BESTSELLER_FOLDER = FOLDER / "ban_chay"
+QUOTA_BESTSELLER = {"nguy": 90, "giua": 40, "ro": 20}
+MAX_PER_HEX_BESTSELLER = 12
+# Cùng tên màu cùng hex ở mọi kiểu áo, nên mỗi màu chỉ một cặp loại áo × màu: loại áo nhiều đơn hơn trong bảng bán chạy.
+GROUP_PRIORITY = ("Sweatshirt", "Hoodie", "T-Shirt", "Youth")
+MOCKUP_STYLE = "G5000"
 MAX_PER_HEX = 3
 MEASURE_SIDE = 512  # chỉ để chọn cặp, không phải số đo của agent
 CLOSE_DELTA_E, CLOSE_LIGHTNESS = 20, 15
@@ -234,6 +244,74 @@ def mockup_page(source=FOLDER, folder=MOCKUP_FOLDER):
           f"tổng {len(pairs)} → {folder}")
 
 
+def bestseller_palette(scope, standard, mockups, mockup_style=MOCKUP_STYLE, priority=GROUP_PRIORITY):
+    """([(hex, mã kiểu áo, màu)], {(loại áo, màu): lý do bỏ}) cho các cặp (loại áo, màu) bán chạy.
+
+    Giữ khi loại áo có mã trong bảng màu chuẩn (lấy mã đầu), màu có hex chuẩn ở mã đó, có mockup chuẩn, và hex trùng
+    hex của mockup (mockup tô theo hex của mockup_style). Màu bán chạy ở nhiều loại áo chỉ giữ loại áo đứng trước
+    trong priority."""
+    from training.datasets import standard_colors
+
+    def rank(item):
+        group, name = item
+        return (name, priority.index(group) if group in priority else len(priority), group)
+
+    palette, skipped, kept = [], {}, set()
+    for group, name in sorted(scope, key=rank):
+        if name in kept:
+            continue
+        codes = standard_colors.PRODUCT_STYLES.get(group)
+        value = standard.get(codes[0], {}).get(name) if codes else None
+        if value is None:
+            skipped[(group, name)] = "loại áo chưa có bảng màu chuẩn" if not codes else "màu chưa có hex chuẩn"
+        elif name not in mockups:
+            skipped[(group, name)] = "chưa có mockup chuẩn"
+        elif standard.get(mockup_style, {}).get(name) != value:
+            skipped[(group, name)] = f"hex khác mockup {mockup_style}"
+        else:
+            palette.append((value, codes[0], name))
+            kept.add(name)
+    return palette, skipped
+
+
+def trace_designs(folder=FOLDER):
+    """Design (mã băm đủ) của các bản trace-v0.5 chưa ai chấm: dùng lại được khi dựng lại bộ test."""
+    found = set()
+    for path in (folder / "pairs.jsonl", folder / "mockup" / "pairs.jsonl"):
+        if path.exists():
+            found |= {Path(p["local_path"]).stem for p in _read_pairs(path.parent)}
+    return found
+
+
+def bestseller_page(folder=BESTSELLER_FOLDER):
+    from training.datasets import popular_scope, standard_mockups
+
+    if (folder / "pairs.jsonl").exists():
+        raise SystemExit(f"Đã có {folder}; không tạo lại để câu trả lời không lệch cặp.")
+    for rater in RATERS:
+        if (FOLDER / "mockup" / f"{rater}.csv").exists():
+            raise SystemExit("Đã có người chấm bản mockup cũ; hỏi người trước khi bỏ bản đó.")
+    table = standard_mockups.rows()
+    palette, skipped = bestseller_palette(popular_scope.load_scope(), standard_colors.load(), table)
+    designs = sorted(set(free_designs()) | trace_designs())
+    with ProcessPoolExecutor() as pool:
+        candidates = [c for found in pool.map(_measure, [(sha, palette) for sha in designs]) for c in found]
+    pairs = select(candidates, QUOTA_BESTSELLER, MAX_PER_HEX_BESTSELLER)
+    for pair in pairs:
+        standard_mockups.compose(design_store.ensure(ROOT / pair["local_path"]), pair["color_name"],
+                                 folder / "images" / f"{pair['pair_id']}.png", table=table)
+    (folder / "pairs.jsonl").write_text("".join(json.dumps(p, ensure_ascii=False) + "\n" for p in pairs),
+                                        encoding="utf-8")
+    for rater in RATERS:
+        (folder / f"index-{rater}.html").write_text(
+            rating_pairs.render_page(pairs, f"trace_v0_5_ban_chay_{rater.replace('-', '_')}"), encoding="utf-8")
+    groups = {name: sum(group_of(c["close"]) == name for c in candidates) for name in QUOTA_BESTSELLER}
+    print(f"màu bán chạy dùng được {len(palette)} (bỏ {len(skipped)}: "
+          + "; ".join(f"{g} {n}: {why}" for (g, n), why in skipped.items()) + ")")
+    print(f"design {len(designs)}, ứng viên theo nhóm {groups}, chọn {len(pairs)} cặp, "
+          f"{len({p['color_hex'] for p in pairs})} hex → {folder}")
+
+
 def agree(folder=MOCKUP_FOLDER):
     from training.backtracking import analyze_ratings
 
@@ -243,9 +321,13 @@ def agree(folder=MOCKUP_FOLDER):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("page", "mockup", "agree"))
-    command = parser.parse_args().command
-    {"page": page, "mockup": mockup_page, "agree": agree}[command]()
+    parser.add_argument("command", choices=("page", "mockup", "ban-chay", "agree"))
+    parser.add_argument("--folder", type=Path, default=BESTSELLER_FOLDER, help="thư mục của bản cần tính kappa (agree)")
+    args = parser.parse_args()
+    if args.command == "agree":
+        agree(args.folder)
+    else:
+        {"page": page, "mockup": mockup_page, "ban-chay": bestseller_page}[args.command]()
 
 
 if __name__ == "__main__":

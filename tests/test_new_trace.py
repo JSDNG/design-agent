@@ -94,3 +94,32 @@ class AgreementTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class BestsellerTest(unittest.TestCase):
+    """Bản dựng lại theo review 12/12 bước 2: chỉ màu bán chạy (90% đơn theo loại áo) có mockup chuẩn."""
+
+    SCOPE = {("Sweatshirt", "BLACK"), ("Sweatshirt", "SAND"), ("Hoodie", "BLACK"), ("T-Shirt", "DAISY"),
+             ("Comfort Colors Tee", "PEPPER"), ("Youth", "NAVY")}
+    STANDARD = {"G18000": {"BLACK": "#25282a", "SAND": "#dccdb5"}, "G18500": {"BLACK": "#25282a"},
+                "G5000": {"BLACK": "#25282a", "SAND": "#dccdb5", "DAISY": "#fed141", "NAVY": "#263147"},
+                "G5000B": {"NAVY": "#999999"}}
+    MOCKUPS = {"BLACK": "b.png", "SAND": "s.png", "NAVY": "n.png"}
+
+    def test_only_gildan_bestsellers_with_a_same_hex_mockup_are_kept(self):
+        palette, skipped = new_trace.bestseller_palette(self.SCOPE, self.STANDARD, self.MOCKUPS)
+        self.assertEqual(sorted(palette), [("#25282a", "G18000", "BLACK"), ("#dccdb5", "G18000", "SAND")])  # BLACK: Sweatshirt trước Hoodie
+        self.assertEqual(skipped, {("T-Shirt", "DAISY"): "chưa có mockup chuẩn",
+                                   ("Comfort Colors Tee", "PEPPER"): "loại áo chưa có bảng màu chuẩn",
+                                   ("Youth", "NAVY"): "hex khác mockup G5000"})
+
+    def test_designs_already_in_the_unrated_trace_can_be_reused(self):
+        import json
+        import tempfile
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "mockup").mkdir()
+            (root / "pairs.jsonl").write_text(json.dumps(pair("t5-001", "aa")) + "\n", encoding="utf-8")
+            (root / "mockup/pairs.jsonl").write_text(json.dumps(pair("t5-101", "bb")) + "\n", encoding="utf-8")
+            self.assertEqual(new_trace.trace_designs(root), {"aa", "bb"})
