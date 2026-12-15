@@ -73,9 +73,8 @@ class SettingsTest(unittest.TestCase):
         service = classifier.default_service(Settings(api_key=None, ai_provider="codex"))
         service = dataclasses.replace(service, ai_available=lambda: False)
         with self.assertRaises(classifier.AiUnavailable) as caught:
-            service.validate_ai_review(True)
+            service.validate_ai()
         self.assertIn("codex", str(caught.exception))
-        service.validate_ai_review(False)  # không xin AI xem thì không cần
 
 
 class CodexAvailableTest(unittest.TestCase):

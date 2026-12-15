@@ -64,7 +64,7 @@ flowchart TD
   A[InkMotion: design_files có file mới, design dùng được] --> B[task Trigger.dev classify-design]
   S[InkMotion: lịch chạy lại khi agent đổi bản luật] --> B
   B --> C[ký link R2 có hạn 15 phút]
-  C --> D[POST /v1/design-classifications  Idempotency-Key<br/>design_url, style_code, colors, ai_review]
+  C --> D[POST /v1/design-classifications  Idempotency-Key<br/>design_url, style_code, colors]
   D --> E[(Server agent: hàng đợi SQLite)]
   E --> F[luồng xử lý: tải PNG → đo + luật<br/>ca khó → GPT qua OpenAI API]
   F --> G[lượt phân loại completed / failed]
@@ -91,8 +91,7 @@ Request của `POST /v1/design-classifications`:
 {
   "design_url": "https://<account>.r2.cloudflarestorage.com/…/front.png?X-Amz-Signature=…",
   "style_code": "G5000",
-  "colors": ["BLACK", "WHITE", "SPORT GREY"],
-  "ai_review": true
+  "colors": ["BLACK", "WHITE", "SPORT GREY"]
 }
 ```
 
@@ -116,10 +115,10 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 }
 ```
 
-- `decision_source`: `code` (luật tự quyết) hoặc `ai_review` (AI xem ảnh ghép quyết).
+- `decision_source`: `code` (luật tự quyết) hoặc `ai_review` (AI xem design trên mockup trơn quyết).
 - **Lượt phân loại hỏng sau khi đã nhận** (hiếm, design đã tải lúc nhận): `status: "failed"`, `error.code` là `internal_error`, hoặc `download_failed` khi file đã tải bị mất trên máy agent. Câu lỗi không chứa link hay chi tiết nội bộ.
 - **Lỗi của một màu** (AI lỗi, câu trả lời sai): màu đó có `status: "error"` và **không có nhãn**; các màu khác vẫn có kết quả.
-- `ai_review: false` thì ca khó giữ `status: "needs_vision"`, không nhãn.
+- Ca khó luôn gửi AI (không còn trường `ai_review` trong request, đổi 15/12); màu chưa có mockup trơn thì giữ `status: "needs_vision"`, không nhãn.
 
 **Lỗi trả ngay bằng mã HTTP**, mọi lỗi cùng một dạng; bên gọi phân loại bằng `error.code`, không đọc `message`:
 
@@ -136,14 +135,14 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 | 404 | `not_found` | Không có lượt phân loại này hoặc sai đường dẫn |
 | 409 | `idempotency_conflict` | `Idempotency-Key` đã dùng cho request khác |
 | 422 | `invalid_input` | Thiếu trường, sai kiểu; `details[].target` là trường sai, không nhắc lại giá trị gửi lên |
-| 503 | `ai_unavailable` | `ai_review: true` mà máy agent chưa sẵn sàng: chưa đặt `OPENAI_API_KEY` (openai) hoặc không có lệnh `codex` (codex) |
+| 503 | `ai_unavailable` | Máy agent chưa sẵn sàng cho AI: chưa đặt `OPENAI_API_KEY` (openai) hoặc không có lệnh `codex` (codex) |
 | 500 | `internal_error` | Lỗi nội bộ, không lộ chi tiết |
 
 **Kiểm ngay lúc nhận, chưa xếp hàng:**
 - link `https` bất kỳ, trừ địa chỉ mạng nội bộ (localhost, 10.x, 192.168.x, 169.254.169.254…), kể cả khi bị chuyển hướng vào đó: chặn để không ai dùng agent đọc dịch vụ nội bộ của máy chủ (SSRF);
 - **agent tải design ngay** và kiểm là PNG đủ; không tải được thì **502**, không xếp hàng. Hàng đợi chỉ giữ sha256 của file, không giữ link;
 - kiểu áo và màu phải có trong bảng chuẩn (`GET /v1/styles`); tên màu không phân biệt hoa thường;
-- `ai_review` cần server có `OPENAI_API_KEY` (hoặc Codex khi `AGENT_AI_PROVIDER=codex`), không có thì **503**;
+- AI xem ca khó cần server có `OPENAI_API_KEY` (hoặc Codex khi `AGENT_AI_PROVIDER=codex`), không có thì **503**;
 - 1–20 màu.
 
 ### 4.3 Hàng đợi, chống trùng, nhận kết quả
@@ -176,7 +175,7 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 flowchart TD
   A[Tạo listing tới bước tạo mockup] --> B[POST /v1/color-shortlists<br/>một mặt design, style_code, limit 10]
   B --> C[màu bán chạy trừ màu chìm rõ<br/>chỉ code, 2–6 giây]
-  C --> D[POST /v1/design-classifications<br/>colors = selected_colors, ai_review]
+  C --> D[POST /v1/design-classifications<br/>colors = selected_colors]
   D --> E[loại màu không hợp → trả về InkMotion]
   E --> F[gen mockup cho màu còn lại]
   F --> G[người dùng bỏ hoặc thêm màu → gen thẳng, không kiểm lại]
@@ -392,7 +391,7 @@ curl -s http://127.0.0.1:8001/health                          # ai_provider ph�
 ```
 
 - File systemd cho ghi `/var/lib/design-agent/.codex` để Codex tự làm mới đăng nhập. Đăng nhập hỏng (hết hạn, đổi mật khẩu) thì ca khó trả `status: "error"`, không gán nhãn, tới khi chạy lại `codex login --device-auth`.
-- Không có lệnh `codex` trong PATH thì request `ai_review: true` nhận **503**, và log lúc khởi động báo trước.
+- Không có lệnh `codex` trong PATH thì request phân loại nhận **503**, và log lúc khởi động báo trước.
 - Lệnh thử báo lỗi user namespace thì kernel chưa cho tạo namespace; bật lại rồi thử lại.
 
 ## 10. Codex hay OpenAI API

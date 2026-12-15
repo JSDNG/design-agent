@@ -19,7 +19,7 @@ from tests.test_api import REFERENCES, SCOPE, URL, fake_download, mockup_set, ne
 
 KEY = "khoa-thu-" + "x" * 32
 AUTH = {"Authorization": f"Bearer {KEY}"}
-REQUEST = {"design_url": URL, "style_code": "Hoodie", "colors": ["BLACK", "SAND"], "ai_review": True}
+REQUEST = {"design_url": URL, "style_code": "Hoodie", "colors": ["BLACK", "SAND"]}
 
 
 class JobStoreTest(unittest.TestCase):

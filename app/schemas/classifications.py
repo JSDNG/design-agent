@@ -40,7 +40,6 @@ class ClassificationInput(BaseModel):
     style_code: str = Field(description="Mã kiểu áo trong bảng màu chuẩn (GET /v1/styles)", examples=["G5000"])
     colors: list[str] = Field(min_length=1, max_length=MAX_COLORS, description="Tên màu áo trong bảng màu chuẩn",
                               examples=[["BLACK", "WHITE"]])
-    ai_review: bool = Field(False, description="Ca code chưa quyết được thì gửi ảnh ghép cho AI xem; mặc định không gửi")
 
 
 class ClassificationRequest(ClassificationInput):

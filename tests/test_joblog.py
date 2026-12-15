@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from app.core import classifier, jobs  # noqa: E402
 from app.core.joblog import JobLog, JobLogHandler  # noqa: E402
 
-REQUEST = {"design_sha256": "abc", "style_code": "G5000", "colors": ["BLACK"], "ai_review": True}
+REQUEST = {"design_sha256": "abc", "style_code": "G5000", "colors": ["BLACK"]}
 
 
 class JobLogTest(unittest.TestCase):

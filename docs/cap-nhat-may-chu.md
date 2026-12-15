@@ -73,7 +73,7 @@ Gửi thử một design có ca khó, bật AI (bộ lệnh đủ ở [api-curl.
 ```bash
 curl -s -X POST http://127.0.0.1:${AGENT_PORT:-8001}/v1/design-classifications \
   -H "Authorization: Bearer $AGENT_API_KEY" -H "Idempotency-Key: thu-p7-1" -H "Content-Type: application/json" \
-  -d '{"design_url": "https://…/a.png", "style_code": "G18000", "colors": ["BLACK", "SAND", "ROYAL"], "ai_review": true}'
+  -d '{"design_url": "https://…/a.png", "style_code": "G18000", "colors": ["BLACK", "SAND", "ROYAL"]}'
 curl -s http://127.0.0.1:${AGENT_PORT:-8001}/v1/design-classifications/<id> -H "Authorization: Bearer $AGENT_API_KEY"
 ```
 
@@ -81,8 +81,11 @@ Màu nào là ca khó thì có `ai_review.prompt_version = "p7"`. Không màu b�
 
 ## 5. Báo InkMotion
 
-API bỏ hai trường: `ai_review.image` (trước là `mockup` hoặc `flat`) và `prompt_versions` ở `/health`. Phía InkMotion
-đang đọc hai trường này thì bỏ đi; các trường còn lại không đổi.
+API bỏ hai trường trả về: `ai_review.image` (trước là `mockup` hoặc `flat`) và `prompt_versions` ở `/health`. Phía InkMotion
+đang đọc hai trường này thì bỏ đi.
+
+Request `POST /v1/design-classifications` **bỏ trường `ai_review`**: ca khó luôn gửi AI. Còn gửi `ai_review` thì nhận
+**422** (trường lạ), nên phía InkMotion phải bỏ trường này khỏi body cùng lúc cập nhật agent.
 
 ## Quay lại bản cũ
 

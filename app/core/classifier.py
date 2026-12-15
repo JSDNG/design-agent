@@ -62,8 +62,9 @@ class ClassificationService:
             table.setdefault(style, []).append(color)
         return {style: sorted(colors) for style, colors in sorted(table.items())}
 
-    def validate_ai_review(self, ai_review):
-        if ai_review and not self.ai_available():
+    def validate_ai(self):
+        """AI xem ca khó phải sẵn sàng (khoá OpenAI hoặc lệnh codex): kiểm lúc nhận request, trước khi tải design."""
+        if not self.ai_available():
             raise AiUnavailable(self.ai_unavailable)
 
     def validate_scope(self, style, colors):
@@ -108,9 +109,12 @@ class ClassificationService:
         path.write_bytes(body)
         return path
 
-    def classify(self, design, style, colors, ai_review, source):
-        """Đo, áp luật; ca khó gửi AI (GPT) khi ai_review; ghi nối nhật ký với kênh api."""
-        self.validate_ai_review(ai_review)
+    def classify(self, design, style, colors, source, ai_review=True):
+        """Đo, áp luật; ca khó gửi AI (GPT) xem design trên mockup trơn; ghi nối nhật ký với kênh api.
+
+        ai_review=False chỉ dùng cho chọn sơ bộ màu (chỉ code, trả ngay)."""
+        if ai_review:
+            self.validate_ai()
         try:
             result = self.measure(design, style, colors, self.scope, self.references(style))
         except ValueError as error:
@@ -132,7 +136,7 @@ class ClassificationService:
         Trả (kết quả đo đã ghi nhật ký, {"selected", "excluded", "spare"}).
         """
         self.validate_shortlist_style(style)
-        result = self.classify(design, style, self.popular[style], ai_review=False, source="shortlist")
+        result = self.classify(design, style, self.popular[style], source="shortlist", ai_review=False)
         return result, shortlist.pick(result, limit)
 
 

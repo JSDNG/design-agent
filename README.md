@@ -34,7 +34,7 @@ Gửi một lượt phân loại design (đủ bộ lệnh: [docs/integration/ap
 ```bash
 curl -X POST http://127.0.0.1:8001/v1/design-classifications -H "Authorization: Bearer $AGENT_API_KEY" -H "Idempotency-Key: thu-1" \
   -H "Content-Type: application/json" \
-  -d '{"design_url": "https://…/a.png", "style_code": "G5000", "colors": ["BLACK", "WHITE"], "ai_review": true}'
+  -d '{"design_url": "https://…/a.png", "style_code": "G5000", "colors": ["BLACK", "WHITE"]}'
 curl http://127.0.0.1:8001/v1/design-classifications/<id> -H "Authorization: Bearer $AGENT_API_KEY"
 ```
 
