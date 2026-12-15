@@ -108,25 +108,25 @@ curl -s --max-time 90 -X POST "$DESIGN_CLASSIFIER_URL/v1/design-classifications"
   -d '{
     "design_url": "https://<account>.r2.cloudflarestorage.com/<bucket>/designs/<id>/front.png?X-Amz-Signature=…",
     "style_code": "G5000",
-    "colors": ["WHITE", "SAND", "BLACK"],
-    "ai_review": true
+    "colors": ["WHITE", "SAND", "BLACK"]
   }'
 ```
 
-Body chỉ có 4 trường dưới; **trường khác bị từ chối (422)** để gõ sai tên không bị bỏ qua lặng lẽ.
+Body chỉ có 3 trường dưới; **trường khác bị từ chối (422)** để gõ sai tên không bị bỏ qua lặng lẽ.
 
 | Trường | Bắt buộc | Ý nghĩa |
 |---|---|---|
 | `design_url` | có | Link PNG đem in, `https` bất kỳ (không nhận địa chỉ mạng nội bộ). Agent **tải ngay lúc nhận** nên link có hạn vài phút là đủ; agent **không lưu link** |
 | `style_code` | có | Mã kiểu áo trong `GET /v1/styles` |
 | `colors` | có | 1–20 tên màu trong `GET /v1/styles` của kiểu áo đó; không phân biệt hoa thường |
-| `ai_review` | không (mặc định `false`) | `true`: ca code chưa quyết được thì gửi ảnh ghép cho AI xem. `false`: ca khó trả `needs_vision`, không nhãn |
 
 | Header | |
 |---|---|
 | `Idempotency-Key` | Nên gửi; tối đa 200 ký tự. Đề xuất `<design_file_id>:<sha256>:<style_code>:<màu đã sắp xếp>`. Gửi lại cùng khoá với **cùng file, kiểu áo, màu** thì nhận lại lượt cũ (**200**), không chấm lại, không tốn lượt AI, **kể cả khi link đã ký lại khác**. Cùng khoá mà khác file, kiểu áo hay màu thì **409** |
 
-Agent kiểm kiểu áo, màu, `ai_review` rồi **tải design ngay**. Sai hoặc không tải được thì trả lỗi luôn (mục 6), không xếp hàng; tải được thì trả **202** (lượt mới) hoặc **200** (đã có, cùng `Idempotency-Key`):
+Ca code chưa quyết được luôn gửi ảnh ghép cho AI xem, không cần bật.
+
+Agent kiểm kiểu áo, màu, AI sẵn sàng rồi **tải design ngay**. Sai hoặc không tải được thì trả lỗi luôn (mục 6), không xếp hàng; tải được thì trả **202** (lượt mới) hoặc **200** (đã có, cùng `Idempotency-Key`):
 
 ```json
 {"id": "10f39e0528704abeb38fdcfdfd268811", "status": "queued",
@@ -144,7 +144,7 @@ curl -s "$DESIGN_CLASSIFIER_URL/v1/design-classifications/10f39e0528704abeb38fdc
 
 `status`: `queued` → `running` → `completed` hoặc `failed`. Hỏi lại cách nhau khoảng 5 giây (trong task Trigger.dev dùng `wait.for`), tối đa khoảng 10 phút. Đo thật: phần code chấm xong trong 1–3 giây; mỗi màu gửi AI thêm khoảng 3–12 giây, các màu chạy lần lượt.
 
-Ví dụ đã xong (kết quả thật, `ai_review: true`; WHITE code tự quyết, BLACK là ca khó AI quyết):
+Ví dụ đã xong (kết quả thật; WHITE code tự quyết, BLACK là ca khó AI quyết):
 
 ```json
 {
@@ -185,7 +185,7 @@ Ví dụ đã xong (kết quả thật, `ai_review: true`; WHITE code tự quy�
 
 | Trường | Giá trị |
 |---|---|
-| `status` | `completed`: có nhãn. `needs_vision`: ca khó, chưa gửi AI (`ai_review: false`). `error`: AI lỗi hoặc trả lời sai, **không có nhãn**, các màu khác vẫn có kết quả; `note` nói lý do |
+| `status` | `completed`: có nhãn. `needs_vision`: ca khó chưa gửi AI vì màu chưa có mockup trơn (xem `note`). `error`: AI lỗi hoặc trả lời sai, **không có nhãn**, các màu khác vẫn có kết quả; `note` nói lý do |
 | `label` | `hop` (Hợp), `can_nhac` (Cân nhắc), `khong_hop` (Không hợp); `null` khi chưa có nhãn |
 | `score` | 0–10: Không hợp 0–3, Cân nhắc 4–6, Hợp 7–10 |
 | `reasons`, `reason_codes` | Tối đa 3 lý do tiếng Việt và mã lý do; màu Hợp thường để trống |
@@ -213,7 +213,7 @@ Cần `jq` (`brew install jq` / `apt install jq`). Hỏi lại tối đa 60 lầ
 ```bash
 ID=$(curl -s --max-time 90 -X POST "$DESIGN_CLASSIFIER_URL/v1/design-classifications" \
   -H "Authorization: Bearer $DESIGN_CLASSIFIER_API_KEY" -H "Content-Type: application/json" \
-  -d '{"design_url": "<link PNG>", "style_code": "G5000", "colors": ["BLACK", "WHITE"], "ai_review": true}' | jq -r .id)
+  -d '{"design_url": "<link PNG>", "style_code": "G5000", "colors": ["BLACK", "WHITE"]}' | jq -r .id)
 
 for i in $(seq 60); do
   STATUS=$(curl -s "$DESIGN_CLASSIFIER_URL/v1/design-classifications/$ID" \
@@ -246,7 +246,7 @@ curl -s "$DESIGN_CLASSIFIER_URL/v1/design-classifications/$ID" -H "Authorization
 | 409 | `idempotency_conflict` | `Idempotency-Key` đã dùng cho file, kiểu áo hay màu khác | Dùng khoá khác cho request khác |
 | 422 | `invalid_input` | Thiếu trường, sai kiểu, có trường lạ; `details[].target` là trường sai (không nhắc lại giá trị gửi lên) | Sửa request |
 | 502 | `download_failed` | Không tải được design: máy chủ ảnh trả 403/404 (link hết hạn), lỗi, hết giờ, file cụt. `message` nói lý do, không chứa link | 403/404: ký link mới rồi gửi lại, **cùng `Idempotency-Key`**; lỗi mạng: thử lại có giãn cách |
-| 503 | `ai_unavailable` | `ai_review: true` mà agent chưa có khoá AI | Thử lại sau, hoặc gửi `ai_review: false` |
+| 503 | `ai_unavailable` | Agent chưa sẵn sàng để AI xem ca khó (vd. chưa có khoá AI) | Thử lại sau; còn lỗi thì báo bên agent |
 | 500 | `internal_error` | Lỗi nội bộ của agent | Thử lại có giãn cách; quá 3 lần thì báo bên agent |
 | 502/503/504 từ reverse proxy, lỗi mạng, hết timeout | (không có thân JSON) | Agent tắt, đang khởi động lại, hoặc tải design quá lâu | Thử lại có giãn cách, **cùng `Idempotency-Key`** |
 
@@ -265,7 +265,7 @@ Request bị từ chối ngay lúc gửi (400, 422, 502) chưa có `id`: gửi t
 ```bash
 curl -s --max-time 120 -X POST "$DESIGN_CLASSIFIER_URL/v1/instant-classifications" \
   -H "Authorization: Bearer $DESIGN_CLASSIFIER_API_KEY" \
-  -F "file=@front.png;type=image/png" -F "style_code=G5000" -F "colors=BLACK" -F "colors=WHITE" -F "ai_review=false"
+  -F "file=@front.png;type=image/png" -F "style_code=G5000" -F "colors=BLACK" -F "colors=WHITE"
 ```
 
 Trả thẳng phần `result` (cùng dạng mục 4), không qua hàng đợi. Trang thử API `/docs` chỉ bật trên máy chạy thử (`AGENT_DOCS=true`), máy chủ thật tắt.

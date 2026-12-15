@@ -140,13 +140,13 @@ class ApiTest(ApiCase):
         self.assertEqual(self.runs()[0]["run_id"], result["run_id"])
         self.assertNotIn("zipimgs", json.dumps(self.runs()))
 
-    def test_hard_case_stays_pending_unless_ai_review_is_asked_for(self):
-        sand = self.check(colors=["BLACK", "SAND"]).json()["result"]["colors"][1]
-        self.assertEqual((sand["status"], sand["label"]), ("needs_vision", None))
-        self.assertEqual(self.sent, [])
+    def test_ai_review_is_no_longer_a_request_field(self):
+        response = self.submit(colors=["SAND"], ai_review=True)
+        self.assertEqual((response.status_code, response.json()["error"]["details"][0]["target"]), (422, "ai_review"))
+        self.assertIsNone(self.store.claim_next())
 
     def test_ai_sees_only_the_hard_colour(self):
-        result = self.check(colors=["BLACK", "SAND"], ai_review=True).json()["result"]
+        result = self.check(colors=["BLACK", "SAND"]).json()["result"]
         black, sand = result["colors"]
         self.assertEqual(self.sent, [f"{result['design_id']}-SAND.png"])
         self.assertEqual((sand["label"], sand["decision_source"], sand["ai_review"]["prompt_version"],
@@ -154,22 +154,25 @@ class ApiTest(ApiCase):
         self.assertIsNone(black["ai_review"])
 
     def test_ai_sees_the_design_on_the_plain_mockup(self):
-        self.check(colors=["SAND"], ai_review=True)
+        self.check(colors=["SAND"])
         with Image.open(Path(self.folder.name) / "out" / "images" / self.sent[0]) as image:
             self.assertEqual(image.size, (200, 200))
 
     def test_hard_colour_without_a_mockup_is_not_sent_to_the_ai(self):
         self.service = dataclasses.replace(self.service, mockups=mockup_set(self.folder.name, names=("BLACK",)))
-        sand = self.check(colors=["SAND"], ai_review=True).json()["result"]["colors"][0]
+        sand = self.check(colors=["SAND"]).json()["result"]["colors"][0]
         self.assertEqual(self.sent, [])
         self.assertEqual((sand["status"], sand["label"], sand["ai_review"]), ("needs_vision", None, None))
         self.assertEqual(sand["note"], workflow.NO_MOCKUP_NOTE)
 
-    def test_ai_requested_but_not_installed_is_503(self):
+    def test_ai_not_ready_is_503_before_downloading(self):
         self.service = dataclasses.replace(self.service, ai_available=lambda: False)
-        response = self.submit(colors=["SAND"], ai_review=True)
-        self.assertEqual(response.status_code, 503)
-        self.assertEqual(response.json()["error"]["code"], "ai_unavailable")
+        instant = self.client.post("/v1/instant-classifications", files={"file": ("a.png", png_bytes(), "image/png")},
+                                   data={"style_code": "Hoodie", "colors": ["BLACK"]})
+        for response in (self.submit(colors=["SAND"]), instant):
+            self.assertEqual((response.status_code, response.json()["error"]["code"]), (503, "ai_unavailable"))
+        self.assertEqual(self.downloads, [])
+        self.assertIsNone(self.store.claim_next())
 
     def test_any_public_https_link_is_downloaded_at_submit(self):
         response = self.submit(design_url="https://cdn.bat-ky.example/x/front.png?sig=1", colors=["BLACK"])
@@ -205,8 +208,7 @@ class ApiTest(ApiCase):
         self.assertIsNone(self.store.claim_next())
 
     def test_each_classification_has_a_log_by_id_without_the_link(self):
-        accepted = self.submit(design_url="https://cdn.example.com/a.png?sig=bimat", colors=["BLACK", "SAND"],
-                               ai_review=True)
+        accepted = self.submit(design_url="https://cdn.example.com/a.png?sig=bimat", colors=["BLACK", "SAND"])
         self.runner.run_pending()
         classification_id = accepted.json()["id"]
         lines = self.runner.journal.read(classification_id)
@@ -218,7 +220,7 @@ class ApiTest(ApiCase):
         self.submit(design_url="https://cdn.example.com/a.png?sig=bimat", colors=["sand"])
         queued = self.store.claim_next()["request"]
         self.assertEqual(queued, {"design_sha256": hashlib.sha256(png_bytes()).hexdigest(), "style_code": "Hoodie",
-                                  "colors": ["SAND"], "ai_review": False})
+                                  "colors": ["SAND"]})
 
     def test_unknown_style_or_colour_is_refused_before_queueing_with_choices(self):
         response = self.submit(colors=["NAVY", "black"])
@@ -276,6 +278,10 @@ class ShortlistApiTest(ApiCase):
         self.assertEqual(self.sent, [], "chọn sơ bộ không gọi AI")
         self.assertIsNone(self.store.claim_next(), "chọn sơ bộ trả ngay, không xếp hàng")
 
+    def test_shortlist_works_when_the_ai_is_not_ready(self):
+        self.service = dataclasses.replace(self.service, ai_available=lambda: False)
+        self.assertEqual(self.shortlist().status_code, 200)
+
     def test_limit_keeps_the_rest_as_spare(self):
         body = self.shortlist(limit=1).json()
         self.assertEqual((body["selected_colors"], body["spare_colors"]), (["SAND"], ["BLACK"]))
@@ -283,7 +289,7 @@ class ShortlistApiTest(ApiCase):
     def test_run_is_logged_without_the_link(self):
         body = self.shortlist(design_url="https://cdn.example.com/a.png?sig=bimat").json()
         self.assertEqual(self.runs()[0]["run_id"], body["run_id"])
-        self.assertEqual(self.runs()[0]["input"], {"source": "shortlist", "ai_review": False})
+        self.assertEqual(self.runs()[0]["input"], {"source": "shortlist"})
         self.assertNotIn("bimat", json.dumps(self.runs()))
 
     def test_style_without_best_sellers_is_400_with_choices(self):

@@ -35,7 +35,7 @@ class DownloadError(RuntimeError):
 
 
 class AiUnavailable(RuntimeError):
-    """Request muốn AI xem ca khó nhưng máy chưa sẵn sàng (chưa đặt OPENAI_API_KEY, chưa cài codex): trả 503."""
+    """Máy chưa sẵn sàng để AI xem ca khó (chưa đặt OPENAI_API_KEY, chưa cài codex): trả 503."""
 
 
 @dataclass(frozen=True)
@@ -62,8 +62,9 @@ class ClassificationService:
             table.setdefault(style, []).append(color)
         return {style: sorted(colors) for style, colors in sorted(table.items())}
 
-    def validate_ai_review(self, ai_review):
-        if ai_review and not self.ai_available():
+    def require_ai(self):
+        """AI phải sẵn sàng để xem ca khó; kiểm lúc nhận request, trước khi tải design."""
+        if not self.ai_available():
             raise AiUnavailable(self.ai_unavailable)
 
     def validate_scope(self, style, colors):
@@ -108,17 +109,23 @@ class ClassificationService:
         path.write_bytes(body)
         return path
 
-    def classify(self, design, style, colors, ai_review, source):
-        """Đo, áp luật; ca khó gửi AI (GPT) khi ai_review; ghi nối nhật ký với kênh api."""
-        self.validate_ai_review(ai_review)
+    def classify(self, design, style, colors, source):
+        """Đo, áp luật, gửi AI (GPT) xem ca khó; ghi nối nhật ký với kênh api."""
+        self.require_ai()
+        result = self._measure(design, style, colors)
+        images = workflow.previews(design, result, self.mockups.get(style), self.out_dir)
+        workflow.add_vision(result, images, self.ask, model=self.ai_model)
+        return self._record(result, source)
+
+    def _measure(self, design, style, colors):
+        """Đo và áp luật, chỉ code."""
         try:
-            result = self.measure(design, style, colors, self.scope, self.references(style))
+            return self.measure(design, style, colors, self.scope, self.references(style))
         except ValueError as error:
             raise InputError(str(error)) from error
-        if ai_review:
-            images = workflow.previews(design, result, self.mockups.get(style), self.out_dir)
-            workflow.add_vision(result, images, self.ask, model=self.ai_model)
-        result["input"] = {"source": source, "ai_review": ai_review}
+
+    def _record(self, result, source):
+        result["input"] = {"source": source}
         return workflow.record_run(result, Path(self.out_dir) / "runs.jsonl", channel="api")
 
     def validate_shortlist_style(self, style):
@@ -132,7 +139,7 @@ class ClassificationService:
         Trả (kết quả đo đã ghi nhật ký, {"selected", "excluded", "spare"}).
         """
         self.validate_shortlist_style(style)
-        result = self.classify(design, style, self.popular[style], ai_review=False, source="shortlist")
+        result = self._record(self._measure(design, style, self.popular[style]), source="shortlist")
         return result, shortlist.pick(result, limit)
 
 

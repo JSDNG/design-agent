@@ -68,12 +68,12 @@ docker compose logs --tail=100 | grep -i mockup
 - Có các dòng "màu chưa có mockup trơn (ca khó không gửi AI)" cho G5000B, G18000, G18500, G5000L, G2400: đúng, đây là
   màu ít bán chưa có mockup (mọi màu bán chạy đều có).
 
-Gửi thử một design có ca khó, bật AI (bộ lệnh đủ ở [api-curl.md](integration/api-curl.md)):
+Gửi thử một design có ca khó (bộ lệnh đủ ở [api-curl.md](integration/api-curl.md)):
 
 ```bash
 curl -s -X POST http://127.0.0.1:${AGENT_PORT:-8001}/v1/design-classifications \
   -H "Authorization: Bearer $AGENT_API_KEY" -H "Idempotency-Key: thu-p7-1" -H "Content-Type: application/json" \
-  -d '{"design_url": "https://…/a.png", "style_code": "G18000", "colors": ["BLACK", "SAND", "ROYAL"], "ai_review": true}'
+  -d '{"design_url": "https://…/a.png", "style_code": "G18000", "colors": ["BLACK", "SAND", "ROYAL"]}'
 curl -s http://127.0.0.1:${AGENT_PORT:-8001}/v1/design-classifications/<id> -H "Authorization: Bearer $AGENT_API_KEY"
 ```
 
@@ -81,7 +81,12 @@ Màu nào là ca khó thì có `ai_review.prompt_version = "p7"`. Không màu b�
 
 ## 5. Báo InkMotion
 
-API bỏ hai trường: `ai_review.image` (trước là `mockup` hoặc `flat`) và `prompt_versions` ở `/health`. Phía InkMotion
+**Request bỏ trường `ai_review`** (cả `/v1/design-classifications` và `/v1/instant-classifications`): ca khó luôn gửi AI xem.
+Còn gửi trường này tới `/v1/design-classifications` thì nhận **422**, nên phía gọi bỏ trường cùng lúc cập nhật agent.
+Khối `ai_review` trong kết quả từng màu vẫn giữ. Máy agent chưa có khoá AI thì mọi lượt phân loại nhận 503.
+`Idempotency-Key` đã dùng với `ai_review: true` vẫn trả lượt cũ; đã dùng với `false` thì 409, cần khoá mới.
+
+Response bỏ hai trường: `ai_review.image` (trước là `mockup` hoặc `flat`) và `prompt_versions` ở `/health`. Phía InkMotion
 đang đọc hai trường này thì bỏ đi; các trường còn lại không đổi.
 
 ## Quay lại bản cũ

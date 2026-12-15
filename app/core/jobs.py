@@ -54,6 +54,15 @@ def _canonical(request):
     return json.dumps(request, ensure_ascii=False, sort_keys=True)
 
 
+def _same_request(stored, text):
+    """Request đã lưu có trùng request mới không. Bản cũ lưu thêm ai_review; nay AI luôn xem ca khó nên
+    ai_review=true là cùng request, còn ai_review=false cho kết quả khác."""
+    old = json.loads(stored)
+    if old.get("ai_review") is True:
+        del old["ai_review"]
+    return _canonical(old) == text
+
+
 class JobStore:
     def __init__(self, path):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
@@ -79,7 +88,7 @@ class JobStore:
             if idempotency_key:
                 old = self._db.execute("select * from jobs where idempotency_key = ?", (idempotency_key,)).fetchone()
                 if old:
-                    if old["request"] != text:
+                    if not _same_request(old["request"], text):
                         raise IdempotencyConflict("Idempotency-Key đã dùng cho request khác")
                     return self._row(old), False
             job_id = uuid.uuid4().hex

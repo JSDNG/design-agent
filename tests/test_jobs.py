@@ -19,7 +19,7 @@ from tests.test_api import REFERENCES, SCOPE, URL, fake_download, mockup_set, ne
 
 KEY = "khoa-thu-" + "x" * 32
 AUTH = {"Authorization": f"Bearer {KEY}"}
-REQUEST = {"design_url": URL, "style_code": "Hoodie", "colors": ["BLACK", "SAND"], "ai_review": True}
+REQUEST = {"design_url": URL, "style_code": "Hoodie", "colors": ["BLACK", "SAND"]}
 
 
 class JobStoreTest(unittest.TestCase):
@@ -40,6 +40,14 @@ class JobStoreTest(unittest.TestCase):
         self.store.create(REQUEST, "k1")
         with self.assertRaises(jobs.IdempotencyConflict):
             self.store.create({**REQUEST, "colors": ["WHITE"]}, "k1")
+
+    def test_key_from_before_ai_review_was_dropped_still_finds_its_job(self):
+        old, _ = self.store.create({**REQUEST, "ai_review": True}, "k1")
+        again, created = self.store.create(REQUEST, "k1")
+        self.assertEqual((again["job_id"], created), (old["job_id"], False))
+        self.store.create({**REQUEST, "ai_review": False}, "k2")  # lượt cũ không có AI xem: kết quả khác, không dùng lại
+        with self.assertRaises(jobs.IdempotencyConflict):
+            self.store.create(REQUEST, "k2")
 
     def test_jobs_are_claimed_once_in_order(self):
         a, _ = self.store.create(REQUEST, None)

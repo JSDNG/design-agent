@@ -40,7 +40,6 @@ class ClassificationInput(BaseModel):
     style_code: str = Field(description="Mã kiểu áo trong bảng màu chuẩn (GET /v1/styles)", examples=["G5000"])
     colors: list[str] = Field(min_length=1, max_length=MAX_COLORS, description="Tên màu áo trong bảng màu chuẩn",
                               examples=[["BLACK", "WHITE"]])
-    ai_review: bool = Field(False, description="Ca code chưa quyết được thì gửi ảnh ghép cho AI xem; mặc định không gửi")
 
 
 class ClassificationRequest(ClassificationInput):
@@ -63,7 +62,7 @@ class AiReviewInfo(BaseModel):
 
 class ColorResult(BaseModel):
     color: str
-    status: ColorStatus = Field(description="completed: có nhãn; needs_vision: ca khó chưa gửi AI; error: AI lỗi, chưa có nhãn")
+    status: ColorStatus = Field(description="completed: có nhãn; needs_vision: ca khó chưa có mockup trơn nên chưa gửi AI; error: AI lỗi, chưa có nhãn")
     label: Label | None
     score: float | None = Field(description="0–10: Không hợp 0–3, Cân nhắc 4–6, Hợp 7–10")
     reason_codes: list[str]
@@ -178,7 +177,7 @@ class Health(BaseModel):
     version: str
     rule_version: str
     prompt_version: str = Field(description="Bản lời dặn AI (ảnh design trên mockup trơn)")
-    ai_model: str = Field(description="Model GPT dùng khi ai_review (OPENAI_MODEL)")
+    ai_model: str = Field(description="Model GPT xem ca khó (OPENAI_MODEL)")
     ai_provider: Literal["openai", "codex"] = Field(description="Đường gọi AI xem ca khó (AGENT_AI_PROVIDER)")
     metrics_version: str
 

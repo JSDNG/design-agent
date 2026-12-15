@@ -61,15 +61,15 @@ Server cấu hình bằng biến môi trường (`.env.example`); chạy trên D
 | `GET /health` | Phiên bản server, luật, lời dặn GPT, cách đo (không cần khoá) |
 | `GET /v1/styles` | Mã kiểu áo và màu kiểm tra được |
 | `POST /v1/color-shortlists` | Chọn sơ bộ màu khi tạo mockup. JSON: `design_url`, `style_code`, `limit` (mặc định 10). Trả ngay `selected_colors`, `excluded_colors` (kèm lý do), `spare_colors` |
-| `POST /v1/design-classifications` | Nhận lượt phân loại, xử lý nền. JSON: `design_url`, `style_code` (mã kiểu áo), `colors`, `ai_review`; header `Idempotency-Key` chống trùng. Trả 202 và `classification_id` |
+| `POST /v1/design-classifications` | Nhận lượt phân loại, xử lý nền. JSON: `design_url`, `style_code` (mã kiểu áo), `colors`; ca khó luôn gửi AI xem; header `Idempotency-Key` chống trùng. Trả 202 và `classification_id` |
 | `GET /v1/design-classifications/{classification_id}` | `queued` / `running` / `completed` / `failed`, kèm kết quả hoặc lỗi |
 | `POST /v1/instant-classifications` | Chỉ để thử tay: tải PNG lên, đợi kết quả ngay trong response |
 
-Lỗi cùng một dạng `{"error": {"code", "message", "details"?}}`: 400 `invalid_input` (link không nhận được, kiểu áo hoặc màu không có trong bảng chuẩn, file không phải PNG), 401 `unauthorized`, 404 `not_found`, 409 `idempotency_conflict`, 422 `invalid_input` (thiếu trường), 503 `ai_unavailable` (muốn AI xem mà máy chưa sẵn sàng: chưa đặt `OPENAI_API_KEY`, hoặc không có lệnh `codex` khi `AGENT_AI_PROVIDER=codex`), 500 `internal_error`. Lượt phân loại hỏng khi tải design: `status: failed`, `error.code: download_failed`. Trong API `decision_source` của ca AI quyết là `ai_review` (hợp đồng nội bộ ghi `gpt_vision`). Chi tiết: `docs/integration/nhung-agent-vao-inkmotion.md` trong repo nguồn.
+Lỗi cùng một dạng `{"error": {"code", "message", "details"?}}`: 400 `invalid_input` (link không nhận được, kiểu áo hoặc màu không có trong bảng chuẩn, file không phải PNG), 401 `unauthorized`, 404 `not_found`, 409 `idempotency_conflict`, 422 `invalid_input` (thiếu trường), 503 `ai_unavailable` (máy chưa sẵn sàng để AI xem ca khó: chưa đặt `OPENAI_API_KEY`, hoặc không có lệnh `codex` khi `AGENT_AI_PROVIDER=codex`), 500 `internal_error`. Lượt phân loại hỏng khi tải design: `status: failed`, `error.code: download_failed`. Trong API `decision_source` của ca AI quyết là `ai_review` (hợp đồng nội bộ ghi `gpt_vision`). Chi tiết: `docs/integration/nhung-agent-vao-inkmotion.md` trong repo nguồn.
 
 ## Phạm vi và an toàn
 - Chỉ ghi file kết quả, nhật ký và hàng đợi trên máy (`AGENT_DATA_DIR`, mặc định `data/`). Không ghi database của hệ thống gọi; không sửa design, listing, file in hay dữ liệu tài chính.
-- Ảnh chỉ gửi GPT khi người gọi bật gửi, và chỉ ca khó. Không gửi link, token hay dữ liệu shop.
+- Ảnh chỉ gửi GPT với ca khó: API luôn gửi, lệnh `tools.measure_design` chỉ gửi khi có `--ai-review`. Không gửi link, token hay dữ liệu shop.
 - Link design nhận mọi https ra Internet, chặn địa chỉ mạng nội bộ (cả khi chuyển hướng). Tải ngay lúc nhận; không tải được thì 502 `download_failed`. Server không lưu link; kết quả và câu lỗi không chứa link.
 
 ## Tài liệu

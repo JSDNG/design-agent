@@ -53,7 +53,7 @@ def processor(service):
     """Xử lý một lượt phân loại (design đã tải lúc nhận): đo, gửi AI ca khó; trả kết quả dạng ClassificationResult."""
     def process(request):
         design = service.design_path(request["design_sha256"])
-        result = service.classify(design, request["style_code"], request["colors"], request["ai_review"], source="api")
+        result = service.classify(design, request["style_code"], request["colors"], source="api")
         return ClassificationResult.from_result(result).model_dump(mode="json")
     return process
 
@@ -184,7 +184,7 @@ def _errors(*codes):
     described = {400: "Request sai: link không phải https hoặc trỏ vào mạng nội bộ, kiểu áo hay màu không có, file không phải PNG",
                  401: "Sai hoặc thiếu khoá API", 404: "Không có lượt phân loại này",
                  409: "Idempotency-Key đã dùng cho request khác", 422: "Request sai định dạng (thiếu trường, sai kiểu)",
-                 502: "Không tải được design từ link (máy chủ lỗi, hết giờ, file cụt hoặc không phải PNG)", 503: "Muốn AI xem mà máy agent chưa sẵn sàng (AGENT_AI_PROVIDER=openai: chưa đặt OPENAI_API_KEY; codex: chưa cài Codex CLI)"}
+                 502: "Không tải được design từ link (máy chủ lỗi, hết giờ, file cụt hoặc không phải PNG)", 503: "Máy agent chưa sẵn sàng để AI xem ca khó (AGENT_AI_PROVIDER=openai: chưa đặt OPENAI_API_KEY; codex: chưa cài Codex CLI)"}
     return {code: {"model": ErrorBody, "description": described[code]} for code in codes}
 
 
@@ -210,10 +210,10 @@ def create_classification(request: ClassificationRequest, service: Service, runn
     tải được mới xếp hàng. Hàng đợi giữ sha256 của file, không giữ link (link có hạn, có chữ ký); chống trùng cũng so
     theo file nên InkMotion thử lại bằng link ký mới vẫn nhận lại lượt cũ."""
     service.validate_scope(request.style_code, request.colors)
-    service.validate_ai_review(request.ai_review)
+    service.require_ai()
     design = service.fetch(request.design_url)
     queued = {"design_sha256": design.stem, "style_code": request.style_code,
-              "colors": classifier.color_names(request.colors), "ai_review": request.ai_review}
+              "colors": classifier.color_names(request.colors)}
     job, created = runner.store.create(queued, idempotency_key)
     runner.record(job["job_id"], "received" if created else "repeated", request=queued,
                   idempotency_key=idempotency_key)
@@ -239,11 +239,12 @@ def get_classification(classification_id: str, runner: Runner):
 def create_instant_classification(file: Annotated[UploadFile, File(description="PNG đem in")],
                          style_code: Annotated[str, Form()],
                          colors: Annotated[list[str], Form(min_length=1, max_length=MAX_COLORS)],
-                         service: Service, ai_review: Annotated[bool, Form()] = False):
+                         service: Service):
     """Chỉ để người thử: tải file PNG lên, đợi kết quả ngay trong response. Hệ thống gọi dùng /v1/design-classifications."""
     service.validate_scope(style_code, colors)
+    service.require_ai()
     design = service.save_upload(file.file.read(classifier.MAX_UPLOAD_BYTES + 1))
-    return ClassificationResult.from_result(service.classify(design, style_code, colors, ai_review, source="upload"))
+    return ClassificationResult.from_result(service.classify(design, style_code, colors, source="upload"))
 
 
 @app.post("/v1/color-shortlists", response_model=ColorShortlist, dependencies=Authorized,
@@ -307,7 +308,7 @@ def main():
     settings = get_settings()
     check_startup(settings, args.host, args.no_auth)
     if not get_service().ai_available():
-        log.warning("AI xem ca khó (%s) chưa sẵn sàng: %s. Request ai_review=true sẽ nhận 503.",
+        log.warning("AI xem ca khó (%s) chưa sẵn sàng: %s. Mọi lượt phân loại sẽ nhận 503.",
                     settings.ai_provider, get_service().ai_unavailable)
     uvicorn.run(app, host=args.host, port=args.port, server_header=False)
 
