@@ -7,7 +7,7 @@
 - Agent dùng luật v4.2 + lời dặn [p7](loi-dan-gpt-p7.md) cho ảnh mockup (người duyệt 14/12, giữ cả ba đoạn nới). Gildan vẫn **chạy ngầm**: seller chỉ thấy cảnh báo ở màu code tự quyết Không hợp.
 - Màu áo: GPT xem design trên **mockup trơn** chuẩn (Gildan 5000 mặt trước); số đo của code tính trên hex chuẩn, trùng màu vải của chính mockup đó (lệch tối đa ΔE 0,6 trên 63 màu G5000). Không còn ảnh ghép phẳng.
 - Cổng nghiệm thu (review 12/12, không lấy trung bình): **lỗi nặng ≤ 2% số ca Không hợp** của bộ test hai người chấm mù, và bảo mật đạt. Chỉ số chính: bắt được màu chìm, và tỉ lệ hạ nhầm màu Hợp (màu đang bán được).
-- p7 đã đo một lần trên bộ test: **chưa qua cổng** vì một lỗi nặng, và **hạ nhầm khoảng một phần tư số màu Hợp** (21/80). Chỉ dùng hai con số tổng này; không tìm hiểu ca nào của bộ test.
+- p7 đã đo một lần trên bộ test (nhãn cuối 15/12: người 1, designer, người thứ ba phân xử cặp lệch): **chưa qua cổng**, lỗi nặng 4/34 ca Không hợp, và **hạ nhầm gần một phần ba số màu Hợp** (26/82). Chỉ dùng các con số tổng này; không tìm hiểu ca nào của bộ test.
 - p7 trên 156 ca khó của dữ liệu tìm luật (ảnh mockup, Codex, nhãn sau đợt chấm lại 14/12: 100 Hợp, 22 Cân nhắc, 34 Không hợp):
 
   | | p6 mockup | p7 lần 1 | p7 lần 2 |
