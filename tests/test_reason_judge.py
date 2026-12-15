@@ -65,5 +65,34 @@ class AgreementTest(unittest.TestCase):
         self.assertFalse(reason_judge.agreement(human, ai)["trusted"])
 
 
+class SwapTest(unittest.TestCase):
+    def setUp(self):
+        colors = ["BLACK", "WHITE", "NAVY", "SAND"]
+        self.cases = {f"c{n}": {"color_id": colors[n % 4], "product_style": "G18000"} for n in range(12)}
+        self.answers = [answer(f"c{n}", "khong_hop", (f"Lý do của c{n}",)) for n in range(12)]
+        self.labels = {f"c{n}": "hop" if n < 3 else "khong_hop" for n in range(12)}
+
+    def test_real_cases_put_wrongly_downgraded_hop_first_and_skip_used_cases(self):
+        picked = reason_judge.select_with_swaps(self.answers, self.labels, self.cases, exclude={"c0"}, real=4, swapped=2)
+        real = [p for p in picked if p["swapped_from"] is None]
+        self.assertEqual(len(real), 4)
+        self.assertTrue({"c1", "c2"} <= {p["case_id"] for p in real})
+        self.assertNotIn("c0", [p["case_id"] for p in picked])
+
+    def test_swapped_cases_carry_the_reasons_of_another_case_on_another_colour(self):
+        picked = reason_judge.select_with_swaps(self.answers, self.labels, self.cases, exclude=set(), real=4, swapped=4)
+        swapped = [p for p in picked if p["swapped_from"]]
+        self.assertEqual(len(swapped), 4)
+        for p in swapped:
+            self.assertNotEqual(p["swapped_from"], p["case_id"])
+            self.assertEqual(p["reasons"], [f"Lý do của {p['swapped_from']}"])
+            self.assertNotEqual(self.cases[p["swapped_from"]]["color_id"], self.cases[p["case_id"]]["color_id"])
+        self.assertEqual(len({p["case_id"] for p in picked}), 8)
+
+    def test_swap_selection_is_stable(self):
+        first = reason_judge.select_with_swaps(self.answers, self.labels, self.cases, set(), 4, 4)
+        self.assertEqual(first, reason_judge.select_with_swaps(self.answers[::-1], self.labels, self.cases, set(), 4, 4))
+
+
 if __name__ == "__main__":
     unittest.main()
