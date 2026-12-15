@@ -53,7 +53,7 @@ class ClassificationService:
     ai_model: str | None = None  # chỉ để ghi vào kết quả; model thật gửi đi nằm trong `ask`
     ai_unavailable: str = ai.get(ai.DEFAULT).UNAVAILABLE  # câu báo 503 khi ai_available() sai
     popular: dict[str, list[str]] = field(default_factory=dict)  # kiểu áo → màu bán chạy, nhiều đơn trước
-    mockups: dict[str, dict] = field(default_factory=dict)  # kiểu áo → {màu: Mockup}; màu không có thì ảnh ghép phẳng
+    mockups: dict[str, dict] = field(default_factory=dict)  # kiểu áo → {màu: Mockup}; màu không có thì ca khó không gửi AI
 
     def styles(self):
         """{loại áo: [màu]} kiểm tra được."""
@@ -116,8 +116,7 @@ class ClassificationService:
         except ValueError as error:
             raise InputError(str(error)) from error
         if ai_review:
-            images = workflow.previews(design, result, self.references(style), self.out_dir,
-                                       mockups=self.mockups.get(style))
+            images = workflow.previews(design, result, self.mockups.get(style), self.out_dir)
             workflow.add_vision(result, images, self.ask, model=self.ai_model)
         result["input"] = {"source": source, "ai_review": ai_review}
         return workflow.record_run(result, Path(self.out_dir) / "runs.jsonl", channel="api")
@@ -145,11 +144,14 @@ def default_service(settings):
     table = colors.load()
     provider = ai.get(settings.ai_provider)
     standard = mockups.load(table, settings.mockup_images)
-    for style, missing in standard.missing.items():
-        log.info("Kiểu áo %s: %d màu có mockup chuẩn, %d màu chưa có ảnh (AI xem ảnh ghép phẳng)",
-                 style, len(standard.mockups.get(style, {})), len(missing))
+    for style, absent in standard.missing.items():
+        log.warning("Kiểu áo %s: %d dòng trong configs/mockups.csv chưa có ảnh trong %s", style, len(absent),
+                    settings.mockup_images)
+    usable = mockups.for_styles(standard.mockups, table)
+    for style, absent in mockups.missing(table, usable).items():
+        log.info("Kiểu áo %s: %d màu chưa có mockup trơn (ca khó không gửi AI): %s", style, len(absent), ", ".join(absent))
     return ClassificationService(
         scope=colors.scope(table), references=partial(colors.references, table), ask=partial(provider.ask, model=settings.ai_model), ai_model=settings.ai_model,
         download=partial(download.save, folder=settings.designs_dir), ai_available=provider.available, ai_unavailable=provider.UNAVAILABLE,
         out_dir=settings.runs_dir, designs_dir=settings.designs_dir, popular=colors.load_popular(table),
-        mockups=standard.mockups)
+        mockups=usable)

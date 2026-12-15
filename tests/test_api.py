@@ -51,6 +51,16 @@ def fake_download(folder, fetched, body=None):
     return lambda url: download.save(url, folder, fetch=fetch, resolve=public_dns)
 
 
+def mockup_set(folder, names=("BLACK", "SAND")):
+    """Kiểu áo Hoodie → {màu: Mockup} với ảnh áo trơn 200×200 trong folder; màu không có trong names thì chưa có mockup."""
+    found = {}
+    for name in names:
+        shirt = Path(folder) / f"{name.lower()}-front.png"
+        Image.new("RGBA", (200, 200), (90, 90, 90, 255)).save(shirt)
+        found[name] = mockup.Mockup(shirt, (50, 40, 100, 120))
+    return {"Hoodie": found}
+
+
 def needs_vision(design, style, colors, scope, references):
     """Kết quả code giả: SAND còn là ca khó để kiểm phần gửi GPT."""
     result = workflow.measure(design, style, colors, scope, references)
@@ -76,7 +86,7 @@ class ApiCase(unittest.TestCase):
         self.service = classifier.ClassificationService(
             scope=SCOPE, references=lambda style: REFERENCES, ask=ask, download=fake_download(root / "designs", self.downloads),
             ai_available=lambda: True, out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision,
-            ai_model="gpt-thu", popular=POPULAR)
+            ai_model="gpt-thu", popular=POPULAR, mockups=mockup_set(root))
         self.store = jobs.JobStore(root / "jobs.sqlite")
         self.runner = jobs.JobRunner(self.store, lambda request: main.processor(self.service)(request), workers=1,
                                      journal=JobLog(root / "logs"))
@@ -111,7 +121,7 @@ class ApiTest(ApiCase):
         body = self.client.get("/health").json()
         self.assertEqual((body["status"], body["rule_version"], body["prompt_version"], body["ai_model"]),
                          ("ok", "v4.2", "p7", "gpt-thu"))
-        self.assertEqual(body["prompt_versions"], {"flat": "p6", "mockup": "p7"})
+        self.assertNotIn("prompt_versions", body)
 
     def test_styles_list_the_colours_that_can_be_checked(self):
         body = self.client.get("/v1/styles").json()
@@ -140,23 +150,20 @@ class ApiTest(ApiCase):
         black, sand = result["colors"]
         self.assertEqual(self.sent, [f"{result['design_id']}-SAND.png"])
         self.assertEqual((sand["label"], sand["decision_source"], sand["ai_review"]["prompt_version"],
-                          sand["ai_review"]["model"], sand["seller_view"]), ("can_nhac", "ai_review", "p6", "gpt-thu", "khong_hien"))
+                          sand["ai_review"]["model"], sand["seller_view"]), ("can_nhac", "ai_review", "p7", "gpt-thu", "khong_hien"))
         self.assertIsNone(black["ai_review"])
 
-    def test_ai_sees_the_standard_mockup_when_the_colour_has_one(self):
-        shirt = Path(self.folder.name) / "sand-front.png"
-        Image.new("RGBA", (200, 200), (203, 185, 148, 255)).save(shirt)
-        self.service = dataclasses.replace(self.service,
-                                           mockups={"Hoodie": {"SAND": mockup.Mockup(shirt, (50, 40, 100, 120))}})
-        result = self.check(colors=["BLACK", "SAND"], ai_review=True).json()["result"]
-        self.assertEqual(self.sent, [f"{result['design_id']}-SAND-mockup.png"])
-        self.assertEqual(result["colors"][1]["ai_review"]["image"], "mockup")
-        self.assertEqual(result["colors"][1]["ai_review"]["prompt_version"], "p7")
+    def test_ai_sees_the_design_on_the_plain_mockup(self):
+        self.check(colors=["SAND"], ai_review=True)
+        with Image.open(Path(self.folder.name) / "out" / "images" / self.sent[0]) as image:
+            self.assertEqual(image.size, (200, 200))
 
-    def test_ai_sees_a_flat_square_without_a_mockup(self):
-        result = self.check(colors=["SAND"], ai_review=True).json()["result"]
-        self.assertEqual(result["colors"][0]["ai_review"]["image"], "flat")
-        self.assertEqual(result["colors"][0]["ai_review"]["prompt_version"], "p6")
+    def test_hard_colour_without_a_mockup_is_not_sent_to_the_ai(self):
+        self.service = dataclasses.replace(self.service, mockups=mockup_set(self.folder.name, names=("BLACK",)))
+        sand = self.check(colors=["SAND"], ai_review=True).json()["result"]["colors"][0]
+        self.assertEqual(self.sent, [])
+        self.assertEqual((sand["status"], sand["label"], sand["ai_review"]), ("needs_vision", None, None))
+        self.assertEqual(sand["note"], workflow.NO_MOCKUP_NOTE)
 
     def test_ai_requested_but_not_installed_is_503(self):
         self.service = dataclasses.replace(self.service, ai_available=lambda: False)

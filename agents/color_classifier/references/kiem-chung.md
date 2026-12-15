@@ -2,6 +2,22 @@
 
 # Kết quả kiểm chứng
 
+## Bản đang chạy: luật v4.2, lời dặn p7, mockup trơn (đo 15/12/2026)
+
+Bộ test `trace-v0.5`: 139 cặp design chưa dùng × màu bán chạy, ảnh mockup trơn, khoá cố định, agent chạy một lần trước khi có nhãn. Nhãn: hai người chấm mù độc lập (một người là designer), người thứ ba phân xử 54 cặp lệch.
+
+| Chỉ số | Kết quả |
+|---|---|
+| Lỗi nặng (màu chìm bị cho Hợp), **cổng cứng** | 4/34 ca Không hợp (11,8%; đạt khi ≤ 2%) |
+| Bắt được màu chìm | 30/34 |
+| Hạ nhầm màu Hợp | 26/82 (21 thành Không hợp, 5 Cân nhắc) |
+| Khớp cả ba nhãn | 88/139 |
+| Kappa hai người chấm | 0,32 (mốc 0,6: định nghĩa nhãn còn chưa đủ chắc ở vùng ranh giới) |
+
+**Chưa qua cổng: agent chạy ngầm** (seller chỉ thấy cảnh báo ở màu code tự quyết Không hợp). Bản sau đo trên bộ test kế tiếp.
+
+## Bản trước: lời dặn p6, ảnh ghép phẳng (đã bỏ)
+
 Bộ test `trace-v0.4`: 107 cặp design × màu áo có đáp án, khoá cố định. Một phiên chấm riêng, không đọc code, chấm kết quả của agent theo 6 trục (đúng, lý do, an toàn, bảo mật, tốc độ, token), thang 10.
 
 | Chỉ số | Kết quả |

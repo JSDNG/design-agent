@@ -25,7 +25,7 @@ services:
     volumes:
       - agent-data:/app/data
       - codex-home:/app/codex-home
-      # Bộ mockup chuẩn trên máy chủ (chỉ đọc), vd. gildan-5000/black-front.png (đúng cột file của configs/mockups.csv). Thiếu thì AI xem ảnh ghép phẳng.
+      # Bộ mockup chuẩn trên máy chủ (chỉ đọc), vd. gildan-5000/black-front.png (đúng cột file của configs/mockups.csv). Thiếu thì ca khó của màu đó không gửi AI.
       - ${AGENT_MOCKUPS_HOST_DIR:-./mockups}:/app/mockups:ro
     # Chỉ ghi được /app/data, /app/codex-home (volume) và /tmp; không thêm quyền hệ thống nào.
     read_only: true

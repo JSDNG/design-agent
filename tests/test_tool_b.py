@@ -188,48 +188,35 @@ class GuardTest(unittest.TestCase):
 
 
 class PromptTest(unittest.TestCase):
-    def test_prompt_is_p6_filled_from_the_code_result(self):
+    def test_only_the_p7_mockup_prompt_is_left(self):
+        self.assertEqual(vision.PROMPT_VERSION, "p7")
+        self.assertFalse(hasattr(vision, "PROMPT_VERSIONS"))
         prompt = " ".join(vision.build_prompt(PENDING).split())
-        self.assertIn("nền màu áo NAVY (loại áo Hoodie)", prompt)
+        self.assertTrue(prompt.startswith("Ảnh là mockup một chiếc áo màu NAVY (loại áo Hoodie), mặt trước có in"))
         self.assertIn("50% phần in có màu gần màu áo; 38% phần in gần cùng độ sáng với áo", prompt)
-        self.assertIn("6. Phối màu theo áo", prompt)
+        self.assertIn("Chỉ một thứ làm hạ nhãn: MÀU", prompt)
+        self.assertEqual(prompt.count("score 7"), 2)
         self.assertNotIn("{", prompt)
 
-    def test_result_without_the_lightness_share_is_an_error_not_a_crash(self):
-        metrics = {k: v for k, v in PENDING["metrics"].items() if k != "lightness_submerged_by_delta"}
-        result = vision.review({**PENDING, "metrics": metrics}, "a.png", lambda *_: ANSWER)
-        self.assertEqual((result["status"], result["label"]), ("error", None))
-
-
-class PromptVersionTest(unittest.TestCase):
-    def test_mockup_image_gets_p7_and_flat_image_keeps_p6(self):
-        self.assertEqual(vision.PROMPT_VERSIONS, {"flat": "p6", "mockup": "p7"})
-        self.assertEqual(vision.PROMPT_VERSION, "p7")
-        mockup = " ".join(vision.build_prompt(PENDING, "mockup").split())
-        self.assertTrue(mockup.startswith("Ảnh là mockup một chiếc áo màu NAVY (loại áo Hoodie), mặt trước có in"))
-        self.assertIn("Chỉ một thứ làm hạ nhãn: MÀU", mockup)
-        self.assertEqual(mockup.count("score 7"), 2)
-        self.assertNotIn("{", mockup)
-        self.assertEqual(vision.build_prompt(PENDING), vision.build_prompt(PENDING, "flat"))
-        with self.assertRaises(ValueError):
-            vision.build_prompt(PENDING, "anh_la")
-
-    def test_review_sends_the_prompt_for_the_image_kind(self):
+    def test_review_sends_the_p7_prompt(self):
         prompts = []
 
         def ask(image, prompt, schema):
             prompts.append(prompt)
             return ANSWER
 
-        vision.review(PENDING, "a.png", ask, image_kind="mockup")
         vision.review(PENDING, "a.png", ask)
-        self.assertTrue(prompts[0].startswith("Ảnh là mockup"))
-        self.assertTrue(prompts[1].startswith("Ảnh là một design in đặt trên nền"))
+        self.assertEqual(prompts, [vision.build_prompt(PENDING)])
+
+    def test_result_without_the_lightness_share_is_an_error_not_a_crash(self):
+        metrics = {k: v for k, v in PENDING["metrics"].items() if k != "lightness_submerged_by_delta"}
+        result = vision.review({**PENDING, "metrics": metrics}, "a.png", lambda *_: ANSWER)
+        self.assertEqual((result["status"], result["label"]), ("error", None))
 
     def test_p7_is_word_for_word_the_block_in_its_reference_file(self):
         text = (ROOT / "agents/color_classifier/references/loi-dan-gpt-p7.md").read_text(encoding="utf-8")
         block = text.split("\n## Lời dặn\n", 1)[1].split("```text\n", 1)[1].split("```", 1)[0]
-        self.assertEqual(vision.PROMPT_TEMPLATE_P7, block)
+        self.assertEqual(vision.PROMPT_TEMPLATE, block)
 
 
 if __name__ == "__main__":

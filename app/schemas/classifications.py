@@ -57,9 +57,7 @@ class Metrics(BaseModel):
 
 class AiReviewInfo(BaseModel):
     prompt_version: str
-    model: str | None = Field(None, description="Model GPT đã xem (OPENAI_MODEL)")
-    image: Literal["mockup", "flat"] | None = Field(
-        None, description="Ảnh AI đã xem: mockup (design trên mockup chuẩn của màu đó) hoặc flat (design giữa ô màu áo)")
+    model: str | None = Field(None, description="Model GPT đã xem (OPENAI_MODEL); AI luôn xem design trên mockup trơn")
     latency_ms: float
 
 
@@ -74,7 +72,7 @@ class ColorResult(BaseModel):
     seller_view: Literal["canh_bao", "khong_hien"] = Field(
         description="Hiện gì cho seller. Agent đang chạy ngầm: chỉ canh_bao (code đo chìm rõ) được hiện; khong_hien "
                     "là không hiện nhãn, chip hay điểm của màu đó, kể cả Hợp. Nhãn vẫn trả để lưu và đối chiếu")
-    note: str | None = None
+    note: str | None = Field(None, description="Ghi chú khi chưa có nhãn, vd. ca khó chưa có mockup trơn nên chưa gửi AI")
     metrics: Metrics
     ai_review: AiReviewInfo | None = None
 
@@ -179,8 +177,7 @@ class Health(BaseModel):
     status: Literal["ok"]
     version: str
     rule_version: str
-    prompt_version: str = Field(description="Bản lời dặn chính, cho ảnh mockup")
-    prompt_versions: dict[str, str] = Field(description="Loại ảnh AI xem (mockup, flat) → bản lời dặn")
+    prompt_version: str = Field(description="Bản lời dặn AI (ảnh design trên mockup trơn)")
     ai_model: str = Field(description="Model GPT dùng khi ai_review (OPENAI_MODEL)")
     ai_provider: Literal["openai", "codex"] = Field(description="Đường gọi AI xem ca khó (AGENT_AI_PROVIDER)")
     metrics_version: str

@@ -18,7 +18,7 @@ KEY_ENV = "OPENAI_API_KEY"
 UNAVAILABLE = f"Máy chạy agent chưa đặt {KEY_ENV} nên chưa gửi AI xem được"
 MODEL_ENV = "OPENAI_MODEL"
 # Model mà Codex dùng mặc định khi chấm V2.1 (kiểm bằng `codex exec` ngày 12/12/2026).
-# Lời dặn p6 được kiểm với model này; đổi OPENAI_MODEL thì phải chấm lại bộ test trước khi tin kết quả.
+# Lời dặn p7 được kiểm với model này; đổi OPENAI_MODEL thì phải chấm lại bộ test trước khi tin kết quả.
 MODEL = "gpt-6.2-sol"
 # Mức suy luận thấp nhất API nhận cho gpt-6.2-sol: "none" bị trả 400 unsupported_value (kiểm 12/12/2026).
 REASONING = "low"

@@ -9,7 +9,7 @@ Code đo màu và áp luật cho ca rõ; ca khó gửi GPT xem ảnh. Chạy th�
 | | |
 |---|---|
 | Luật | v4.2 (`configs/rules-v4.2.json`) |
-| Lời dặn GPT | p7 cho ảnh mockup, p6 cho ảnh phẳng, model `gpt-6.2-sol` qua OpenAI Responses API, hoặc qua Codex khi `AGENT_AI_PROVIDER=codex` |
+| Lời dặn GPT | p7, AI xem design trên mockup trơn (màu chưa có mockup thì ca khó không gửi AI), model `gpt-6.2-sol` qua OpenAI Responses API, hoặc qua Codex khi `AGENT_AI_PROVIDER=codex` |
 | Bảng màu | Gildan (FlashPOD), 9 kiểu áo, 276 màu; Comfort Colors 1717 (`C1717`), 56 màu đo từ bộ mockup chuẩn (`configs/colors/`); chưa được Tan duyệt |
 
 ## Chạy

@@ -35,7 +35,7 @@
 
 | | |
 |---|---|
-| Bản đã đóng gói | v0.2.0 "chạy thử, chưa đạt nghiệm thu": luật v4.2, lời dặn GPT p6. Nhánh hiện tại: p7 cho ảnh mockup, p6 cho ảnh phẳng |
+| Bản đã đóng gói | v0.2.0 "chạy thử, chưa đạt nghiệm thu": luật v4.2, lời dặn GPT p6. Nhánh hiện tại: p7, chỉ ảnh mockup trơn (bỏ ảnh phẳng 15/12/2026) |
 | Bản đang làm | 0.3.0: bỏ Codex, GPT gọi thẳng OpenAI API; **server phân loại design qua API** (mục 4). Server chạy từ nhánh `feat/agent-server`; training ở nhánh `feat/agent-v0.3`. **Chưa chạy lại bộ test qua API** |
 | Phạm vi màu | Bảng màu chuẩn Gildan (FlashPOD): 9 kiểu áo, 276 cặp kiểu áo × màu; Comfort Colors 1717 (`C1717`): 56 màu, hex đo từ màu vải trên bộ mockup chuẩn (cách đo kiểm trên G5000: lệch hex chuẩn tối đa ΔE 0,9). **Bảng chưa được Tan duyệt** |
 | Kết quả V2.1 (`trace-v0.4`, 107 ca) | Khớp đáp án 74/107. Còn 4 lỗi nặng thật: phần chính gần cùng độ sáng với áo sáng hoặc rực. Code tự quyết 50 ca, GPT chấm 57 ca |
@@ -109,7 +109,7 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
        "decision_source": "code", "metrics": {"delta_e": …, "submerged_area_percent": 0.0, "exposed_percent": 0.0,
        "has_opaque_background": false}, "ai_review": null},
       {"color": "BLACK", "status": "completed", "label": "can_nhac", "score": 5, "reason_codes": ["chim_vien_manh"],
-       "reasons": ["…"], "decision_source": "ai_review", "ai_review": {"prompt_version": "p7", "model": "gpt-6.2-sol", "image": "mockup", "latency_ms": 8000}}
+       "reasons": ["…"], "decision_source": "ai_review", "ai_review": {"prompt_version": "p7", "model": "gpt-6.2-sol", "latency_ms": 8000}}
     ]
   },
   "error": null
@@ -186,12 +186,14 @@ flowchart TD
 - **Giai đoạn đầu chỉ loại màu do code quyết** (`decision_source = code`, `label = khong_hop`): code bắt ca chìm rõ đúng 17/17. Nhãn Không hợp của AI chỉ ghi lại để so (chạy song song), chưa dùng để loại màu cho tới khi agent qua bộ test mới.
 - **Seller thấy gì (chạy ngầm, người duyệt 13/12/2026):** mỗi màu API trả `seller_view`. Chỉ `canh_bao` được hiện (cảnh báo kèm lý do); `khong_hien` thì không hiện nhãn, chip hay điểm, **kể cả Hợp** (V2.1 để lọt 14/55 ca Không hợp thành Hợp). Nhãn vẫn lưu vào bảng gợi ý để đối chiếu với màu seller giữ lại. Hiện thêm nhãn chỉ khi có bản agent mới đạt: điểm TB ≥ 9 **và** lỗi nặng ≤ 2% số ca, trên bộ test hai người chấm mù.
 - Agent lỗi hoặc quá giờ ở bước kiểm kỹ: dùng `selected_colors` của bước chọn sơ bộ, hiện "chưa kiểm kỹ", không chặn người dùng.
-- **Kiểm kỹ trên mockup chuẩn:** màu có ảnh trong bộ mockup chuẩn thì AI xem design đặt trên ảnh áo đó, màu chưa có
-  thì xem ảnh ghép phẳng; mỗi màu AI đã xem ghi `ai_review.image` = `mockup` hoặc `flat`. Hiện có G5000 mặt trước
+- **Kiểm kỹ trên mockup chuẩn:** AI chỉ xem design đặt trên mockup trơn của màu áo. Kiểu áo không có ảnh của màu đó
+  thì dùng chung mockup của kiểu áo khác có màu vải lệch ≤ 1 ΔE (vd. Hoodie ROYAL dùng G5000 ROYAL BLUE); không có
+  mockup đủ gần thì ca khó không gửi AI, màu đó trả `status = needs_vision` và `note` "Chưa có mockup trơn…" (mọi màu
+  bán chạy đều có mockup). Hiện có G5000 mặt trước
   (63 màu) và Comfort Colors 1717 mặt trước (56 màu). Bảng [`configs/mockups.csv`](../../configs/mockups.csv): mỗi ảnh một dòng, vùng in riêng, nhóm vùng in (`print_area_group`); vùng in đặt theo quy tắc rút từ mockup cũ (set 3: rộng 82,3% thân áo, cách đỉnh 14,7% chiều cao), tạo bằng `tools/mockup_table.py`, sửa tay được từng dòng;
   chưa có người duyệt.
   Ảnh không nằm trong git: đặt bộ mockup trên máy chủ và trỏ `AGENT_MOCKUPS_HOST_DIR` (Docker) hoặc `AGENT_MOCKUPS_DIR`.
-- Lời dặn GPT theo loại ảnh (duyệt 14/12/2026): ảnh mockup dùng **p7**, ảnh ghép phẳng dùng **p6**; mỗi màu AI đã xem ghi bản đã dùng ở `ai_review.prompt_version`. p7 mới đo trên 156 ca khó của dữ liệu tìm luật (hai lần chạy: lỗi nặng 0 và 1/34, hạ Hợp 21/100), chưa đo trên bộ test độc lập.
+- Lời dặn GPT **p7** (duyệt 14/12/2026); mỗi màu AI đã xem ghi bản đã dùng ở `ai_review.prompt_version`. Đo trên bộ test trace-v0.5 (15/12/2026): **chưa qua cổng** (lỗi nặng 4/34 ca Không hợp, hạ nhầm Hợp 26/82), nên agent vẫn chạy ngầm; bản sau đo trên bộ test kế tiếp.
 
 ## 5. Chạy server
 
@@ -299,7 +301,7 @@ curl -s https://<tên miền thật>/health      # đi qua lớp HTTPS đứng t
 | `design_file_id` → `design_files`, `file_sha256` | mỗi mặt in chấm riêng; file đổi thì kết quả cũ thành cũ |
 | `style_code`, `color` | |
 | `status`, `label`, `score`, `reason_codes`, `reasons`, `metrics` (jsonb, vài trăm byte) | theo kết quả agent |
-| `decision_source`, `rule_version`, `metrics_version`, `prompt_version` (= `ai_review.prompt_version` của màu đó: p7 nếu AI xem mockup, p6 nếu ảnh phẳng), `model` (= `ai_review.model`), `agent_classification_id` (= `id` của agent) | |
+| `decision_source`, `rule_version`, `metrics_version`, `prompt_version` (= `ai_review.prompt_version` của màu đó, hiện là p7), `model` (= `ai_review.model`), `agent_classification_id` (= `id` của agent) | |
 | `needs_review` | true cho mọi ca giai đoạn đầu |
 
 - Khoá duy nhất `(design_file_id, file_sha256, style_code, color, rule_version, prompt_version)`; ghi bằng upsert.
@@ -347,7 +349,7 @@ curl -s https://<tên miền thật>/health      # đi qua lớp HTTPS đứng t
 | 3 | Phạm vi màu: cả bảng chuẩn hay chỉ màu bán chạy (tài liệu gốc) | Cả bảng chuẩn; chưa có hex thì không chấm |
 | 4 | Bảng hex Gildan (FlashPOD) làm chuẩn; hex SPORT GREY, SAND, ORANGE | Tan duyệt |
 | 5 | Nối mã kiểu áo `TEE-G5000` ↔ `G5000` | Adapter bỏ phần trước dấu `-`, kèm bảng ánh xạ cho ngoại lệ |
-| 6 | GPT xem ảnh phẳng hay mockup | Ảnh phẳng giai đoạn đầu (bộ test chấm bằng ảnh phẳng) |
+| 6 | GPT xem ảnh phẳng hay mockup | Chốt 15/12/2026: chỉ mockup trơn; màu chưa có mockup thì ca khó không gửi AI |
 | 7 | Mặt in, kiểu in DTG/DTF, tone designer khai | Không dùng trong luật; mỗi mặt chấm riêng, gộp theo mức xấu nhất |
 | 8 | Khi nào hiện cho seller; có tắt sẵn màu Không hợp không | Chưa hiện cho tới khi đạt nghiệm thu; khi hiện thì chỉ gợi ý, không tự tắt |
 | 9 | Thời gian mục tiêu mỗi design (Bước 5 của yêu cầu gốc) | Đo ở bước 8 rồi chốt |

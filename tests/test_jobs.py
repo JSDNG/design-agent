@@ -15,7 +15,7 @@ from app.api import main  # noqa: E402
 from app.core import classifier, jobs  # noqa: E402
 from app.core.config import Settings  # noqa: E402
 from providers import openai_api  # noqa: E402
-from tests.test_api import REFERENCES, SCOPE, URL, fake_download, needs_vision  # noqa: E402
+from tests.test_api import REFERENCES, SCOPE, URL, fake_download, mockup_set, needs_vision  # noqa: E402
 
 KEY = "khoa-thu-" + "x" * 32
 AUTH = {"Authorization": f"Bearer {KEY}"}
@@ -138,7 +138,8 @@ class JobApiTest(unittest.TestCase):
 
         self.service = classifier.ClassificationService(
             scope=SCOPE, references=lambda style: REFERENCES, ask=ask, download=fake_download(root / "designs", []),
-            ai_available=lambda: True, out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision)
+            ai_available=lambda: True, out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision,
+            mockups=mockup_set(root))
         self.settings = Settings(api_key=KEY, workers=1, data_dir=root)
         self.store = jobs.JobStore(root / "jobs.sqlite")
         self.runner = jobs.JobRunner(self.store, main.processor(self.service), workers=1)

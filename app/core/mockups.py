@@ -2,7 +2,10 @@
 
 `configs/mockups.csv` (tạo bằng tools/mockup_table.py): mỗi ảnh mặt trước một dòng, vùng in riêng của ảnh và nhóm vùng
 in. Ảnh không nằm trong git: đặt ở AGENT_MOCKUPS_DIR, đúng đường dẫn cột `file` (vd. `gildan-5000/black-front.png`).
-Màu chưa có ảnh thì GPT xem ảnh ghép phẳng như trước.
+
+GPT chỉ xem design trên mockup trơn (bỏ ảnh ghép phẳng 15/12/2026). Kiểu áo không có ảnh của màu đó thì dùng chung
+mockup của kiểu áo khác có màu vải gần (ΔE ≤ MAX_SHARED_DELTA, ưu tiên cùng tên màu), vd. ROYAL của G18500 dùng
+ROYAL BLUE của G5000. Không có mockup đủ gần thì ca khó của màu đó không gửi GPT.
 """
 
 import csv
@@ -12,9 +15,11 @@ from pathlib import Path
 from PIL import Image
 
 from agents.color_classifier.mockup import Mockup
+from tools.color_analysis import garment_hex
 
 CONFIG = Path(__file__).resolve().parents[2] / "configs/mockups.csv"
 SIDE = "front"
+MAX_SHARED_DELTA = 1.0  # màu vải lệch ≤ 1 ΔE thì mắt không phân biệt: dùng chung mockup
 
 
 @dataclass(frozen=True)
@@ -56,3 +61,31 @@ def load(table, images_dir, path=CONFIG):
                 raise ValueError(f"{row['file']}: ảnh {opened.width}×{opened.height}, mockups.csv ghi {size[0]}×{size[1]}")
         found.setdefault(style, {})[color] = Mockup(image, box)
     return Found(found, missing)
+
+
+def for_styles(own, table, max_delta=MAX_SHARED_DELTA):
+    """Kiểu áo → {màu: Mockup} cho mọi kiểu áo và màu của bảng màu chuẩn `table` ({kiểu áo: {màu: hex}}).
+
+    own: mockup có ảnh (Found.mockups). Đúng kiểu áo và tên màu thì dùng ảnh đó; không thì mockup của kiểu áo khác có
+    màu vải gần nhất trong max_delta, cùng tên màu trước. Màu không có mockup nào đủ gần thì không có trong kết quả."""
+    pool = [(table[style][name], name, mockup) for style, found in own.items() for name, mockup in found.items()]
+    result = {}
+    for style, names in table.items():
+        chosen = {}
+        for name, value in names.items():
+            if name in own.get(style, {}):
+                chosen[name] = own[style][name]
+                continue
+            close = [(other != name, garment_hex.delta_e(value, hex_value), mockup)
+                     for hex_value, other, mockup in pool]
+            close = [item for item in close if item[1] <= max_delta]
+            if close:
+                chosen[name] = min(close, key=lambda item: item[:2])[2]
+        result[style] = chosen
+    return result
+
+
+def missing(table, chosen):
+    """Kiểu áo → [màu chưa có mockup nào dùng được], chỉ kiểu áo còn thiếu."""
+    return {style: sorted(name for name in names if name not in chosen.get(style, {}))
+            for style, names in table.items() if any(name not in chosen.get(style, {}) for name in names)}

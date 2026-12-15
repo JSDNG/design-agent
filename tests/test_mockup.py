@@ -128,5 +128,30 @@ class LoadTest(unittest.TestCase):
         self.assertTrue(all(row["file"].endswith("-front.png") for row in rows))
 
 
+class ForStylesTest(unittest.TestCase):
+    TABLE = {"G5000": {"ROYAL BLUE": "#224d8f", "BLACK": "#25282a"},
+             "G18500": {"ROYAL": "#224d8f", "BLACK": "#25282a", "ORCHID": "#c5b4e3", "NEAR": "#234e90"},
+             "C1717": {"BRICK": "#8a1538"}, "G18000": {"CARDINAL RED": "#8a1538"}}
+    OWN = {"G5000": {"ROYAL BLUE": mockup.Mockup(Path("royal-blue.png"), (0, 0, 1, 1)),
+                     "BLACK": mockup.Mockup(Path("black.png"), (0, 0, 1, 1))},
+           "C1717": {"BRICK": mockup.Mockup(Path("brick.png"), (0, 0, 1, 1))}}
+
+    def test_styles_without_images_share_a_mockup_of_the_same_fabric_colour(self):
+        chosen = mockups.for_styles(self.OWN, self.TABLE)
+        self.assertEqual(chosen["G18500"]["BLACK"].path.name, "black.png")
+        self.assertEqual(chosen["G18500"]["ROYAL"].path.name, "royal-blue.png")
+        self.assertEqual(chosen["G18000"]["CARDINAL RED"].path.name, "brick.png")
+        self.assertNotIn("ORCHID", chosen["G18500"])
+
+    def test_a_colour_more_than_one_delta_e_away_gets_no_mockup(self):
+        chosen = mockups.for_styles(self.OWN, self.TABLE, max_delta=0.1)
+        self.assertNotIn("NEAR", chosen["G18500"])
+        self.assertIn("ROYAL", chosen["G18500"])
+
+    def test_missing_lists_only_styles_with_gaps(self):
+        chosen = mockups.for_styles(self.OWN, self.TABLE)
+        self.assertEqual(mockups.missing(self.TABLE, chosen), {"G18500": ["ORCHID"]})
+
+
 if __name__ == "__main__":
     unittest.main()

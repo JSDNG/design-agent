@@ -2,7 +2,7 @@
 
 > **Bản chép từ nhánh training `feat/agent-v0.3`.** Các bước, script và đường dẫn `training/…`, `data/evaluation/…` nhắc dưới đây chỉ có ở nhánh đó.
 
-> **Đã duyệt 14/12/2026, agent dùng cho ảnh mockup** (`vision.PROMPT_VERSIONS["mockup"]`; ảnh ghép phẳng vẫn dùng [p6](loi-dan-gpt-p6.md)). Người duyệt giữ cả ba đoạn nới; chấm lại 33 ca ở mục "Ca cho người chấm lại" (đổi 14 nhãn, có `r09145` thành Hợp theo ngoại lệ phối màu 12/12). Kết quả trên 156 ca khó, ảnh mockup, hai lần chạy qua Codex: lỗi nặng 0 và 1/34, hạ Hợp 21/100 cả hai lần, Không hợp → Cân nhắc 1, 7 ca đổi nhãn giữa hai lần. Chưa đo trên bộ test. Soạn 13/12/2026 theo [bản giao việc p7](giao-viec-p7.md), vòng 1/3; Fable soạn ở phiên chưa xem bộ test. Đi cùng [luật v4.2](luat-v4-2.md).
+> **Đã duyệt 14/12/2026, agent dùng cho ảnh mockup** (`vision.PROMPT_VERSION`; từ 15/12/2026 agent bỏ ảnh ghép phẳng và lời dặn p6). **Đo trên bộ test trace-v0.5 (15/12/2026): chưa qua cổng** (lỗi nặng 4/34 ca Không hợp, hạ nhầm Hợp 26/82); agent vẫn chạy ngầm. Người duyệt giữ cả ba đoạn nới; chấm lại 33 ca ở mục "Ca cho người chấm lại" (đổi 14 nhãn, có `r09145` thành Hợp theo ngoại lệ phối màu 12/12). Kết quả trên 156 ca khó, ảnh mockup, hai lần chạy qua Codex: lỗi nặng 0 và 1/34, hạ Hợp 21/100 cả hai lần, Không hợp → Cân nhắc 1, 7 ca đổi nhãn giữa hai lần. Soạn 13/12/2026 theo [bản giao việc p7](giao-viec-p7.md), vòng 1/3; Fable soạn ở phiên chưa xem bộ test. Đi cùng [luật v4.2](luat-v4-2.md).
 
 p7 chỉ nói về ca GPT chấm (156/311 ca của dữ liệu tìm luật). Căn cứ: ảnh mockup và câu trả lời p6 của 60 ca p6 chấm khác người, cùng 32 ca Không hợp p6 đang chấm đúng. Tôi không xem lại 59 ca Hợp p6 đang chấm đúng.
 

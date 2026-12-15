@@ -20,7 +20,7 @@
 | `decision_source` | `code` hoặc `gpt_vision` |
 | `note` | Ghi chú khi chưa có nhãn hoặc khi nhãn GPT bị hạ |
 | `metrics` | `delta_e`, `submerged_area_percent` (% phần in gần màu áo), `exposed_percent` (% mảng lộ ra nền áo), `has_opaque_background` |
-| `gpt` | Bản lời dặn (p6) và thời gian chờ GPT, chỉ có ở màu đã gửi GPT |
+| `gpt` | Bản lời dặn (p7) và thời gian chờ GPT, chỉ có ở màu đã gửi GPT |
 
 Seller chỉ cần nhãn, điểm và câu lý do; số đo dùng để truy vết.
 

@@ -56,38 +56,45 @@ class MeasureTest(unittest.TestCase):
 
 
 class PreviewTest(unittest.TestCase):
-    def test_each_colour_gets_its_own_image_in_the_given_folder(self):
-        with tempfile.TemporaryDirectory() as folder:
-            design = white_square(folder)
-            result = workflow.measure(design, "Hoodie", ["BLACK", "WHITE"], SCOPE, REFERENCES)
-            images = workflow.previews(design, result, REFERENCES, Path(folder) / "out")
-            self.assertEqual(set(images), {"BLACK", "WHITE"})
-            self.assertTrue(all(path.is_file() for path in images.values()))
-
-    def test_colour_with_a_mockup_is_shown_on_the_mockup_others_on_a_flat_square(self):
+    def test_only_colours_with_a_plain_mockup_get_an_image(self):
         with tempfile.TemporaryDirectory() as folder:
             design = white_square(folder)
             shirt = Path(folder) / "black-front.png"
             Image.new("RGBA", (200, 200), (0, 0, 0, 255)).save(shirt)
             result = workflow.measure(design, "Hoodie", ["BLACK", "WHITE"], SCOPE, REFERENCES)
-            images = workflow.previews(design, result, REFERENCES, Path(folder) / "out",
-                                       mockups={"BLACK": mockup.Mockup(shirt, (50, 40, 100, 120))})
+            images = workflow.previews(design, result, {"BLACK": mockup.Mockup(shirt, (50, 40, 100, 120))},
+                                       Path(folder) / "out")
+            self.assertEqual(set(images), {"BLACK"})
+            self.assertEqual(images["BLACK"].name, f"{result['design_id']}-BLACK.png")
             self.assertEqual(Image.open(images["BLACK"]).size, (200, 200))
-            self.assertEqual(images["BLACK"].name, f"{result['design_id']}-BLACK-mockup.png")
-            self.assertEqual(Image.open(images["WHITE"]).size, (640, 640))
-            self.assertEqual(workflow.image_kinds(images), {"BLACK": "mockup", "WHITE": "flat"})
+
+
+def pending(result):
+    result["colors"][0]["result"] |= {"status": "needs_vision", "label": None, "score": None,
+                                      "decision_source": None, "note": "khó"}
+    return result
 
 
 class AddVisionTest(unittest.TestCase):
-    def test_records_which_kind_of_image_the_ai_saw(self):
+    ANSWER = {"label": "hop", "score": 8, "reason_codes": [], "reasons": []}
+
+    def test_hard_colour_with_a_mockup_gets_the_p7_review(self):
         with tempfile.TemporaryDirectory() as folder:
-            design = white_square(folder)
-            result = workflow.measure(design, "Hoodie", ["BLACK"], SCOPE, REFERENCES)
-            result["colors"][0]["result"] |= {"status": "needs_vision", "label": None, "score": None,
-                                              "decision_source": None, "note": "khó"}
-            answer = {"label": "hop", "score": 8, "reason_codes": [], "reasons": []}
-            workflow.add_vision(result, {"BLACK": Path("x-BLACK-mockup.png")}, lambda *args: answer)
-        self.assertEqual(result["colors"][0]["gpt"]["image"], "mockup")
+            result = pending(workflow.measure(white_square(folder), "Hoodie", ["BLACK"], SCOPE, REFERENCES))
+            workflow.add_vision(result, {"BLACK": Path("x-BLACK.png")}, lambda *args: self.ANSWER, model="gpt-thu")
+        self.assertEqual(result["colors"][0]["result"]["label"], "hop")
+        self.assertEqual(set(result["colors"][0]["gpt"]), {"prompt_version", "model", "latency_ms"})
+        self.assertEqual(result["colors"][0]["gpt"]["prompt_version"], "p7")
+
+    def test_hard_colour_without_a_mockup_is_not_sent(self):
+        sent = []
+        with tempfile.TemporaryDirectory() as folder:
+            result = pending(workflow.measure(white_square(folder), "Hoodie", ["BLACK"], SCOPE, REFERENCES))
+            workflow.add_vision(result, {}, lambda *args: sent.append(args))
+        color = result["colors"][0]
+        self.assertEqual(sent, [])
+        self.assertEqual((color["result"]["status"], color["result"]["note"]), ("needs_vision", workflow.NO_MOCKUP_NOTE))
+        self.assertNotIn("gpt", color)
 
 
 class RecordRunTest(unittest.TestCase):
