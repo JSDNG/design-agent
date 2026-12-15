@@ -159,7 +159,7 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 
 | Biến | Ý nghĩa |
 |---|---|
-| `AGENT_URL` | Địa chỉ bên ngoài gọi vào agent. Máy thử `http://127.0.0.1:8001`; deploy đổi thành `https://<tên miền agent>` (không phải https thì agent không chạy). InkMotion đặt cùng giá trị cho `DESIGN_CLASSIFIER_URL` |
+| `AGENT_URL` | Địa chỉ bên ngoài gọi vào agent. Máy thử `http://127.0.0.1:8001`; deploy đổi thành `https://agent.dragons.asia` (không phải https thì agent không chạy). InkMotion đặt cùng giá trị cho `DESIGN_CLASSIFIER_URL` |
 | `AGENT_API_KEY` | Khoá InkMotion gửi. Ít nhất 32 ký tự. Không đặt thì server chỉ chạy được `--no-auth` trên 127.0.0.1 |
 | `AGENT_AI_PROVIDER` | GPT xem ca khó gọi qua đâu: `openai` (mặc định, OpenAI API) hoặc `codex` (Codex CLI đăng nhập tài khoản ChatGPT trên máy, mục 5.5). Giá trị khác thì agent không chạy |
 | `OPENAI_API_KEY` | Để GPT chấm ca khó khi `AGENT_AI_PROVIDER=openai` |
@@ -210,6 +210,8 @@ export AGENT_API_KEY=… OPENAI_API_KEY=…
 
 ### 5.2 Máy chủ dùng chung: Docker (đề xuất)
 
+Máy chủ đang dùng: `taskdragon`, dự án ở `/webapps/design-agent`, tên miền `agent.dragons.asia`.
+
 Máy chủ chạy nhiều dự án thì đóng gói agent thành container riêng: Python và thư viện nằm trong image, không đụng Python của máy hay dự án khác.
 
 - [`Dockerfile`](../../Dockerfile): hai tầng. Tầng dựng cài thư viện bằng `uv sync --locked` theo `uv.lock`; tầng chạy là `python:3.13-slim`, chỉ có `.venv` và mã chạy (không có test, docs, uv). Chạy bằng người dùng không phải root (uid 999), có kiểm `/health`.
@@ -218,8 +220,8 @@ Máy chủ chạy nhiều dự án thì đóng gói agent thành container riên
 Cần: Docker Engine có Compose v2, nginx trên máy chủ (mục 5.4). Dùng Codex thay OpenAI API: mục 5.5.
 
 ```bash
-git clone -b feat/agent-server <repo> /opt/design-agent && cd /opt/design-agent
-cp .env.example .env && chmod 600 .env        # điền AGENT_URL=https://<tên miền>, AGENT_API_KEY, OPENAI_API_KEY; AGENT_PORT nếu 8001 đã bị dùng
+git clone -b feat/agent-server <repo> /webapps/design-agent && cd /webapps/design-agent
+cp .env.example .env && chmod 600 .env        # điền AGENT_URL=https://agent.dragons.asia, AGENT_API_KEY, OPENAI_API_KEY; AGENT_PORT nếu 8001 đã bị dùng
 docker compose up -d --build
 docker compose ps                             # STATUS phải là healthy
 curl -s http://127.0.0.1:8001/health
@@ -240,18 +242,18 @@ Cần: Debian 12+, quyền sudo, mở cổng 80.
 ```bash
 sudo apt install -y git curl nginx
 sudo adduser --system --group --home /var/lib/design-agent design-agent
-sudo install -d -o design-agent -g design-agent /opt/design-agent
-sudo -u design-agent git clone -b feat/agent-server <repo> /opt/design-agent
+sudo install -d -o design-agent -g design-agent /webapps/design-agent
+sudo -u design-agent git clone -b feat/agent-server <repo> /webapps/design-agent
 sudo -u design-agent sh -c 'curl -LsSf https://astral.sh/uv/install.sh | sh'      # uv vào /var/lib/design-agent/.local/bin
-sudo -u design-agent sh -c 'cd /opt/design-agent && ~/.local/bin/uv sync --frozen --no-dev'
-sudo -u design-agent mkdir -p /opt/design-agent/data                              # systemd chỉ cho ghi thư mục này
+sudo -u design-agent sh -c 'cd /webapps/design-agent && ~/.local/bin/uv sync --frozen --no-dev'
+sudo -u design-agent mkdir -p /webapps/design-agent/data                              # systemd chỉ cho ghi thư mục này
 sudo install -d -m 700 /etc/design-agent
-sudo install -m 600 /opt/design-agent/.env.example /etc/design-agent/agent.env     # rồi điền AGENT_URL=https://<tên miền>, khoá
-sudo cp /opt/design-agent/deploy/debian/design-color-agent.service /etc/systemd/system/
+sudo install -m 600 /webapps/design-agent/.env.example /etc/design-agent/agent.env     # rồi điền AGENT_URL=https://agent.dragons.asia, khoá
+sudo cp /webapps/design-agent/deploy/debian/design-color-agent.service /etc/systemd/system/
 sudo systemctl daemon-reload && sudo systemctl enable --now design-color-agent
 ```
 
-- File systemd: [`deploy/debian/design-color-agent.service`](../../deploy/debian/design-color-agent.service). Server chỉ nghe 127.0.0.1:8001, tự chạy lại khi lỗi, chỉ ghi được `/opt/design-agent/data`.
+- File systemd: [`deploy/debian/design-color-agent.service`](../../deploy/debian/design-color-agent.service). Server chỉ nghe 127.0.0.1:8001, tự chạy lại khi lỗi, chỉ ghi được `/webapps/design-agent/data`.
 - Nginx nhận HTTP cổng 80 từ lớp HTTPS đứng trước: mục 5.4.
 - Tường lửa mở 22, và 80 chỉ cho lớp HTTPS đứng trước.
 - **Cài bản mới:** `git pull`, `uv sync --frozen --no-dev`, `sudo systemctl restart design-color-agent`. Lượt đang dở được xếp lại hàng.
@@ -270,14 +272,14 @@ File mẫu: [`deploy/debian/nginx-design-agent.conf`](../../deploy/debian/nginx-
 Chạy bằng root, nginx đã có sẵn trên máy (chi tiết từng bước, sửa, gỡ: ngay trong đầu file mẫu):
 
 ```bash
-# trước đó sửa tay server_name trong file mẫu thành tên miền thật (agent không ở cổng 8001 thì sửa cả dòng proxy_pass)
-cp /opt/design-agent/deploy/debian/nginx-design-agent.conf /etc/nginx/sites-available/design-agent
+# file mẫu đã đặt server_name agent.dragons.asia (agent không ở cổng 8001 thì sửa dòng proxy_pass)
+cp /webapps/design-agent/deploy/debian/nginx-design-agent.conf /etc/nginx/sites-available/design-agent
 ln -s /etc/nginx/sites-available/design-agent /etc/nginx/sites-enabled/design-agent
 nginx -t && systemctl reload nginx          # reload không làm gián đoạn các site khác
-curl -s https://<tên miền thật>/health      # đi qua lớp HTTPS đứng trước
+curl -s https://agent.dragons.asia/health   # đi qua lớp HTTPS đứng trước
 ```
 
-- `AGENT_URL` của agent đặt `https://<tên miền thật>` (địa chỉ bên ngoài); InkMotion đặt cùng giá trị cho `DESIGN_CLASSIFIER_URL`. Đặt `http://` tới tên miền thì agent từ chối chạy.
+- `AGENT_URL` của agent đặt `https://agent.dragons.asia` (địa chỉ bên ngoài); InkMotion đặt cùng giá trị cho `DESIGN_CLASSIFIER_URL`. Đặt `http://` tới tên miền thì agent từ chối chạy.
 - **Cổng 80 chỉ mở cho lớp HTTPS đứng trước** (tường lửa, vd. chỉ dải IP của Cloudflare). Mở cho mọi nơi thì ai cũng gọi thẳng HTTP được, khoá API đi qua mạng không mã hoá.
 - Máy chủ đã có nginx cho dự án khác: chỉ thêm file site này, không đụng site khác.
 - Log nginx của agent: `/var/log/nginx/design-agent.{access,error}.log`.

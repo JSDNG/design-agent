@@ -9,9 +9,9 @@ Wants=network-online.target
 Type=simple
 User=design-agent
 Group=design-agent
-WorkingDirectory=/opt/design-agent
+WorkingDirectory=/webapps/design-agent
 EnvironmentFile=/etc/design-agent/agent.env
-ExecStart=/opt/design-agent/.venv/bin/python -m app.api.main --host 127.0.0.1 --port 8001
+ExecStart=/webapps/design-agent/.venv/bin/python -m app.api.main --host 127.0.0.1 --port 8001
 Restart=on-failure
 RestartSec=5
 # Khoá quyền: chỉ ghi được thư mục data/ của agent, và ~/.codex của user design-agent khi AGENT_AI_PROVIDER=codex
@@ -20,7 +20,7 @@ NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
-ReadWritePaths=/opt/design-agent/data -/var/lib/design-agent/.codex
+ReadWritePaths=/webapps/design-agent/data -/var/lib/design-agent/.codex
 
 [Install]
 WantedBy=multi-user.target

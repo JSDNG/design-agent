@@ -4,8 +4,7 @@ Bản này bỏ ảnh ghép phẳng. **Máy chủ phải có bộ ảnh mockup**
 các màu đó trả `needs_vision`). Agent vẫn **chạy ngầm**: p7 chưa qua cổng trên bộ test (lỗi nặng 4/34), seller chỉ thấy
 cảnh báo ở màu code tự quyết Không hợp.
 
-Thay `<máy chủ>` và `<thư mục agent>` (chỗ có `docker-compose.yml`) bằng giá trị thật. Lệnh chạy bằng Docker; chạy bằng
-systemd thì đổi bước 3 theo `deploy/debian/`.
+Máy chủ `taskdragon`, dự án ở `/webapps/design-agent` (chỗ có `docker-compose.yml`), tên miền `agent.dragons.asia`. Thay `<máy chủ>` bằng địa chỉ SSH của taskdragon. Lệnh chạy bằng Docker; chạy bằng systemd thì đổi bước 3 theo `deploy/debian/`.
 
 ## 1. Chép bộ mockup lên máy chủ (một lần, đổi ảnh thì chép lại)
 
@@ -24,19 +23,19 @@ Chép và giải nén:
 ```bash
 scp mockups-front.tar.gz <máy chủ>:/tmp/
 ssh <máy chủ>
-mkdir -p <thư mục agent>/mockups
-tar -xzf /tmp/mockups-front.tar.gz -C <thư mục agent>/mockups
-ls <thư mục agent>/mockups/gildan-5000 | wc -l          # 63
-ls <thư mục agent>/mockups/comfort-colors-1717 | wc -l  # 56
+mkdir -p /webapps/design-agent/mockups
+tar -xzf /tmp/mockups-front.tar.gz -C /webapps/design-agent/mockups
+ls /webapps/design-agent/mockups/gildan-5000 | wc -l          # 63
+ls /webapps/design-agent/mockups/comfort-colors-1717 | wc -l  # 56
 ```
 
-`<thư mục agent>/mockups` là chỗ mặc định (`./mockups` cạnh `docker-compose.yml`). Để chỗ khác thì đặt
+`/webapps/design-agent/mockups` là chỗ mặc định (`./mockups` cạnh `docker-compose.yml`). Để chỗ khác thì đặt
 `AGENT_MOCKUPS_HOST_DIR=/đường/dẫn` trong `.env`.
 
 ## 2. Ghi lại bản đang chạy (để quay lại)
 
 ```bash
-cd <thư mục agent>
+cd /webapps/design-agent
 git rev-parse --short HEAD      # ghi lại, vd. 61d34af
 ```
 
@@ -90,7 +89,7 @@ Request `POST /v1/design-classifications` **bỏ trường `ai_review`**: ca kh�
 ## Quay lại bản cũ
 
 ```bash
-cd <thư mục agent>
+cd /webapps/design-agent
 git checkout <bản đã ghi ở bước 2>
 docker compose up -d --build
 ```
