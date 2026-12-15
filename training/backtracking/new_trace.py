@@ -4,6 +4,7 @@ Chạy từ gốc repo:
     python -m training.backtracking.new_trace page    # chọn cặp, dựng ảnh và trang chấm data/evaluation/cham_trace_v0.5/
     python -m training.backtracking.new_trace mockup  # bản trên mockup chuẩn G5000, 150 cặp, hai trang cho hai người chấm mù
     python -m training.backtracking.new_trace ban-chay  # bản dùng để đo: chỉ màu bán chạy, ~150 cặp, ghi ban_chay/
+    python -m training.backtracking.new_trace designer # trang chấm mù cho designer (người chấm thứ hai)
     python -m training.backtracking.new_trace lech    # trang xem cặp hai người lệch, trọng tài xuất trong-tai.csv
     python -m training.backtracking.new_trace agree   # sau khi có ban_chay/nguoi-1.csv và nguoi-2.csv: kappa và cặp lệch
 
@@ -345,6 +346,14 @@ def disagreement_page(folder=BESTSELLER_FOLDER):
     print(f"{len(rows)} cặp lệch ({sum(r['kind'] == 'nguoc' for r in rows)} ngược hẳn) → {folder / 'lech.html'}")
 
 
+def designer_page(folder=BESTSELLER_FOLDER):
+    """Trang chấm mù cho designer (người chấm thứ hai đúng review 12/12, thay Fable): chỗ lưu riêng, không có nhãn hay ghi
+    chú của ai, không có kết quả agent."""
+    page = rating_pairs.render_page(_read_pairs(folder), "trace_v0_5_ban_chay_designer")
+    (folder / "index-designer.html").write_text(page, encoding="utf-8")
+    print(f"trang designer → {folder / 'index-designer.html'}; chỉ gửi trang này và thư mục images/")
+
+
 def kappa_by_group(first, second, groups):
     """Mỗi nhóm chọn cặp (nguy, giua, ro) một dòng: số cặp, cùng nhãn, kappa. Ca khó là chỗ đáp án cần vững nhất."""
     lines = []
@@ -379,13 +388,15 @@ def agree(folder=MOCKUP_FOLDER):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("page", "mockup", "ban-chay", "agree", "lech"))
+    parser.add_argument("command", choices=("page", "mockup", "ban-chay", "agree", "lech", "designer"))
     parser.add_argument("--folder", type=Path, default=BESTSELLER_FOLDER, help="thư mục của bản cần tính kappa (agree)")
     args = parser.parse_args()
     if args.command == "agree":
         agree(args.folder)
     elif args.command == "lech":
         disagreement_page(args.folder)
+    elif args.command == "designer":
+        designer_page(args.folder)
     else:
         {"page": page, "mockup": mockup_page, "ban-chay": bestseller_page}[args.command]()
 

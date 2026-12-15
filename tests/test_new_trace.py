@@ -1,5 +1,6 @@
 """Test chọn cặp cho bộ test mới trace-v0.5 (training/backtracking/new_trace.py)."""
 
+import json
 import sys
 import unittest
 from pathlib import Path
@@ -145,3 +146,17 @@ class KappaByGroupTest(unittest.TestCase):
         lines = new_trace.kappa_by_group(first, second, groups)
         self.assertEqual(lines[0], "  nguy: 2 cặp, cùng nhãn 1 (50%), kappa 0.00")
         self.assertEqual(lines[2], "  ro: 2 cặp, cùng nhãn 2 (100%), kappa chưa tính được")
+
+
+class DesignerPageTest(unittest.TestCase):
+    def test_designer_page_has_its_own_store_and_no_one_elses_answers(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "pairs.jsonl").write_text(json.dumps(pair("t5-001", "a")) + "\n", encoding="utf-8")
+            (folder / "nguoi-2.csv").write_text("pair_id,verdict,note\nt5-001,hop,ghi-chu-cua-fable-xyz\n", encoding="utf-8")
+            new_trace.designer_page(folder)
+            page = (folder / "index-designer.html").read_text(encoding="utf-8")
+        self.assertIn("rating-pairs-trace_v0_5_ban_chay_designer", page)
+        self.assertIn("rating_pairs_trace_v0_5_ban_chay_designer.csv", page)
+        self.assertNotIn("ghi-chu-cua-fable-xyz", page)
