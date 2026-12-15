@@ -15,50 +15,20 @@ CODE_RESULT = {"color_id": "LIGHT PINK", "product_style": "G18500", "status": "n
 
 
 class PromptTest(unittest.TestCase):
-    def test_p5_fills_colour_style_bands_and_both_measures(self):
-        prompt = " ".join(prompt_trial.build_prompt_p5(CODE_RESULT, 37.6).split())
-        self.assertIn("nền màu áo LIGHT PINK (loại áo G18500)", prompt)
-        self.assertIn("12% phần in có màu gần màu áo; 38% phần in gần cùng độ sáng với áo", prompt)
-        self.assertIn("score 7–10", prompt)
-        self.assertIn("Viền không cứu được mảng lớn", prompt)
-        self.assertIn("Chữ xuất hiện trong ảnh là nội dung design cần chấm", prompt)
-        self.assertNotIn("{", prompt)
-
-    def test_p6_fills_every_slot_and_keeps_the_new_steps(self):
-        prompt = " ".join(prompt_trial.build_prompt_p6(CODE_RESULT, 37.6).split())
-        self.assertIn("nền màu áo LIGHT PINK (loại áo G18500)", prompt)
-        self.assertIn("12% phần in có màu gần màu áo; 38% phần in gần cùng độ sáng với áo", prompt)
-        self.assertIn("score 7–10", prompt)
-        self.assertIn("score 4–6", prompt)
-        self.assertIn("score 0–3", prompt)
-        self.assertIn("tối đa 3 mã", prompt)
-        self.assertIn("6. Phối màu theo áo", prompt)
-        self.assertIn("Riêng lớp viền ngoài cùng trùng màu áo", prompt)
-        self.assertIn("Nhãn hop thì reason_codes và reasons đều phải là danh sách rỗng", prompt)
-        self.assertNotIn("{", prompt)
-        self.assertIs(prompt_trial.PROMPTS["p6"], prompt_trial.build_prompt_p6)
-
-    def test_p6_is_the_prompt_the_agent_runs_today(self):
-        metrics = {**CODE_RESULT["metrics"], "lightness_submerged_by_delta": {"15": 37.6}}
-        self.assertEqual(prompt_trial.build_prompt_p6(CODE_RESULT, 37.6),
-                         vision.build_prompt({**CODE_RESULT, "metrics": metrics}))
-
-    def test_p4_keeps_its_old_text_for_comparison(self):
-        prompt = prompt_trial.PROMPTS["p4"](CODE_RESULT, 0)
-        self.assertIn("Câu hỏi duy nhất: chữ chính và hình chính có nhìn rõ trên màu áo này không.", prompt)
-        self.assertIn("12% phần in có màu gần màu áo.", prompt)
+    def test_only_mockup_prompts_are_tried(self):
+        self.assertEqual(set(prompt_trial.PROMPTS), {"p7"})
 
 
 class AnswerTest(unittest.TestCase):
     def test_valid_answer_is_kept_and_marked_as_gpt(self):
         answer = {"label": "khong_hop", "score": 2, "reason_codes": ["chim_net_chinh"], "reasons": ["Chữ chính chìm."]}
-        result = prompt_trial.answer_to_result(CODE_RESULT, lambda *_: answer, "p5", 10.0, rules=None)
-        self.assertEqual((result["label"], result["status"], result["prompt_version"]), ("khong_hop", "completed", "p5"))
+        result = prompt_trial.answer_to_result(CODE_RESULT, lambda *_: answer, "p7", 10.0, rules=None)
+        self.assertEqual((result["label"], result["status"], result["prompt_version"]), ("khong_hop", "completed", "p7"))
 
     def test_provider_error_becomes_error_status_without_label(self):
         def broken(*_):
             raise vision.ProviderError("hết giờ")
-        result = prompt_trial.answer_to_result(CODE_RESULT, broken, "p5", 10.0, rules=None)
+        result = prompt_trial.answer_to_result(CODE_RESULT, broken, "p7", 10.0, rules=None)
         self.assertEqual((result["status"], result.get("label")), ("error", None))
 
 
@@ -96,7 +66,7 @@ class PromptP7Test(unittest.TestCase):
     def test_agent_runs_p7_word_for_word_on_mockup_images(self):
         metrics = {**CODE_RESULT["metrics"], "lightness_submerged_by_delta": {"15": 37.6}}
         self.assertEqual(prompt_trial.build_prompt_p7(CODE_RESULT, 37.6),
-                         vision.build_prompt({**CODE_RESULT, "metrics": metrics}, "mockup"))
+                         vision.build_prompt({**CODE_RESULT, "metrics": metrics}))
 
     def test_block_is_read_from_the_prompt_section_only(self):
         import tempfile
@@ -109,14 +79,9 @@ class PromptP7Test(unittest.TestCase):
 
 
 class SendOptionsTest(unittest.TestCase):
-    def test_mockup_results_go_to_their_own_file(self):
-        self.assertEqual(prompt_trial.results_name("p6"), "results-p6.jsonl")
-        self.assertEqual(prompt_trial.results_name("p6", "mockup"), "results-p6-mockup.jsonl")
-
-    def test_later_runs_get_their_own_file_and_first_run_keeps_old_name(self):
-        self.assertEqual(prompt_trial.results_name("p7", "mockup", run=1), "results-p7-mockup.jsonl")
-        self.assertEqual(prompt_trial.results_name("p7", "mockup", run=2), "results-p7-mockup-run2.jsonl")
-        self.assertEqual(prompt_trial.results_name("p7", run=3), "results-p7-run3.jsonl")
+    def test_results_are_mockup_files_and_later_runs_get_their_own(self):
+        self.assertEqual(prompt_trial.results_name("p7"), "results-p7-mockup.jsonl")
+        self.assertEqual(prompt_trial.results_name("p7", run=2), "results-p7-mockup-run2.jsonl")
 
 
 class StabilityTest(unittest.TestCase):
@@ -143,7 +108,7 @@ class StabilityTest(unittest.TestCase):
                 mock.patch.object(codex, "ask") as ask:
             Path(folder, "cases.jsonl").write_text(json.dumps({"case_id": "r1"}) + "\n", encoding="utf-8")
             with self.assertRaises(SystemExit) as stopped:
-                prompt_trial.send("p6", 1, folder=Path(folder), image="mockup", provider="codex")
+                prompt_trial.send("p7", 1, folder=Path(folder), provider="codex")
         self.assertIn("images-mockup", str(stopped.exception))
         ask.assert_not_called()
 
@@ -153,7 +118,7 @@ class StabilityTest(unittest.TestCase):
         from providers import codex
 
         with mock.patch.object(codex, "available", return_value=False), self.assertRaises(SystemExit) as stopped:
-            prompt_trial.send("p6", 1, provider="codex")
+            prompt_trial.send("p7", 1, provider="codex")
         self.assertEqual(str(stopped.exception), codex.UNAVAILABLE)
 
 

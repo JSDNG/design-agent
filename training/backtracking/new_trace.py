@@ -1,7 +1,6 @@
 """Bộ test mới trace-v0.5: design chưa từng dùng, màu theo bảng màu chuẩn, người chấm mù theo định nghĩa đã chốt.
 
 Chạy từ gốc repo:
-    python -m training.backtracking.new_trace page    # chọn cặp, dựng ảnh và trang chấm data/evaluation/cham_trace_v0.5/
     python -m training.backtracking.new_trace mockup  # bản trên mockup chuẩn G5000, 150 cặp, hai trang cho hai người chấm mù
     python -m training.backtracking.new_trace ban-chay  # bản dùng để đo: chỉ màu bán chạy, ~150 cặp, ghi ban_chay/
     python -m training.backtracking.new_trace designer # trang chấm mù cho designer (người chấm thứ hai)
@@ -36,7 +35,6 @@ ROOT = Path(__file__).resolve().parents[2]
 VERSION = "trace-v0.5"
 FOLDER = ROOT / "data/evaluation/cham_trace_v0.5"
 GROUPS = {"nguy": (0.5, 1.01), "giua": (0.2, 0.5), "ro": (0.0, 0.05)}
-QUOTA = {"nguy": 55, "giua": 30, "ro": 15}
 MOCKUP_FOLDER = FOLDER / "mockup"
 QUOTA_MOCKUP = {"nguy": 80, "giua": 45, "ro": 25}
 RATERS = ("nguoi-1", "nguoi-2")
@@ -173,15 +171,6 @@ def free_designs():
     return sorted({sha for sha in shas if sha[:16] not in used})
 
 
-def colours():
-    """Mỗi hex chuẩn một lần, kèm mã kiểu áo và tên màu đầu tiên có hex đó."""
-    seen = {}
-    for code, names in standard_colors.load().items():
-        for name, value in names.items():
-            seen.setdefault(value, (code, name))
-    return [(value, code, name) for value, (code, name) in seen.items()]
-
-
 def _measure(job):
     sha, palette = job
     local_path = f"data/designs/{sha}.png"
@@ -194,24 +183,6 @@ def _measure(job):
              "close": max(exposed.submerged_share(rgba, value, CLOSE_DELTA_E),
                           exposed.submerged_share(rgba, value, CLOSE_LIGHTNESS, "lightness"))}
             for value, code, name in palette]
-
-
-def page(folder=FOLDER):
-    if (folder / "pairs.jsonl").exists():
-        raise SystemExit(f"Đã có {folder}; không tạo lại để câu trả lời không lệch cặp.")
-    designs, palette = free_designs(), colours()
-    with ProcessPoolExecutor() as pool:
-        candidates = [c for found in pool.map(_measure, [(sha, palette) for sha in designs]) for c in found]
-    pairs = select(candidates, QUOTA)
-    (folder / "images").mkdir(parents=True, exist_ok=True)
-    for pair in pairs:
-        rating_pairs.render_image(pair, folder)
-    (folder / "pairs.jsonl").write_text("".join(json.dumps(p, ensure_ascii=False) + "\n" for p in pairs),
-                                        encoding="utf-8")
-    (folder / "index.html").write_text(rating_pairs.render_page(pairs, "cham_trace_v0_5"), encoding="utf-8")
-    measured = len({c["design_id"] for c in candidates})
-    print(f"design chưa dùng {len(designs)}, đo được {measured}, hex {len(palette)}, cặp {len(pairs)} → "
-          f"{folder / 'index.html'}")
 
 
 def _read_pairs(folder):
@@ -388,7 +359,7 @@ def agree(folder=MOCKUP_FOLDER):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("page", "mockup", "ban-chay", "agree", "lech", "designer"))
+    parser.add_argument("command", choices=("mockup", "ban-chay", "agree", "lech", "designer"))
     parser.add_argument("--folder", type=Path, default=BESTSELLER_FOLDER, help="thư mục của bản cần tính kappa (agree)")
     args = parser.parse_args()
     if args.command == "agree":
@@ -398,7 +369,7 @@ def main():
     elif args.command == "designer":
         designer_page(args.folder)
     else:
-        {"page": page, "mockup": mockup_page, "ban-chay": bestseller_page}[args.command]()
+        {"mockup": mockup_page, "ban-chay": bestseller_page}[args.command]()
 
 
 if __name__ == "__main__":

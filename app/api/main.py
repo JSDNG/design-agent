@@ -110,7 +110,7 @@ for error_type, status_code in ERRORS.items():
 @app.get("/health", response_model=Health)
 def health():
     return Health(status="ok", rule_version=decision.load_rules()["version"], prompt_version=vision.PROMPT_VERSION,
-                  prompt_versions=vision.PROMPT_VERSIONS, metrics_version=metrics.METRICS_VERSION)
+                  metrics_version=metrics.METRICS_VERSION)
 
 
 @app.get("/v1/styles", response_model=dict[str, list[str]], dependencies=Authorized)

@@ -9,7 +9,7 @@ import json
 import time
 from pathlib import Path
 
-from agents.color_classifier import decision, preview, vision
+from agents.color_classifier import decision, mockup, vision
 from tools.color_analysis import garment_hex
 from tools.contrast_analysis import metrics
 from tools.image_analysis import load_design
@@ -49,30 +49,38 @@ def measure(design, style, colors, scope, references):
     }
 
 
-def previews(design, result, references, out_dir=OUT_DIR):
-    """Ảnh design trên từng màu áo, để người xem và để gửi GPT khi không có mockup."""
+NO_MOCKUP_NOTE = "Chưa có mockup trơn cho màu này nên chưa gửi GPT"
+
+
+def previews(design, result, references, mockups, out_dir=OUT_DIR):
+    """{màu: ảnh design trên mockup trơn của màu đó}, để người xem và để gửi GPT.
+
+    mockups: mockup.MockupSet. Màu không có mockup đủ gần thì không có trong kết quả (không dựng ảnh phẳng thay)."""
     out_dir = Path(out_dir)
-    (out_dir / "images").mkdir(parents=True, exist_ok=True)
     images = {}
     for color in result["colors"]:
         name = color["name"]
+        found = mockups.find(name, garment_hex.representative(references[name]))
+        if found is None:
+            continue
         pair_id = f"{result['design_id']}-{name.replace(' ', '_')}"
-        images[name] = preview.compose(Path(design).resolve(), garment_hex.representative(references[name]),
-                                       out_dir / "images" / f"{pair_id}.png")
+        images[name] = mockup.compose(Path(design).resolve(), found, out_dir / "images" / f"{pair_id}.png")
     return images
 
 
-def add_vision(result, images, ask, clock=time.monotonic, image_kind="flat"):
-    """Gửi GPT các màu còn là ca khó; màu đã gửi ghi thêm bản lời dặn, loại ảnh đã xem (image_kind: flat | mockup,
-    chọn lời dặn) và thời gian chờ GPT."""
+def add_vision(result, images, ask, clock=time.monotonic):
+    """Gửi GPT các màu còn là ca khó; màu đã gửi ghi thêm bản lời dặn và thời gian chờ GPT. Ca khó của màu không có
+    ảnh mockup thì giữ là ca khó, ghi NO_MOCKUP_NOTE."""
     for color in result["colors"]:
         if color["result"]["status"] != "needs_vision":
             continue
+        if color["name"] not in images:
+            color["result"] = {**color["result"], "note": NO_MOCKUP_NOTE}
+            continue
         result_rules = decision.rules_for(color["result"]["rule_version"])
         start = clock()
-        color["result"] = vision.review(color["result"], images[color["name"]], ask, result_rules, image_kind)
-        color["gpt"] = {"prompt_version": vision.PROMPT_VERSIONS[image_kind], "image": image_kind,
-                        "latency_ms": round(1000 * (clock() - start), 1)}
+        color["result"] = vision.review(color["result"], images[color["name"]], ask, result_rules)
+        color["gpt"] = {"prompt_version": vision.PROMPT_VERSION, "latency_ms": round(1000 * (clock() - start), 1)}
 
 
 def record_run(result, path=RUNS, now=None, channel="manual"):

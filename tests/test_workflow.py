@@ -14,7 +14,7 @@ from PIL import Image
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from agents.color_classifier import workflow  # noqa: E402
+from agents.color_classifier import mockup, workflow  # noqa: E402
 
 SCOPE = {("Hoodie", "BLACK"), ("Hoodie", "WHITE")}
 REFERENCES = {"BLACK": ["#000000"], "WHITE": ["#ffffff"]}
@@ -55,14 +55,40 @@ class MeasureTest(unittest.TestCase):
                 workflow.measure(white_square(folder), "Hoodie", ["WHITE"], SCOPE, {"WHITE": []})
 
 
+def mockup_set(folder, names=("BLACK",)):
+    """Bộ mockup thử: áo trơn 100 × 100 cho các màu names, vùng in giữa ngực."""
+    rows = ["style_code,color_name,file,side,image_width,image_height,print_x,print_y,print_width,print_height"]
+    for name in names:
+        pixels = np.zeros((100, 100, 4), dtype=np.uint8)
+        pixels[10:90, 20:80] = (*bytes.fromhex(REFERENCES[name][0][1:]), 255)
+        path = Path(folder) / "mockups" / f"{name.lower()}-front.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(pixels, "RGBA").save(path)
+        rows.append(f"G5000,{name},{path.name},front,100,100,30,20,40,50")
+    table = Path(folder) / "mockups.csv"
+    table.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    return mockup.load_set(REFERENCES, table, Path(folder) / "mockups")
+
+
 class PreviewTest(unittest.TestCase):
-    def test_each_colour_gets_its_own_image_in_the_given_folder(self):
+    def test_colours_with_a_mockup_get_a_mockup_image_others_get_none(self):
         with tempfile.TemporaryDirectory() as folder:
             design = white_square(folder)
             result = workflow.measure(design, "Hoodie", ["BLACK", "WHITE"], SCOPE, REFERENCES)
-            images = workflow.previews(design, result, REFERENCES, Path(folder) / "out")
-            self.assertEqual(set(images), {"BLACK", "WHITE"})
-            self.assertTrue(all(path.is_file() for path in images.values()))
+            images = workflow.previews(design, result, REFERENCES, mockup_set(folder), Path(folder) / "out")
+            self.assertEqual(set(images), {"BLACK"})
+            with Image.open(images["BLACK"]) as image:
+                self.assertEqual(image.size, (100, 100))
+
+
+class VisionTest(unittest.TestCase):
+    def test_hard_colour_without_mockup_is_not_sent_and_says_why(self):
+        sent = []
+        result = {"colors": [{"name": "WHITE", "result": {"status": "needs_vision", "rule_version": "v4.2"}}]}
+        workflow.add_vision(result, {}, lambda *args: sent.append(args))
+        self.assertEqual(sent, [])
+        self.assertEqual(result["colors"][0]["result"]["note"], workflow.NO_MOCKUP_NOTE)
+        self.assertNotIn("gpt", result["colors"][0])
 
 
 class RecordRunTest(unittest.TestCase):

@@ -5,7 +5,7 @@ Chạy từ gốc repo:
     python -m evaluation.evaluators.run_trace_mockup report
 
 run: code đo và áp luật mọi cặp của data/evaluation/cham_trace_v0.5/ban_chay/pairs.jsonl; ca khó gửi AI xem đúng ảnh
-mockup người chấm đã xem (images/<cặp>.png), lời dặn của ảnh mockup (vision.PROMPT_VERSIONS["mockup"]). Không đọc
+mockup người chấm đã xem (images/<cặp>.png), lời dặn của agent (vision.PROMPT_VERSION). Không đọc
 câu trả lời của người chấm. Kết quả ở ban_chay/agent/results-<luật>-<lời dặn>-<đường gọi AI>.jsonl, ghi sau mỗi ca;
 chạy lại bỏ qua ca đã xong. Mọi ca nối vào ban_chay/agent/runs.jsonl.
 
@@ -35,8 +35,7 @@ from training.datasets import hex_table
 VERSION = new_trace.VERSION
 FOLDER = new_trace.BESTSELLER_FOLDER  # bản màu bán chạy (review 12/12 bước 2)
 OUT = FOLDER / "agent"
-IMAGE_KIND = "mockup"
-PROMPT_VERSION = vision.PROMPT_VERSIONS[IMAGE_KIND]
+PROMPT_VERSION = vision.PROMPT_VERSION
 REFEREE = "trong-tai"
 LABEL_ORDER = ("hop", "can_nhac", "khong_hop")
 
@@ -49,7 +48,7 @@ def case_from_pair(pair):
 
 def review(result, images, ask, rules):
     """Ca khó: AI xem ảnh mockup của cặp với lời dặn ảnh mockup; ca code đã quyết giữ nguyên."""
-    return vision.review(result, images / f"{result['sample_id']}.png", ask, rules, IMAGE_KIND)
+    return vision.review(result, images / f"{result['sample_id']}.png", ask, rules)
 
 
 def pending(results, done):

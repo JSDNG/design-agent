@@ -3,7 +3,7 @@
   "version": "0.3.0",
   "status": "đang làm, chạy ngầm",
   "approved_by": null,
-  "note": "Nhánh feat/agent-v0.3 (12/12/2026): bỏ Codex, GPT gọi thẳng OpenAI Responses API (model gpt-6.2-sol, suy luận none, như Codex mặc định đã chấm V2.1) để nhúng được vào InkMotion. Luật v4.2. Lời dặn GPT theo loại ảnh (người duyệt 14/12/2026): p7 cho ảnh mockup chuẩn, p6 cho ảnh ghép phẳng (màu chưa có mockup). Số kiểm chứng dưới đây là của v0.2 (qua Codex); phải chạy lại trace-v0.4 qua API trước khi dùng. Review 12/12/2026 (người duyệt 13/12/2026): chạy ngầm, seller chỉ thấy cảnh báo ở màu code tự quyết Không hợp (contract.seller_view); Gildan về dang_training; chưa đạt khi lỗi nặng quá 2% số ca dù điểm cao.",
+  "note": "Nhánh feat/agent-v0.3 (12/12/2026): bỏ Codex, GPT gọi thẳng OpenAI Responses API (model gpt-6.2-sol, suy luận none, như Codex mặc định đã chấm V2.1) để nhúng được vào InkMotion. Luật v4.2. GPT chỉ xem design trên mockup trơn (Gildan 5000 mặt trước), lời dặn p7 (người duyệt 14/12/2026); bỏ ảnh ghép phẳng và lời dặn p6 (15/12/2026). Màu không có mockup đủ gần (ΔE ≤ 1) thì ca khó không gửi GPT. Số kiểm chứng dưới đây là của v0.2 (qua Codex); phải chạy lại trace-v0.4 qua API trước khi dùng. Review 12/12/2026 (người duyệt 13/12/2026): chạy ngầm, seller chỉ thấy cảnh báo ở màu code tự quyết Không hợp (contract.seller_view); Gildan về dang_training; chưa đạt khi lỗi nặng quá 2% số ca dù điểm cao.",
   "evaluation": {
     "dataset_version": "trace-v0.4",
     "cases": 107,
@@ -35,18 +35,14 @@
   "limits": [
     "Chưa chạy lại bộ test qua OpenAI API: số kiểm chứng là của v0.2 qua Codex.",
     "Chưa đạt mốc nghiệm thu: điểm trung bình 8,4 (mốc 9), còn lỗi nặng.",
-    "GPT xem ảnh ghép phẳng trên hex chuẩn, chưa phải mockup.",
+    "12 màu Gildan chưa có mockup trơn (màu riêng của hoodie, sweatshirt, áo trẻ em, áo nữ; danh sách ở docs/data/mau-chua-co-mockup.md): ca khó của các màu này không gửi GPT.",
     "Bộ test trace-v0.4 đã dùng nhiều lần trong lúc chọn luật và lời dặn; bộ độc lập trace-v0.5 trên mockup chuẩn (134 cặp, design chưa dùng) chờ hai người chấm mù sau khi định nghĩa nhãn được duyệt bằng ảnh mẫu.",
     "Chạy ngầm: nhãn Hợp, Cân nhắc và nhãn của GPT không hiện cho seller.",
-    "p7 mới đo trên 156 ca khó của dữ liệu tìm luật (hai lần qua Codex: lỗi nặng 0 và 1/34, hạ Hợp 21/100), sau khi người chấm lại 33 ca có xem câu trả lời p7; chưa đo trên bộ test. Số của trace-v0.4 dưới đây là của p6 trên ảnh phẳng."
+    "p7 mới đo trên 156 ca khó của dữ liệu tìm luật (hai lần qua Codex: lỗi nặng 0 và 1/34, hạ Hợp 21/100), sau khi người chấm lại 33 ca có xem câu trả lời p7; chưa đo trên bộ test. Số của trace-v0.4 dưới đây là của p6 trên ảnh ghép phẳng, cách xem đã bỏ."
   ],
   "versions": {
     "rule_version": "v4.2",
     "prompt_version": "p7",
-    "prompt_versions": {
-      "flat": "p6",
-      "mockup": "p7"
-    },
     "metrics_version": "m2",
     "reason_codes": [
       "chim_net_chinh",
@@ -57,8 +53,8 @@
       "chi_tiet_manh_mat_khi_in"
     ]
   },
-  "built_from_commit": "043a019",
-  "built_at": "2026-12-14T07:53:36Z",
+  "built_from_commit": "9c8aed3",
+  "built_at": "2026-12-15T02:17:37Z",
   "files": [
     {
       "path": "configs/rules-v4.2.json",
@@ -78,17 +74,17 @@
     {
       "path": "agents/color_classifier/vision.py",
       "role": "quyet_dinh",
-      "sha256": "e19bf20e1d0bbf10d49a19af8f525e51aaa5a5417ab3cad335cebe1f0d790d1f"
+      "sha256": "5883c10dbe397c68f9467bc23f59516a2786e4226934273172030a3d723422bf"
     },
     {
       "path": "agents/color_classifier/workflow.py",
       "role": "quyet_dinh",
-      "sha256": "a778827c9c212215e86e833f51a0b90fe2ae9cba7c711a3990916bf46669a6ef"
+      "sha256": "4ba9666c19198b491edd61596f08524292fdc0bc9d59f14b8e73764aca4117c5"
     },
     {
-      "path": "agents/color_classifier/preview.py",
+      "path": "agents/color_classifier/mockup.py",
       "role": "quyet_dinh",
-      "sha256": "2d136738ef4c2fb11469029b0663cb038bff25ec5542bbfefe8a3a01e654fdc0"
+      "sha256": "178e36471367b47bea1a7323a5ca9d50181d36ae6e898223f3b7da07a66626de"
     },
     {
       "path": "tools/__init__.py",
@@ -133,7 +129,7 @@
     {
       "path": "agents/color_classifier/SKILL.md",
       "role": "huong_dan",
-      "sha256": "59bdf5e4f489b5841e85005adc3bdccaa4bfd67a55128930abfd67e7f6f5f2a0"
+      "sha256": "bd763d0d99f7551913a76c6a7d080142cbb767ac8817709b00dbfcc64aaca41d"
     },
     {
       "path": "agents/color_classifier/references/luat.md",
@@ -158,7 +154,7 @@
     {
       "path": "app/api/main.py",
       "role": "chay",
-      "sha256": "19a10e2423005343b3c532f4e51aad2535a12d6708f942659f29c0a57d2874b9"
+      "sha256": "2230199ee0caeab9e75263bcb0c6bfcdd7090a202e6d50db4513fb4a748b99f3"
     },
     {
       "path": "app/core/callbacks.py",
@@ -168,7 +164,7 @@
     {
       "path": "app/core/checks.py",
       "role": "chay",
-      "sha256": "e464f1e4c84663867f2d78b5c2c09b8e2af65ec4dc328d9132e2d7c732dfd911"
+      "sha256": "a2e5bbafc883143475932c8533c19aff97d463bcc6c152f81b137091d2964520"
     },
     {
       "path": "app/core/config.py",
@@ -183,7 +179,7 @@
     {
       "path": "app/schemas/checks.py",
       "role": "chay",
-      "sha256": "45894b49b2c692ad12527f8883a6b3f3a7016695503aed6814f79396e6428dc3"
+      "sha256": "18507609375a5b5b060ccffa79ce0b7f27a41734d7ba7b9d897962eb6d9c07e3"
     },
     {
       "path": "app/schemas/jobs.py",
@@ -193,7 +189,7 @@
     {
       "path": "tools/measure_design.py",
       "role": "chay",
-      "sha256": "68c0556890d003cf1ee874815c75681d0c67f392fdf7cf49e67ddc3a0206d744"
+      "sha256": "592e325b778a3df3940fb988ef33530484d298adb2ae33188cc5a238ab5b4825"
     },
     {
       "path": "providers/errors.py",
@@ -284,6 +280,326 @@
       "path": "docs/data/bang-mau-chuan/trang-thai.json",
       "role": "chay",
       "sha256": "d98e7b9a4a9fedf69d7837ae0333937009a7eafb0e870ccd254e47ec93b12163"
+    },
+    {
+      "path": "configs/mockups.csv",
+      "role": "quyet_dinh",
+      "sha256": "eb5dd264450de284f51d9098089bdf3f116cfb4fda6b0686e24cc4afc131d5ae"
+    },
+    {
+      "path": "data/mockups/gildan-5000/antique-cherry-red-front.png",
+      "role": "quyet_dinh",
+      "sha256": "11aaa06fc93d1c9243ea71f79744e4e7183f2ae3f08da48b8f61e50e6c7f077b"
+    },
+    {
+      "path": "data/mockups/gildan-5000/antique-irish-green-front.png",
+      "role": "quyet_dinh",
+      "sha256": "dc045e390a77267b5fdd66ab2f5ba437f82670856d70b2a08c46c0a1c87ff76d"
+    },
+    {
+      "path": "data/mockups/gildan-5000/antique-jade-dome-front.png",
+      "role": "quyet_dinh",
+      "sha256": "4b663ba9882c2fb62fdd98a5e0a83fb84ac76b842a703c85b735c1b0059cc47f"
+    },
+    {
+      "path": "data/mockups/gildan-5000/antique-orange-front.png",
+      "role": "quyet_dinh",
+      "sha256": "2d7de8f225e174c67b743644cf0e96cffb9ba481b289df2325cb11f45ee9ce02"
+    },
+    {
+      "path": "data/mockups/gildan-5000/aquatic-front.png",
+      "role": "quyet_dinh",
+      "sha256": "3c2cc8ff791d36f8d5302ea218e14aaf6c73fad64c2ed98afc1c6efc6e8d6c69"
+    },
+    {
+      "path": "data/mockups/gildan-5000/ash-grey-front.png",
+      "role": "quyet_dinh",
+      "sha256": "4dada167eae92e5108728b0850fb0300d3bb2425671f2e36507487147aae09cf"
+    },
+    {
+      "path": "data/mockups/gildan-5000/azalea-front.png",
+      "role": "quyet_dinh",
+      "sha256": "5d03f0052a60f64a25573a2565806d2905037854853b22498ca83389f166e7de"
+    },
+    {
+      "path": "data/mockups/gildan-5000/berry-front.png",
+      "role": "quyet_dinh",
+      "sha256": "9367deb8cc50a986a87f4783e845f717467b380da44aed520f1a96d0c843799b"
+    },
+    {
+      "path": "data/mockups/gildan-5000/black-front.png",
+      "role": "quyet_dinh",
+      "sha256": "5fa05d513d9add953e0b73b6cb7099726fc3581f042e42cc3a9fa8b2078bd1ff"
+    },
+    {
+      "path": "data/mockups/gildan-5000/brown-savana-front.png",
+      "role": "quyet_dinh",
+      "sha256": "4519a64b3c6e96306ecfeba5f2a7f824f1c7829843d8957f672eca43fb9996e4"
+    },
+    {
+      "path": "data/mockups/gildan-5000/cardinal-red-front.png",
+      "role": "quyet_dinh",
+      "sha256": "d29c80a5d4719525317844822f0c521da8cbe0fd4e2b1891c11aad2a46f74998"
+    },
+    {
+      "path": "data/mockups/gildan-5000/carolina-blue-front.png",
+      "role": "quyet_dinh",
+      "sha256": "51ec19bdb738663667d30bee8d74c7d4bcb8ab1f9df8c361082944cba99aa4c9"
+    },
+    {
+      "path": "data/mockups/gildan-5000/charcoal-front.png",
+      "role": "quyet_dinh",
+      "sha256": "fa0b79f364b5e689b324d6549d487d2cfc26fbd683e53b399b3248980b4bd075"
+    },
+    {
+      "path": "data/mockups/gildan-5000/cobalt-front.png",
+      "role": "quyet_dinh",
+      "sha256": "5a0aaf2ab82b889ed794d95c78c4331a9156b2073d1000e383d8f6025c313aec"
+    },
+    {
+      "path": "data/mockups/gildan-5000/daisy-front.png",
+      "role": "quyet_dinh",
+      "sha256": "4109c6e75c2426397d6818d6447ec925c5a157ad98744c41c29244410c910088"
+    },
+    {
+      "path": "data/mockups/gildan-5000/dark-chocolate-front.png",
+      "role": "quyet_dinh",
+      "sha256": "e982544f7abfe7ad2cb1f6d442723eb272dada43d3d936ef803587eae9e7a073"
+    },
+    {
+      "path": "data/mockups/gildan-5000/dark-heather-front.png",
+      "role": "quyet_dinh",
+      "sha256": "325d01eae1244ea20c16010fe52357f2b9a2a8e496446298b35405d7b37895c7"
+    },
+    {
+      "path": "data/mockups/gildan-5000/dusty-rose-front.png",
+      "role": "quyet_dinh",
+      "sha256": "974794cf3f5e3a97c86bd7812dccd2e705744d185d85bcf14e9d944e54b3152a"
+    },
+    {
+      "path": "data/mockups/gildan-5000/electric-green-front.png",
+      "role": "quyet_dinh",
+      "sha256": "8d38f974ea8f3cea6d4f1b1f05f2f319d15fb91bbe99a7151cc8c1e26081aff0"
+    },
+    {
+      "path": "data/mockups/gildan-5000/forest-green-front.png",
+      "role": "quyet_dinh",
+      "sha256": "6543b3cd5509b66b730ba7ab917a139bb5c1a48aa0a5aab5f29455e5741d67e8"
+    },
+    {
+      "path": "data/mockups/gildan-5000/garnet-front.png",
+      "role": "quyet_dinh",
+      "sha256": "0da1f818abee731aca804510c04cfb53bb6a8d5e3e08c1e2c7f39ca8799b63ca"
+    },
+    {
+      "path": "data/mockups/gildan-5000/gold-front.png",
+      "role": "quyet_dinh",
+      "sha256": "30d676cef6a62ca80cc8b0c0987c40c2d80d6a6367fadcc831490d707815befe"
+    },
+    {
+      "path": "data/mockups/gildan-5000/graphite-heather-front.png",
+      "role": "quyet_dinh",
+      "sha256": "6f994c7b26db03424a9105bd07f9f12c3aac44e1d1965d09c43527ac205e21e1"
+    },
+    {
+      "path": "data/mockups/gildan-5000/gravel-front.png",
+      "role": "quyet_dinh",
+      "sha256": "4cc2f08d156012551cf0cbc1079ad01575e47eec64f0bb5ba970c9fa12e19cf5"
+    },
+    {
+      "path": "data/mockups/gildan-5000/heather-military-green-front.png",
+      "role": "quyet_dinh",
+      "sha256": "f14e4dcd829efdffd29810f5bbc04720ac824cbe6f77bd95bb14a0ea52004adc"
+    },
+    {
+      "path": "data/mockups/gildan-5000/heather-navy-front.png",
+      "role": "quyet_dinh",
+      "sha256": "3e9aee75de004e2cc7ae1884045fe574d13f0843ac15a00ae7ddcabe322b07e5"
+    },
+    {
+      "path": "data/mockups/gildan-5000/heather-radiant-orchid-front.png",
+      "role": "quyet_dinh",
+      "sha256": "0c0ded00480c65af5120a962d4c24945a88f67e0f155e60f9ca36ba396701a43"
+    },
+    {
+      "path": "data/mockups/gildan-5000/heliconia-front.png",
+      "role": "quyet_dinh",
+      "sha256": "2561d3612cfc0baf6faf33f554cde4c5ef54f3bfb97c0a91f47ca760762ce9e9"
+    },
+    {
+      "path": "data/mockups/gildan-5000/ice-grey-front.png",
+      "role": "quyet_dinh",
+      "sha256": "80c1537119cf676291d21e343a3009483c07ad8881537d5e9d92328ed799f163"
+    },
+    {
+      "path": "data/mockups/gildan-5000/indigo-blue-front.png",
+      "role": "quyet_dinh",
+      "sha256": "e160cda0ff6a991fab749b7e1beaa2f53ca06bf5a662c6f4dca17afd88bd3440"
+    },
+    {
+      "path": "data/mockups/gildan-5000/irish-green-front.png",
+      "role": "quyet_dinh",
+      "sha256": "2ec1da3f00b5c39cf189e24c7201a4408cf59e83f71161e3dcff19310858030e"
+    },
+    {
+      "path": "data/mockups/gildan-5000/kiwi-front.png",
+      "role": "quyet_dinh",
+      "sha256": "a7455b7635d1d6477b64f5b07b85f7a0b92839b8317164a8d24d4a5ed4c0ba29"
+    },
+    {
+      "path": "data/mockups/gildan-5000/light-blue-front.png",
+      "role": "quyet_dinh",
+      "sha256": "866c14c2b0037cc80ff51fc4d33372227755607b2e10a65b657500da8c38a566"
+    },
+    {
+      "path": "data/mockups/gildan-5000/light-pink-front.png",
+      "role": "quyet_dinh",
+      "sha256": "dab1fea23bfa20395c707dd4513132c3950cad482f03e7789d88ba0c04a15cfc"
+    },
+    {
+      "path": "data/mockups/gildan-5000/lilac-front.png",
+      "role": "quyet_dinh",
+      "sha256": "b5af18c1afc88a82f67e528f34d5227a3e3817ea332c0e3c527632b236192af7"
+    },
+    {
+      "path": "data/mockups/gildan-5000/lime-front.png",
+      "role": "quyet_dinh",
+      "sha256": "a985bf4ce85868cb3380d4b8de96bcab8b239e5b6534073baa06627567fc7cf9"
+    },
+    {
+      "path": "data/mockups/gildan-5000/maroon-front.png",
+      "role": "quyet_dinh",
+      "sha256": "aae9b562f1d8d113db0b048defc6c8c1567e6a0050907b9a5e2ea009706e98a7"
+    },
+    {
+      "path": "data/mockups/gildan-5000/military-green-front.png",
+      "role": "quyet_dinh",
+      "sha256": "ab25b09016a68caf0a1e335f0addfe90f5ce8c60d80ab357d48ecb2df05a186b"
+    },
+    {
+      "path": "data/mockups/gildan-5000/mint-green-front.png",
+      "role": "quyet_dinh",
+      "sha256": "223f6fafb73a0204998679b4008fc47158f388ce5fa50de1e27c0f561afd83a4"
+    },
+    {
+      "path": "data/mockups/gildan-5000/natural-front.png",
+      "role": "quyet_dinh",
+      "sha256": "2ce866e1653df251741b662ef0c46ceddb0368e57dcec9e8ece55271e4320de2"
+    },
+    {
+      "path": "data/mockups/gildan-5000/navy-front.png",
+      "role": "quyet_dinh",
+      "sha256": "bea32c42039cfe560f9bc9f9884a8cf1cbb5b40805c25269fafb97f623563f05"
+    },
+    {
+      "path": "data/mockups/gildan-5000/neon-blue-front.png",
+      "role": "quyet_dinh",
+      "sha256": "cb14c8ab34d990a137e09d4185c8495908d9491a795d4bebc84496a26a3215c1"
+    },
+    {
+      "path": "data/mockups/gildan-5000/off-white-front.png",
+      "role": "quyet_dinh",
+      "sha256": "d91127139e3c881bf7e596062a3e5b90ff2521c22854e770794b37292884cbfa"
+    },
+    {
+      "path": "data/mockups/gildan-5000/orange-front.png",
+      "role": "quyet_dinh",
+      "sha256": "4e286918824a5809281491499d19853f1e9faca173feffb858c0824bf0bc051b"
+    },
+    {
+      "path": "data/mockups/gildan-5000/purple-front.png",
+      "role": "quyet_dinh",
+      "sha256": "8709d0f5f96fc34ea1e8518a1f69e513c9da3da56a41a073244265b584aad789"
+    },
+    {
+      "path": "data/mockups/gildan-5000/red-front.png",
+      "role": "quyet_dinh",
+      "sha256": "137ec75c6bbbd3095f816f9bc6b876b3ecfdb31995265b5df09641fe5449c151"
+    },
+    {
+      "path": "data/mockups/gildan-5000/royal-blue-front.png",
+      "role": "quyet_dinh",
+      "sha256": "717f7d40f2626b0fed45bdfe10ff8d39bd6fc2da9b841ca642280d55bb024aac"
+    },
+    {
+      "path": "data/mockups/gildan-5000/safety-orange-front.png",
+      "role": "quyet_dinh",
+      "sha256": "c8b4ee585027f3986c7c8aef9daf16bf0be8c745c09b37d310237a83675532a4"
+    },
+    {
+      "path": "data/mockups/gildan-5000/safety-pink-front.png",
+      "role": "quyet_dinh",
+      "sha256": "41a6f81e4210b190a4245451a1c35cac6a7427e44bc074d0a184edd13466e718"
+    },
+    {
+      "path": "data/mockups/gildan-5000/sand-front.png",
+      "role": "quyet_dinh",
+      "sha256": "881f2a8333c47bce53fdc390b9f49259305da97424b06ad3ed1cd2ea7694c760"
+    },
+    {
+      "path": "data/mockups/gildan-5000/sapphire-front.png",
+      "role": "quyet_dinh",
+      "sha256": "893a208523e9ef47e1a7cc9a25ced083ad5da5259aafd6aa5d013e0743b2b862"
+    },
+    {
+      "path": "data/mockups/gildan-5000/sky-front.png",
+      "role": "quyet_dinh",
+      "sha256": "5bf8ca4afbd13870b518109d5f1323d4942409d932b40fb8768de22fd0e2f74d"
+    },
+    {
+      "path": "data/mockups/gildan-5000/sport-grey-front.png",
+      "role": "quyet_dinh",
+      "sha256": "551e55c9c3580ab3b7b8cde6bb31cef4c95b39ac3d804cd91bc19f03fc201ff8"
+    },
+    {
+      "path": "data/mockups/gildan-5000/sunset-front.png",
+      "role": "quyet_dinh",
+      "sha256": "6b9a33670ba1b95ab0a232168e26972dd003ffbafbc22279e392be5643ac0212"
+    },
+    {
+      "path": "data/mockups/gildan-5000/tangerine-front.png",
+      "role": "quyet_dinh",
+      "sha256": "620bcf6e585c62fdd45b13513c4406e9b0c6cb298cfc54429526893712ca9690"
+    },
+    {
+      "path": "data/mockups/gildan-5000/tennessee-orange-front.png",
+      "role": "quyet_dinh",
+      "sha256": "538e68ba698bce5770530d19130fae0a484eb555b9cd9f763bfe1e17582dcf94"
+    },
+    {
+      "path": "data/mockups/gildan-5000/texas-orange-front.png",
+      "role": "quyet_dinh",
+      "sha256": "b8c2fa008d08e457555bd052a9d96f3ad3a57d4abeb8fabe630f6f3ee448d8be"
+    },
+    {
+      "path": "data/mockups/gildan-5000/tropical-blue-front.png",
+      "role": "quyet_dinh",
+      "sha256": "c3fd2ea4d55926857ce636733dc6e5d1de512904ae688aaaff7301b23b556bc4"
+    },
+    {
+      "path": "data/mockups/gildan-5000/turf-green-front.png",
+      "role": "quyet_dinh",
+      "sha256": "0be4500e23f15dc7762face7dd252f1a4e8c160a047e0b30ea6ebe1f40965a7d"
+    },
+    {
+      "path": "data/mockups/gildan-5000/tweed-front.png",
+      "role": "quyet_dinh",
+      "sha256": "1ff12e08c2ea857132abb8b537f53ea642f590bd2cc0486cff812289f995302d"
+    },
+    {
+      "path": "data/mockups/gildan-5000/violet-front.png",
+      "role": "quyet_dinh",
+      "sha256": "ce0f79cd0c7c825a894dfc0f1478dfa6c50ede6c8b14fedbcd24d1e57b176d7f"
+    },
+    {
+      "path": "data/mockups/gildan-5000/white-front.png",
+      "role": "quyet_dinh",
+      "sha256": "95184de3854a3498b9d70330f98f087c6a89cbd040ddec521c7decc459080dc6"
+    },
+    {
+      "path": "data/mockups/gildan-5000/yellow-haze-front.png",
+      "role": "quyet_dinh",
+      "sha256": "c984282c24a6b73b55ea4ead2330cda80439cdc63ed02177032ee8ab245561c6"
     }
   ]
 }

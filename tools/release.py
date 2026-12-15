@@ -17,6 +17,7 @@ import sys
 import zipfile
 from pathlib import Path
 
+from agents.color_classifier import mockup
 from training.datasets import standard_colors
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,7 +34,7 @@ FILES = [
     ("agents/color_classifier/decision.py", "quyet_dinh"),
     ("agents/color_classifier/vision.py", "quyet_dinh"),
     ("agents/color_classifier/workflow.py", "quyet_dinh"),
-    ("agents/color_classifier/preview.py", "quyet_dinh"),
+    ("agents/color_classifier/mockup.py", "quyet_dinh"),
     ("tools/__init__.py", "quyet_dinh"),
     ("tools/color_analysis/__init__.py", "quyet_dinh"),
     ("tools/color_analysis/garment_hex.py", "quyet_dinh"),
@@ -75,6 +76,10 @@ FILES = [
 # Bảng màu chuẩn của từng hãng: lấy theo sổ trạng thái, thêm hãng không phải sửa ở đây.
 FILES += [(source.snapshot.relative_to(ROOT).as_posix(), "quyet_dinh") for source in standard_colors.sources()]
 FILES += [(standard_colors.STATUS_PATH.relative_to(ROOT).as_posix(), "chay")]
+# Mockup trơn GPT xem (mockup.py): bảng vùng in và đúng các ảnh mặt trước của bộ; đổi ảnh là kết quả có thể đổi.
+FILES += [("configs/mockups.csv", "quyet_dinh")]
+FILES += [(found.path.relative_to(ROOT).as_posix(), "quyet_dinh")
+          for found in mockup.load_set({}).mockups.values()]
 # Trường so khi kiểm hồi quy: quyết định của code cho từng ca.
 DECISION_FIELDS = ("status", "label", "score", "reason_codes", "decision_source")
 
@@ -88,7 +93,6 @@ def current_versions():
     from tools.contrast_analysis import metrics
 
     return {"rule_version": decision.load_rules()["version"], "prompt_version": vision.PROMPT_VERSION,
-            "prompt_versions": dict(vision.PROMPT_VERSIONS),
             "metrics_version": metrics.METRICS_VERSION, "reason_codes": list(contract.REASON_CODES)}
 
 

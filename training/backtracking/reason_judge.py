@@ -26,8 +26,8 @@ from training.backtracking import prompt_trial
 
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = prompt_trial.FOLDER  # data/evaluation/thu_loi_dan
-ANSWERS = SOURCE / prompt_trial.results_name("p7", "mockup")
-IMAGES = SOURCE / prompt_trial.IMAGES["mockup"]
+ANSWERS = SOURCE / prompt_trial.results_name("p7")
+IMAGES = SOURCE / prompt_trial.IMAGES
 FOLDER = ROOT / "data/evaluation/cham_ly_do"
 RULES = ROOT / "training/rules/cham-ly-do.md"
 TEMPLATE = Path(__file__).with_name("reason_judge.html")

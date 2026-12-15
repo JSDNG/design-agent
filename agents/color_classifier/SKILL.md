@@ -28,10 +28,10 @@ Bản này **chưa qua mốc nghiệm thu** (V2.1: lỗi nặng 14/55 ca Không 
 ## Cách quyết định
 1. **Code đo** design trên mã hex của màu áo: bao nhiêu % phần in gần màu áo, bao nhiêu % là mảng gần màu áo lộ ra nền áo (không có viền bao), design to hay nhỏ.
 2. **Code áp luật**, xét từ trên xuống: rõ chìm thì Không hợp, rõ nổi thì Hợp, còn lại là ca khó. Luật và ngưỡng: [luat.md](references/luat.md).
-3. **GPT xem ảnh** chỉ cho ca khó, và chỉ khi người gọi bật gọi GPT: design đặt trên mockup chuẩn của màu áo (lời dặn p7); màu chưa có mockup thì design đặt trên ô màu áo phẳng (lời dặn p6).
+3. **GPT xem ảnh** chỉ cho ca khó, và chỉ khi người gọi bật gọi GPT: design đặt trên mockup trơn của màu áo (Gildan 5000 mặt trước, `configs/mockups.csv`, ảnh ở `data/mockups/`; lời dặn p7). Màu tên khác mà cùng màu vải (ΔE ≤ 1) dùng chung mockup. Màu không có mockup đủ gần thì ca khó **không gửi GPT**, ghi "Chưa có mockup trơn"; không dùng ảnh ghép phẳng. Danh sách màu còn thiếu: `python -m tools.missing_mockups`.
 4. **Kiểm câu trả lời GPT**: sai định dạng thì không nhận. GPT nói Hợp mà mảng lộ ra nền áo ở mức Không hợp thì hạ xuống Cân nhắc 5. GPT lỗi hoặc quá giờ thì ghi trạng thái lỗi, không tự gán Không hợp.
 
-## Lời dặn GPT (bản p7 cho ảnh mockup; ảnh phẳng vẫn p6)
+## Lời dặn GPT (bản p7, ảnh mockup trơn)
 - Chấm gắt: cho qua một màu bị chìm tệ hơn nhiều so với hạ nhầm một màu tốt; phân vân thì chọn nhãn chặt hơn. Chỉ hạ nhãn vì thứ người mặc áo thật sự thấy thiếu hoặc khó đọc.
 - Chỉ một thứ làm hạ nhãn: **màu** của một phần design không tách khỏi màu áo. Chữ nhỏ, nét mảnh, design nhiều chi tiết không phải lý do hạ. Chỉ chấm design, không chấm nếp vải hay dáng áo; in to hay nhỏ chấm như nhau.
 - Một phần bị chìm khi gần trùng màu áo, hoặc khác màu nhưng gần cùng độ sáng với áo (tối trên áo tối, nhạt trên áo nhạt). Riêng áo đen: màu tươi (đỏ tươi, xanh lá, xanh dương, tím tươi, cam) đọc được ngay thì không chìm, Hợp điểm thấp; màu sẫm gần đen vẫn chìm.
@@ -42,7 +42,6 @@ Bản này **chưa qua mốc nghiệm thu** (V2.1: lỗi nặng 14/55 ca Không 
 - Chi tiết phụ chìm mà design còn trọn vẹn: Cân nhắc; không còn trọn vẹn: Không hợp. Không tính: hiệu ứng cố ý tan vào áo (quầng sáng, mép xước, mép mờ), viền ngoài cùng trùng màu áo, một hai chi tiết trang trí lẻ rất nhỏ.
 - Ảnh chụp hoặc tranh hình chữ nhật có chủ ý: chấm nội dung bên trong; ảnh sáng cạnh thẳng đứng thành khối trên áo tối không phải lộ nền. Nền đặc ngoài ý muốn lộ thành ô vuông là Không hợp.
 - Chấm đúng như ảnh đang thấy, không suy đoán chuyện in nhỏ hay in mờ. Nhãn phải khớp với câu lý do; lý do phải nói màu gì trên màu áo gì.
-- Ảnh phẳng (p6) khác p7 ở chỗ: không có đoạn "chỉ hạ vì màu", "riêng áo đen", chi tiết lẻ, hiệu ứng tan vào áo; ảnh sáng đứng thành ô đặc trên áo là Không hợp.
 
 ## Cách chạy
 Cần Python 3.12+ và uv; gọi GPT thì cần biến môi trường `OPENAI_API_KEY` (OpenAI Responses API, model `gpt-6.2-sol`).

@@ -59,21 +59,18 @@ class RunLogTest(unittest.TestCase):
         data = result()
         measure_design.add_vision(data, {"BLACK": "b.png", "WHITE": "w.png"}, ask, clock=lambda: next(ticks))
         black, white = data["colors"]
-        self.assertEqual(black["gpt"], {"prompt_version": "p6", "image": "flat", "latency_ms": 2500.0})
+        self.assertEqual(black["gpt"], {"prompt_version": "p7", "latency_ms": 2500.0})
         self.assertNotIn("gpt", white)
 
-    def test_mockup_images_are_sent_with_p7_and_recorded(self):
+    def test_gpt_gets_the_p7_mockup_prompt(self):
         prompts = []
 
         def ask(image, prompt, schema):
             prompts.append(prompt)
             return {"label": "can_nhac", "score": 5, "reason_codes": ["chim_vien_manh"], "reasons": ["Viền chìm"]}
 
-        data = result()
-        measure_design.add_vision(data, {"BLACK": "b.png", "WHITE": "w.png"}, ask, image_kind="mockup")
+        measure_design.add_vision(result(), {"BLACK": "b.png", "WHITE": "w.png"}, ask)
         self.assertTrue(prompts[0].startswith("Ảnh là mockup"))
-        self.assertEqual(data["colors"][0]["gpt"]["prompt_version"], "p7")
-        self.assertEqual(data["colors"][0]["gpt"]["image"], "mockup")
 
     def test_each_run_is_appended_not_overwritten(self):
         import datetime

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from PIL import Image, UnidentifiedImageError
 
-from agents.color_classifier import workflow
+from agents.color_classifier import mockup, workflow
 from providers import openai_api
 from training.datasets import build_hop_samples as hop
 from training.datasets import design_store, hex_table
@@ -37,6 +37,7 @@ class CheckService:
     ask: Callable
     download: Callable[[str], Path]
     gpt_available: Callable[[], bool]
+    mockups: Callable[[], mockup.MockupSet]  # bộ mockup trơn GPT xem; màu không có mockup thì ca khó không gửi GPT
     out_dir: Path = workflow.OUT_DIR
     designs_dir: Path = design_store.DESIGNS
     measure: Callable = field(default=workflow.measure)
@@ -93,7 +94,7 @@ class CheckService:
         except ValueError as error:
             raise InputError(str(error)) from error
         if use_gpt:
-            images = workflow.previews(design, result, self.references(style), self.out_dir)
+            images = workflow.previews(design, result, self.references(style), self.mockups(), self.out_dir)
             workflow.add_vision(result, images, self.ask)
         result["input"] = {"source": source, "use_gpt": use_gpt}
         return workflow.record_run(result, Path(self.out_dir) / "runs.jsonl", channel="api")
@@ -105,4 +106,9 @@ def default_service(extra_hosts=frozenset()):
                         # Server không ghi link xuống đĩa: link R2 có chữ ký và có hạn.
                         download=partial(design_store.from_url, hosts=hop.ALLOWED_HOSTS | frozenset(extra_hosts),
                                          remember=False),
-                        gpt_available=openai_api.available, extra_hosts=frozenset(extra_hosts))
+                        gpt_available=openai_api.available, mockups=default_mockups, extra_hosts=frozenset(extra_hosts))
+
+
+def default_mockups():
+    """Bộ mockup trơn Gildan 5000 mặt trước, màu vải theo bảng màu chuẩn."""
+    return mockup.load_set(hex_table.load(mockup.STYLE))

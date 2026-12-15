@@ -17,8 +17,7 @@ from typing import NamedTuple
 from agents.color_classifier import contract, decision
 from evaluation.evaluators import trace_log
 from tools.image_analysis import load_design
-from training.backtracking import rating_pairs
-from training.datasets import design_store, hex_table
+from training.datasets import design_store, hex_table, standard_mockups
 
 ROOT = Path(__file__).resolve().parents[2]
 # Thư mục của từng bộ trace. Bản đã khoá không sửa; bản mới tạo thư mục mới (training/backtracking/trace_rehex.py).
@@ -42,7 +41,7 @@ def paths(version):
     return TracePaths(trace, trace / "tool_a", trace / "runs.jsonl", report)
 
 
-# Bộ trace hiện tại; run_tool_b và judge_pack đọc các tên này.
+# Bộ trace hiện tại.
 TRACE, OUT, RUNS, REPORT = paths(CURRENT)
 
 NAMES = {"hop": "Hợp", "can_nhac": "Cân nhắc", "khong_hop": "Không hợp", None: "Ca khó"}
@@ -119,7 +118,7 @@ def render_page(results, labels):
         score = "" if result["score"] is None else f" {result['score']}/10"
         css = ("hard", "wrong", "right")[0 if result["label"] is None else 1 + int(result["label"] == human)]
         cards.append(
-            f'<article class="{css}"><img src="images/{result["sample_id"]}.png" loading="lazy" alt="">'
+            f'<article class="{css}"><img src="images/{result["sample_id"]}.png" loading="lazy" alt="chưa có mockup trơn">'
             f'<p><b>Tool: {NAMES[result["label"]]}{score}</b> · Người: {NAMES[human]}</p>'
             f'<p>{html.escape(reason)}</p>'
             f'<small>{result["sample_id"]} · {html.escape(result["color_id"])}</small></article>')
@@ -151,8 +150,11 @@ def main():
 
     (where.out / "images").mkdir(parents=True, exist_ok=True)
     (where.out / "results.jsonl").write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in results), encoding="utf-8")
+    mockups = standard_mockups.rows()
     for case in cases:
-        rating_pairs.render_image({**case, "pair_id": case["case_id"]}, where.out)
+        if case["color_name"] in mockups:  # chỉ ảnh mockup trơn; màu chưa có mockup thì trang không có ảnh
+            standard_mockups.compose(design_store.ensure(ROOT / case["local_path"]), case["color_name"],
+                                     where.out / "images" / f"{case['case_id']}.png", table=mockups)
 
     # Chỉ đọc nhãn sau khi tool đã chạy xong.
     labels = {row["case_id"]: row["label"] for row in read_jsonl(where.trace / "labels.jsonl")}

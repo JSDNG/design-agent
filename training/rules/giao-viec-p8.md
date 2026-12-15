@@ -67,8 +67,8 @@
 1. Thêm `build_prompt_p8` vào `training/backtracking/prompt_trial.py` (`PROMPTS`), đọc nguyên văn khối lời dặn từ file như p7; test điền đủ chỗ trống.
 2. Chạy hai lần qua Codex (tài khoản ChatGPT đã đăng nhập trên máy):
    ```
-   python -m training.backtracking.prompt_trial send --prompt p8 --image mockup --provider codex --workers 4
-   python -m training.backtracking.prompt_trial send --prompt p8 --image mockup --provider codex --workers 4 --run 2
+   python -m training.backtracking.prompt_trial send --prompt p8 --provider codex --workers 4
+   python -m training.backtracking.prompt_trial send --prompt p8 --provider codex --workers 4 --run 2
    python -m training.backtracking.prompt_trial report
    ```
 3. Báo bảng p7 / p8 (hai lần) và trang ca lệch cho người duyệt. Không đưa p8 vào `vision.py` khi chưa duyệt.

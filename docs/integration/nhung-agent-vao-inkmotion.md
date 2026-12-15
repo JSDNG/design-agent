@@ -241,7 +241,7 @@ sudo systemctl reload caddy
 | 3 | Phạm vi màu: cả bảng chuẩn hay chỉ màu bán chạy (tài liệu gốc) | Cả bảng chuẩn; chưa có hex thì không chấm |
 | 4 | Bảng hex Gildan (FlashPOD) làm chuẩn; hex SPORT GREY, SAND, ORANGE | Tan duyệt |
 | 5 | Nối mã kiểu áo `TEE-G5000` ↔ `G5000` | Adapter bỏ phần trước dấu `-`, kèm bảng ánh xạ cho ngoại lệ |
-| 6 | GPT xem ảnh phẳng hay mockup | Ảnh phẳng giai đoạn đầu (bộ test chấm bằng ảnh phẳng) |
+| 6 | GPT xem ảnh phẳng hay mockup | Chốt 15/12/2026: chỉ mockup trơn; màu chưa có mockup thì ca khó không gửi GPT |
 | 7 | Mặt in, kiểu in DTG/DTF, tone designer khai | Không dùng trong luật; mỗi mặt chấm riêng, gộp theo mức xấu nhất |
 | 8 | Khi nào hiện cho seller; có tắt sẵn màu Không hợp không | Chưa hiện cho tới khi đạt nghiệm thu; khi hiện thì chỉ gợi ý, không tự tắt |
 | 9 | Thời gian mục tiêu mỗi design (Bước 5 của yêu cầu gốc) | Đo ở bước 8 rồi chốt |

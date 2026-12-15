@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from agents.color_classifier import workflow  # noqa: E402
+from agents.color_classifier import mockup, workflow  # noqa: E402
 from app.api import main  # noqa: E402
 from app.core import checks  # noqa: E402
 
@@ -43,6 +43,22 @@ def needs_vision(design, style, colors, scope, references):
     return result
 
 
+def mockup_set(root, names=("BLACK", "SAND")):
+    """Bộ mockup trơn thử cho các màu names (WHITE không có mockup)."""
+    rows = ["style_code,color_name,file,side,image_width,image_height,print_x,print_y,print_width,print_height"]
+    for name in names:
+        pixels = np.zeros((100, 100, 4), dtype=np.uint8)
+        pixels[10:90, 20:80] = (*bytes.fromhex(REFERENCES[name][0][1:]), 255)
+        path = Path(root) / "mockups" / f"{name.lower()}-front.png"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        Image.fromarray(pixels, "RGBA").save(path)
+        rows.append(f"G5000,{name},{path.name},front,100,100,30,20,40,50")
+    table = Path(root) / "mockups.csv"
+    table.write_text("\n".join(rows) + "\n", encoding="utf-8")
+    found = mockup.load_set(REFERENCES, table, Path(root) / "mockups")
+    return lambda: found
+
+
 class ApiTest(unittest.TestCase):
     def setUp(self):
         self.folder = tempfile.TemporaryDirectory()
@@ -62,7 +78,7 @@ class ApiTest(unittest.TestCase):
 
         self.service = checks.CheckService(
             scope=SCOPE, references=lambda style: REFERENCES, ask=ask, download=download, gpt_available=lambda: True,
-            out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision)
+            mockups=mockup_set(root), out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision)
         main.app.dependency_overrides[main.get_service] = lambda: self.service
         self.client = TestClient(main.app)
 
@@ -77,7 +93,7 @@ class ApiTest(unittest.TestCase):
     def test_health_reports_rule_and_prompt_versions(self):
         body = self.client.get("/health").json()
         self.assertEqual((body["status"], body["rule_version"], body["prompt_version"]), ("ok", "v4.2", "p7"))
-        self.assertEqual(body["prompt_versions"], {"flat": "p6", "mockup": "p7"})
+        self.assertNotIn("prompt_versions", body)
 
     def test_styles_list_the_colours_that_can_be_checked(self):
         body = self.client.get("/v1/styles").json()
@@ -108,7 +124,7 @@ class ApiTest(unittest.TestCase):
         black, sand = body["colors"]
         self.assertEqual(self.sent, [f"{body['design_id']}-SAND.png"])
         self.assertEqual((sand["label"], sand["decision_source"], sand["gpt"]["prompt_version"], sand["seller_view"]),
-                         ("can_nhac", "gpt_vision", "p6", "khong_hien"))
+                         ("can_nhac", "gpt_vision", "p7", "khong_hien"))
         self.assertIsNone(black["gpt"])
 
     def test_gpt_requested_but_not_installed_is_service_unavailable(self):

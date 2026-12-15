@@ -5,12 +5,16 @@ Chạy từ gốc repo:
     python -m tools.measure_design --design a.png --style G18500 --color BLACK --color WHITE
     python -m tools.measure_design --url "https://..." --style G18500 --color BLACK   # tải về data/designs, không in link
     python -m tools.measure_design --design a.png --style G18500 --color BLACK --send   # gửi ảnh tới OpenAI
+
+Ảnh xem và gửi GPT là design trên mockup trơn của màu áo (bộ Gildan 5000 mặt trước); màu không có mockup thì không có
+ảnh, ca khó của màu đó không gửi GPT.
 """
 
 import argparse
 import json
 from pathlib import Path
 
+from agents.color_classifier import mockup
 from agents.color_classifier.workflow import OUT_DIR, RUNS, add_vision, previews, record_run
 from agents.color_classifier.workflow import measure as run
 from providers import openai_api
@@ -43,7 +47,7 @@ def summary(result, images):
                      f"màu gần màu áo {m['submerged_area_percent']:.0f}%")
         if m["has_opaque_background"]:
             lines.append("  Lưu ý: design có vẻ là nền đặc (ô chữ nhật), kiểm tra lại file")
-        lines.append(f"  Ảnh: {images[color['name']]}")
+        lines.append(f"  Ảnh: {images.get(color['name'], 'chưa có mockup trơn cho màu này')}")
     return "\n".join(lines)
 
 
@@ -57,7 +61,6 @@ def main():
     parser.add_argument("--side", default="front", choices=("front", "back"))
     parser.add_argument("--print-method", choices=("DTG", "DTF"))
     parser.add_argument("--tone", choices=("light", "dark", "all"))
-    parser.add_argument("--mockup", type=Path, help="ảnh mockup của đúng một màu; gửi GPT thay cho ảnh phẳng")
     parser.add_argument("--send", action="store_true", help="ca khó: gửi ảnh tới OpenAI API (cần OPENAI_API_KEY)")
     parser.add_argument("--verdict", choices=("hop", "can_nhac", "khong_hop"), help="đánh giá của người thử")
     parser.add_argument("--note", help="lý do ngắn của người thử")
@@ -85,26 +88,20 @@ def main():
     if not (args.design and args.style and args.color):
         parser.error("Cần --case, hoặc đủ --design (hoặc --url), --style, --color")
 
-    if args.mockup and not args.mockup.is_file():
-        parser.error(f"Không thấy mockup: {args.mockup}")
-    if args.mockup and len(args.color) > 1:
-        parser.error("--mockup chỉ dùng khi nhập một màu")
     if args.send and not openai_api.available():
         parser.error(f"Chưa đặt {openai_api.KEY_ENV}")
     try:
         references = hex_table.load(args.style)
         result = run(args.design, args.style, args.color, hex_table.scope(), references)
-        images = previews(args.design, result, references)
+        images = previews(args.design, result, references, mockup.load_set(hex_table.load(mockup.STYLE)))
     except (ValueError, OSError) as error:
         parser.error(str(error))
     # Thông tin người nhập chỉ để đối chiếu, không tham gia phép đo.
-    result["input"] = {"source": source, "side": args.side, "print_method": args.print_method, "design_tone": args.tone,
-                       "mockup": args.mockup.name if args.mockup else None}
+    result["input"] = {"source": source, "side": args.side, "print_method": args.print_method, "design_tone": args.tone}
     result["human"] = {"verdict": args.verdict, "note": args.note}
 
     if args.send:
-        sent = {name: args.mockup for name in images} if args.mockup else images
-        add_vision(result, sent, openai_api.ask, image_kind="mockup" if args.mockup else "flat")
+        add_vision(result, images, openai_api.ask)
     record_run(result)
     out = OUT_DIR / f"{result['design_id']}-{args.style.replace(' ', '_')}.json"
     text = json.dumps(result, ensure_ascii=False, indent=2) + "\n"

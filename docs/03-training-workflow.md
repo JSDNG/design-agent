@@ -113,7 +113,7 @@ Nhập: --url hoặc --design, --style, --color (1 hoặc nhiều)
 
 Chi tiết luật ở [luật v4.1](../training/rules/luat-v4-1.md), lời dặn GPT ở `agents/color_classifier/vision.py`. Điểm 0–10 là cách tính tạm. Seller chỉ thấy nhãn, điểm, câu lý do; mã lý do và số đo là nội bộ.
 
-Màn hình in nhãn, lý do, số đo và đường dẫn ảnh xem trước. Ca khó để trống; thêm `--send` thì gửi ảnh tới OpenAI cho GPT chấm (dùng `--mockup` nếu có, khi đó chỉ nhập một màu). Thêm được `--side`, `--print-method`, `--tone`, `--mockup`, `--verdict`, `--note`. Mỗi lượt thử **ghi nối** vào `data/evaluation/manual/runs.jsonl` (có `run_id`, `run_at`; màu đã gửi GPT có thêm bản lời dặn và thời gian chờ); file `<mã design>-<loại áo>.json` chỉ giữ lượt gần nhất.
+Màn hình in nhãn, lý do, số đo và đường dẫn ảnh xem trước. Ca khó để trống; thêm `--send` thì gửi ảnh design trên mockup trơn của màu áo tới OpenAI cho GPT chấm (màu chưa có mockup thì không gửi; danh sách: `python -m tools.missing_mockups`). Thêm được `--side`, `--print-method`, `--tone`, `--verdict`, `--note`. Mỗi lượt thử **ghi nối** vào `data/evaluation/manual/runs.jsonl` (có `run_id`, `run_at`; màu đã gửi GPT có thêm bản lời dặn và thời gian chờ); file `<mã design>-<loại áo>.json` chỉ giữ lượt gần nhất.
 
 ### Người nhập
 | Trường | Bắt buộc | Giá trị |
@@ -162,10 +162,10 @@ Lỗi: 400 request sai (link lạ, kiểu áo / màu không có trong bảng chu
 ## Chạy trên bộ trace (một vòng)
 ```bash
 .venv/bin/python -m evaluation.evaluators.run_tool_a                    # code áp luật v4.1 (thêm --rules configs/rules-v3.json để chạy bản cũ)
-.venv/bin/python -m evaluation.evaluators.run_tool_b                    # chỉ đếm ca khó, không gửi gì
-.venv/bin/python -m evaluation.evaluators.run_tool_b --send             # gửi ảnh ca khó tới OpenAI (cần đồng ý từng lần)
-.venv/bin/python -m evaluation.evaluators.judge_pack --round V1.3       # đóng gói cho phiên chấm mù
+.venv/bin/python -m evaluation.evaluators.run_trace_mockup run          # bộ test trace-v0.5: agent (code + GPT trên mockup trơn)
+.venv/bin/python -m evaluation.evaluators.run_trace_mockup report       # sau khi có nhãn hai người chấm mù; chỉ một lần
 ```
+- 15/12/2026: bỏ ảnh ghép phẳng. `run_tool_b` và `judge_pack` (tool B và gói chấm mù trên ảnh phẳng của trace-v0.3, v0.4) đã xoá; kết quả cũ vẫn nằm trong `data/evaluation/`.
 - Tool B gọi thẳng OpenAI Responses API: cần biến môi trường `OPENAI_API_KEY` (từ 12/12/2026 bỏ Codex; model `gpt-6.2-sol`, suy luận `none`, như Codex mặc định đã chấm V2.1).
 - Lời dặn GPT có số phiên bản (`PROMPT_VERSION` trong `agents/color_classifier/vision.py`). Đổi lời dặn thì tăng số; kết quả mỗi bản ở `tool_b/results-<bản>.jsonl`, gói chấm ở `judge/<bộ test>-<luật>-<bản>/`, không ghi đè bản cũ.
 - Mỗi lần chạy tool A, tool B ghi nối vào `data/evaluation/trace_v0/runs.jsonl` kèm run_id.
@@ -197,6 +197,6 @@ Nhãn này **chỉ là nháp**: khác nguồn nhãn của yêu cầu gốc, cầ
 - Chờ Tan duyệt kết quả vòng 3 và 7 việc ở [báo cáo](reports/bao-cao-luong-xu-ly.md) mục 7.
 - GPT vẫn yếu ở vùng ranh giới Cân nhắc (vòng 3: 18/44 ca GPT quyết lệch đáp án, 1 lỗi nặng). Ranh giới này mờ cả với người chấm (chấm lại giống lần đầu 5/10).
 - Bộ test không còn độc lập hoàn toàn với luật v4.1; nên kiểm lại trên bộ ca mới.
-- Bước B đang thử bằng tài khoản ChatGPT, chưa được Tan chốt; GPT xem ảnh ghép phẳng, chưa có mockup.
+- Bước B gọi OpenAI API; GPT xem design trên mockup trơn (Gildan 5000 mặt trước, lời dặn p7), không còn ảnh ghép phẳng.
 - Nhãn Không hợp và Cân nhắc là người và Fable chấm trên ảnh, chưa có dữ liệu thật (màu bị tắt, review in xấu); cần Tan xác nhận.
 - Chưa chốt Designer và X%.

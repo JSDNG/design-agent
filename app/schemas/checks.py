@@ -15,7 +15,7 @@ class CheckRequest(BaseModel):
     design_url: str = Field(description="Link PNG đem in: https, máy chủ ảnh design của team")
     product_style: str = Field(description="Mã kiểu áo trong bảng màu chuẩn", examples=["G18500"])
     colors: list[str] = Field(min_length=1, max_length=MAX_COLORS, examples=[["BLACK", "WHITE"]])
-    use_gpt: bool = Field(False, description="Ca khó gửi ảnh ghép tới OpenAI API; mặc định không gửi")
+    use_gpt: bool = Field(False, description="Ca khó gửi ảnh design trên mockup trơn tới OpenAI API; mặc định không gửi")
 
 
 class Metrics(BaseModel):
@@ -27,7 +27,6 @@ class Metrics(BaseModel):
 
 class GptInfo(BaseModel):
     prompt_version: str
-    image: Literal["flat", "mockup"] = "flat"  # loại ảnh GPT đã xem, quyết định bản lời dặn
     latency_ms: float
 
 
@@ -72,6 +71,5 @@ class CheckResponse(BaseModel):
 class Health(BaseModel):
     status: Literal["ok"]
     rule_version: str
-    prompt_version: str  # bản chính (ảnh mockup)
-    prompt_versions: dict[str, str]  # loại ảnh → bản lời dặn
+    prompt_version: str
     metrics_version: str

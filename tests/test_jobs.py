@@ -17,7 +17,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app.api import main  # noqa: E402
 from app.core import callbacks, checks, jobs  # noqa: E402
 from app.core.config import Settings  # noqa: E402
-from tests.test_api import REFERENCES, SCOPE, URL, needs_vision, png_bytes  # noqa: E402
+from tests.test_api import REFERENCES, SCOPE, URL, mockup_set, needs_vision, png_bytes  # noqa: E402
 
 KEY = "khoa-thu"
 AUTH = {"Authorization": f"Bearer {KEY}"}
@@ -189,7 +189,7 @@ class JobApiTest(unittest.TestCase):
 
         self.service = checks.CheckService(
             scope=SCOPE, references=lambda style: REFERENCES, ask=ask, download=download, gpt_available=lambda: True,
-            out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision,
+            mockups=mockup_set(root), out_dir=root / "out", designs_dir=root / "designs", measure=needs_vision,
             extra_hosts=frozenset({"bucket.r2.test"}))
         self.settings = Settings(api_key=KEY, workers=1, data_dir=root, design_hosts=frozenset({"bucket.r2.test"}),
                                  callback_hosts=frozenset({"hook.test"}))
