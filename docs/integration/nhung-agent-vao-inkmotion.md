@@ -191,7 +191,7 @@ flowchart TD
   bán chạy đều có mockup). Hiện có G5000 mặt trước
   (63 màu) và Comfort Colors 1717 mặt trước (56 màu). Bảng [`configs/mockups.csv`](../../configs/mockups.csv): mỗi ảnh một dòng, vùng in riêng, nhóm vùng in (`print_area_group`); vùng in đặt theo quy tắc rút từ mockup cũ (set 3: rộng 82,3% thân áo, cách đỉnh 14,7% chiều cao), tạo bằng `tools/mockup_table.py`, sửa tay được từng dòng;
   chưa có người duyệt.
-  Ảnh nằm trong git ở thư mục `mockups/` (từ 15/12/2026): `git pull` là có; Docker gắn `./mockups` chỉ đọc, systemd đặt `AGENT_MOCKUPS_DIR=/webapps/design-agent/mockups`.
+  Ảnh nằm trong git ở thư mục `mockups/` (từ 15/12/2026): `git pull` là có; Docker gắn `./mockups` chỉ đọc; chạy thẳng hay systemd cũng mặc định đọc `mockups/` của repo. Không cần đặt `AGENT_MOCKUPS_HOST_DIR` hay `AGENT_MOCKUPS_DIR`.
 - Lời dặn GPT **p7** (duyệt 14/12/2026); mỗi màu AI đã xem ghi bản đã dùng ở `ai_review.prompt_version`. Đo trên bộ test trace-v0.5 (15/12/2026): **chưa qua cổng** (lỗi nặng 4/34 ca Không hợp, hạ nhầm Hợp 26/82), nên agent vẫn chạy ngầm; bản sau đo trên bộ test kế tiếp.
 
 ## 5. Chạy server

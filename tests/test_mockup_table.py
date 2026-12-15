@@ -12,6 +12,7 @@ from PIL import Image
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from app.core.config import Settings  # noqa: E402
 from tools import mockup_table  # noqa: E402
 
 TABLE = {"G5000": {"BLACK": "#25282a", "SPORT GREY": "#97999b", "WHITE": "#ffffff"}}
@@ -92,3 +93,10 @@ class CommittedMockupsTest(unittest.TestCase):
         self.assertTrue(files)
         missing = [name for name in files if not (root / "mockups" / name).is_file()]
         self.assertEqual(missing, [])
+
+    def test_server_reads_the_committed_mockups_by_default(self):
+        """Chạy thẳng (systemd, python -m app.api.main) không đặt AGENT_MOCKUPS_DIR thì đọc mockups/ của repo, như Docker."""
+        root = Path(__file__).resolve().parents[1]
+        self.assertEqual(Settings.from_env({}).mockup_images, root / "mockups")
+        self.assertEqual(Settings.from_env({"AGENT_DATA_DIR": "/tmp/khac"}).mockup_images, root / "mockups")
+        self.assertEqual(Settings.from_env({"AGENT_MOCKUPS_DIR": "/srv/anh"}).mockup_images, Path("/srv/anh"))
