@@ -45,6 +45,8 @@ cp .env.example .env && chmod 600 .env   # điền khoá
 docker compose up -d --build             # nghe 127.0.0.1:${AGENT_PORT:-8001}, dữ liệu ở volume agent-data
 ```
 
+Máy chủ cần bộ ảnh mockup (`AGENT_MOCKUPS_HOST_DIR`); cập nhật bản mới, chép mockup, kiểm và quay lại: [docs/cap-nhat-may-chu.md](docs/cap-nhat-may-chu.md).
+
 Lượt phân loại chạy bằng `AGENT_WORKERS` luồng nền trong cùng tiến trình server, hàng đợi lưu SQLite; không cần Redis hay worker riêng.
 
 API, cấu hình, chạy bằng Docker hoặc systemd trên Debian (`deploy/debian/`) và cách InkMotion gọi: [docs/integration/nhung-agent-vao-inkmotion.md](docs/integration/nhung-agent-vao-inkmotion.md).
@@ -64,7 +66,7 @@ Kiểm tự động trong `tests/test_conventions.py`.
 | Giá trị enum viết thường snake_case (`hop`, `can_nhac`, `queued`) | Riêng dự án: nhãn theo hợp đồng kết quả đã duyệt (Zalando chỉ *nên* viết hoa) |
 | Không tên nhà cung cấp AI trong API: `ai_review`, không `gpt` | Riêng dự án |
 
-**Thuật ngữ:** *lượt phân loại* (design classification) là một lần phân loại một design trên các màu áo của một kiểu áo; mỗi màu nhận nhãn Hợp / Cân nhắc / Không hợp. Trong code, phần hàng đợi bên dưới gọi là *job* (`app/core/jobs.py`). *AI xem ca khó* (`ai_review`) hiện do GPT làm, lời dặn p7 (ảnh mockup) hoặc p6 (ảnh phẳng).
+**Thuật ngữ:** *lượt phân loại* (design classification) là một lần phân loại một design trên các màu áo của một kiểu áo; mỗi màu nhận nhãn Hợp / Cân nhắc / Không hợp. Trong code, phần hàng đợi bên dưới gọi là *job* (`app/core/jobs.py`). *AI xem ca khó* (`ai_review`) hiện do GPT làm, lời dặn p7, xem design trên mockup trơn.
 
 ## Cấu trúc
 
