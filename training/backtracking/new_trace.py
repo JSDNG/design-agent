@@ -58,12 +58,12 @@ def _order(text):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def group_of(close):
-    return next((name for name, (low, high) in GROUPS.items() if low <= close < high), None)
+def group_of(close, groups=GROUPS):
+    return next((name for name, (low, high) in groups.items() if low <= close < high), None)
 
 
-def select(candidates, quota, max_per_hex=MAX_PER_HEX):
-    """Đủ số mỗi nhóm, mỗi design một lần, mỗi hex tối đa max_per_hex lần; thứ tự cố định theo mã băm, pair_id t5-NNN."""
+def select(candidates, quota, max_per_hex=MAX_PER_HEX, groups=GROUPS, prefix="t5"):
+    """Đủ số mỗi nhóm, mỗi design một lần, mỗi hex tối đa max_per_hex lần; thứ tự cố định theo mã băm, pair_id <prefix>-NNN."""
     ordered = sorted(candidates, key=lambda c: _order(f"{c['design_id']}|{c['color_hex']}"))
     picked, used, per_hex = [], set(), {}
     for name, need in quota.items():
@@ -72,14 +72,14 @@ def select(candidates, quota, max_per_hex=MAX_PER_HEX):
             if taken == need:
                 break
             if (item["design_id"] in used or per_hex.get(item["color_hex"], 0) >= max_per_hex
-                    or group_of(item["close"]) != name):
+                    or group_of(item["close"], groups) != name):
                 continue
             picked.append(item)
             used.add(item["design_id"])
             per_hex[item["color_hex"]] = per_hex.get(item["color_hex"], 0) + 1
             taken += 1
-    picked.sort(key=lambda c: _order(f"t5|{c['design_id']}|{c['color_hex']}"))
-    return [{key: value for key, value in c.items() if key not in ("close", "group")} | {"pair_id": f"t5-{n:03d}"}
+    picked.sort(key=lambda c: _order(f"{prefix}|{c['design_id']}|{c['color_hex']}"))
+    return [{key: value for key, value in c.items() if key not in ("close", "group")} | {"pair_id": f"{prefix}-{n:03d}"}
             for n, c in enumerate(picked, start=1)]
 
 
@@ -325,10 +325,10 @@ def designer_page(folder=BESTSELLER_FOLDER):
     print(f"trang designer → {folder / 'index-designer.html'}; chỉ gửi trang này và thư mục images/")
 
 
-def kappa_by_group(first, second, groups):
+def kappa_by_group(first, second, groups, names=GROUPS):
     """Mỗi nhóm chọn cặp (nguy, giua, ro) một dòng: số cặp, cùng nhãn, kappa. Ca khó là chỗ đáp án cần vững nhất."""
     lines = []
-    for name in GROUPS:
+    for name in names:
         ids = [k for k, group in groups.items() if group == name and k in first and k in second]
         if not ids:
             lines.append(f"  {name}: 0 cặp")
@@ -340,21 +340,21 @@ def kappa_by_group(first, second, groups):
     return lines
 
 
-def pair_groups(pairs):
+def pair_groups(pairs, groups=GROUPS):
     """{cặp: nhóm} đo lại từ design và hex (pairs.jsonl không ghi số đo để trang chấm không lộ)."""
     jobs = [(Path(p["local_path"]).stem, [(p["color_hex"], p["product_style"], p["color_name"])]) for p in pairs]
     with ProcessPoolExecutor() as pool:
         found = list(pool.map(_measure, jobs))
-    return {p["pair_id"]: group_of(m[0]["close"]) for p, m in zip(pairs, found) if m}
+    return {p["pair_id"]: group_of(m[0]["close"], groups) for p, m in zip(pairs, found) if m}
 
 
-def agree(folder=MOCKUP_FOLDER):
+def agree(folder=MOCKUP_FOLDER, groups=GROUPS):
     from training.backtracking import analyze_ratings
 
     answers = [analyze_ratings.parse_answers((folder / f"{rater}.csv").read_text(encoding="utf-8")) for rater in RATERS]
     pairs = _read_pairs(folder)
     print("\n".join(agreement_report(pairs, *answers)))
-    print("Theo nhóm chọn cặp:\n" + "\n".join(kappa_by_group(*answers, pair_groups(pairs))))
+    print("Theo nhóm chọn cặp:\n" + "\n".join(kappa_by_group(*answers, pair_groups(pairs, groups), groups)))
 
 
 def main():
