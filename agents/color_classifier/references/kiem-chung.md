@@ -2,21 +2,23 @@
 
 # Kết quả kiểm chứng
 
-Bộ test `trace-v0.4`: 107 cặp design × màu áo có đáp án, khoá cố định. Một phiên chấm riêng, không đọc code, chấm kết quả của agent theo 6 trục (đúng, lý do, an toàn, bảo mật, tốc độ, token), thang 10.
+Bộ test `trace-v0.5`: 139 cặp design × màu áo có đáp án, khoá cố định. Agent chạy một lần trước khi có nhãn (khoá cho v4.2-p7-codex). Nhãn: hai người chấm mù độc lập theo định nghĩa 12/12 và trang ảnh mẫu (một người là designer), người thứ ba chưa chấm bộ này phân xử 54 cặp lệch. Trục Đúng tính bằng code; bảo mật kiểm bằng code trên phần seller thấy và phần nội bộ (không link, token, mã băm, mã nội bộ, mã lý do, email).
 
 | Chỉ số | Kết quả |
 |---|---|
 | Luật / lời dặn GPT | v4.2 / p7 |
-| Lỗi nặng (màu chìm bị cho Hợp), **cổng cứng** | 14/55 ca Không hợp (đạt khi ≤ 2%) |
+| Lỗi nặng (màu chìm bị cho Hợp), **cổng cứng** | 4/34 ca Không hợp (đạt khi ≤ 2%) |
 | Bảo mật, **cổng cứng** | đạt |
-| Khớp đáp án | 74/107 |
-| Code tự quyết / GPT quyết | 50 / 57 |
-| Điểm trung bình 6 trục (chỉ tham khảo, không phải cổng) | 8.4 |
+| Khớp đáp án | 88/139 |
+| Code tự quyết / GPT quyết | 39 / 100 |
+| Bắt được màu chìm | 30/34 |
+| Hạ nhầm màu Hợp | 26/82 (21 thành Không hợp, 5 Cân nhắc) |
+| Kappa hai người chấm | 0.32 |
 
 **Chưa đạt mốc nghiệm thu: bản chạy thử.** Xem lỗi đã biết trước khi dùng kết quả.
 
 ## Lỗi đã biết
-- Lỗi nặng thật (4 ca): phần chính khác màu nhưng gần cùng độ sáng với áo sáng hoặc rực bị GPT cho Hợp: mũ cam trên áo đỏ, ảnh xám trên áo SPORT GREY, hình da báo nền be trên áo SAFETY ORANGE, chữ xanh nhạt trên áo AQUATIC.
-- 10 lỗi nặng còn lại là ca đáp án của bộ test chấm trước định nghĩa chốt 12/12/2026: tóc tối của nhân vật trên áo tối (4), hình đỏ phối theo áo đỏ (2), in được nhưng không nổi bật (4, code cho Hợp 7,2–7,7). Theo định nghĩa hiện hành các ca này là Hợp.
-- Lệch một bậc 17 ca: GPT hạ Cân nhắc vì một chi tiết phụ rất nhỏ (5); cho Hợp khi chữ hoạ tiết camo hay hoa có mảng lẫn vào áo (4); gọi Không hợp khi phần chính kém nổi nhưng vẫn nhận ra ngay (4); code cho Hợp khi có mảng tối hoặc trắng đáng kể có viền (4).
-- Hơn nửa số ca (57/107) phải gửi GPT; mỗi ca GPT mất khoảng 5–12 giây.
+- Lỗi nặng 4/34 ca Không hợp (11,8%, mốc ≤ 2%): GPT cho Hợp khi phần chính chìm; 3 trong 4 ca, theo ghi chú người chấm, là nền đặc hoặc ảnh chữ nhật lộ thành khối trên áo.
+- Hạ nhầm 26/82 màu Hợp, phần lớn xuống Không hợp (21).
+- Kappa hai người chấm 0,32 (mốc 0,6): nhóm cặp phần in gần màu áo ≥ 50% chỉ 49% cùng nhãn; đáp án vùng ranh giới còn chưa chắc.
+- Bộ test có 34 ca Không hợp (review cần ≥ 50).

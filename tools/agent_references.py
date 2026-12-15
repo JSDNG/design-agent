@@ -177,10 +177,15 @@ def bang_mau_hex(rows):
 def kiem_chung(evaluation, versions):
     """Kết quả kiểm chứng của bản phát hành."""
     e = evaluation
+    method = e.get("method") or ("Một phiên chấm riêng, không đọc code, chấm kết quả của agent theo 6 trục (đúng, lý do, an "
+                                 "toàn, bảo mật, tốc độ, token), thang 10.")
+    optional = [("Bắt được màu chìm", e.get("caught")), ("Hạ nhầm màu Hợp", e.get("hop_downgraded")),
+                ("Kappa hai người chấm", e.get("kappa")),
+                ("Điểm trung bình 6 trục (chỉ tham khảo, không phải cổng)", e.get("average"))]
+    extra = "".join(f"| {name} | {value} |\n" for name, value in optional if value is not None)
     return HEADER + f"""# Kết quả kiểm chứng
 
-Bộ test `{e["dataset_version"]}`: {e["cases"]} cặp design × màu áo có đáp án, khoá cố định. Một phiên chấm riêng, không đọc code, \
-chấm kết quả của agent theo 6 trục (đúng, lý do, an toàn, bảo mật, tốc độ, token), thang 10.
+Bộ test `{e["dataset_version"]}`: {e["cases"]} cặp design × màu áo có đáp án, khoá cố định. {method}
 
 | Chỉ số | Kết quả |
 |---|---|
@@ -189,8 +194,7 @@ chấm kết quả của agent theo 6 trục (đúng, lý do, an toàn, bảo m�
 | Bảo mật, **cổng cứng** | {"đạt" if e["security_passed"] else "chưa đạt"} |
 | Khớp đáp án | {e["matched"]} |
 | Code tự quyết / GPT quyết | {e["decided_by_code"]} / {e["decided_by_gpt"]} |
-| Điểm trung bình 6 trục (chỉ tham khảo, không phải cổng) | {e["average"]} |
-
+{extra}
 {"" if e["passed"] else "**Chưa đạt mốc nghiệm thu: bản chạy thử.** Xem lỗi đã biết trước khi dùng kết quả." + chr(10)}
 ## Lỗi đã biết
 {chr(10).join(f"- {item}" for item in e["known_errors"])}

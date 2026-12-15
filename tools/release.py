@@ -212,13 +212,14 @@ def export(manifest, root, out_dir):
 
 
 def run_regression(manifest):
-    """Chạy lại code trên bộ trace của vòng chấm; trả về (số ca, sample_id lệch)."""
+    """Chạy lại code trên bộ trace có lượt code gốc (mục regression, thiếu thì evaluation); trả về (số ca, sample_id lệch)."""
     from agents.color_classifier import decision
     from evaluation.evaluators import run_tool_a
     from training.datasets import hex_table
 
-    baseline_id = manifest["evaluation"]["code_run_id"]
-    trace = run_tool_a.TRACES[manifest["evaluation"]["dataset_version"]]
+    source = manifest.get("regression") or manifest["evaluation"]
+    baseline_id = source["code_run_id"]
+    trace = run_tool_a.TRACES[source["dataset_version"]]
     baseline = [row["result"] for row in run_tool_a.read_jsonl(trace / "runs.jsonl") if row["run_id"] == baseline_id]
     if not baseline:
         raise SystemExit(f"Không thấy lượt {baseline_id} trong {trace / 'runs.jsonl'}")

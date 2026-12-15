@@ -189,6 +189,16 @@ class ReferenceDocsTest(unittest.TestCase):
         self.assertIn("Chưa đạt mốc nghiệm thu", text)
         self.assertNotIn("Chưa đạt", agent_references.kiem_chung(EVALUATION, VERSIONS))
 
+    def test_verification_doc_for_a_blind_test_without_a_judge_score(self):
+        blind = {key: value for key, value in EVALUATION.items() if key != "average"} | {
+            "passed": False, "method": "Hai người chấm mù, người thứ ba phân xử cặp lệch.", "kappa": 0.32,
+            "caught": "30/34", "hop_downgraded": "26/82"}
+        text = agent_references.kiem_chung(blind, VERSIONS)
+        self.assertIn("Hai người chấm mù", text)
+        self.assertIn("| Kappa hai người chấm | 0.32 |", text)
+        self.assertIn("| Hạ nhầm màu Hợp | 26/82 |", text)
+        self.assertNotIn("6 trục", text)
+
     def test_hex_table_copies_every_style_and_colour_of_the_standard(self):
         text = docs()["bang-mau-hex.md"]
         self.assertIn("## G18500 — HOODIE (2 màu)", text)
