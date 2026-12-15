@@ -6,31 +6,15 @@ cảnh báo ở màu code tự quyết Không hợp.
 
 Máy chủ `taskdragon`, dự án ở `/webapps/design-agent` (chỗ có `docker-compose.yml`), tên miền `agent.dragons.asia`. Thay `<máy chủ>` bằng địa chỉ SSH của taskdragon. Lệnh chạy bằng Docker; chạy bằng systemd thì đổi bước 3 theo `deploy/debian/`.
 
-## 1. Chép bộ mockup lên máy chủ (một lần, đổi ảnh thì chép lại)
+## 1. Bộ mockup đi cùng repo
 
-Gói `mockups-front.tar.gz`: 119 ảnh mặt trước đúng cột `file` của `configs/mockups.csv` (`gildan-5000/` 63 ảnh,
-`comfort-colors-1717/` 56 ảnh), 88 MB. Trên máy có bộ mockup (nhánh `feat/agent-v0.3`, thư mục `data/mockups/`), gói
-lại bằng:
+Từ 15/12/2026 ảnh mockup nằm trong git, thư mục `mockups/` (119 ảnh mặt trước đúng cột `file` của `configs/mockups.csv`:
+`gildan-5000/` 63 ảnh, `comfort-colors-1717/` 56 ảnh, 88 MB). `git pull` ở bước 3 mang ảnh về; Docker gắn `./mockups` chỉ
+đọc vào `/app/mockups` (không đưa vào image). Không cần `scp`. Đặt `AGENT_MOCKUPS_HOST_DIR` trong `.env` chỉ khi muốn dùng
+thư mục khác; để trống là `./mockups`.
 
-```bash
-cd data/mockups
-awk -F, 'NR>1 && $4=="front"{print $3}' <repo server>/configs/mockups.csv > /tmp/mockup-files.txt
-COPYFILE_DISABLE=1 tar -czf mockups-front.tar.gz -T /tmp/mockup-files.txt
-```
-
-Chép và giải nén:
-
-```bash
-scp mockups-front.tar.gz <máy chủ>:/tmp/
-ssh <máy chủ>
-mkdir -p /webapps/design-agent/mockups
-tar -xzf /tmp/mockups-front.tar.gz -C /webapps/design-agent/mockups
-ls /webapps/design-agent/mockups/gildan-5000 | wc -l          # 63
-ls /webapps/design-agent/mockups/comfort-colors-1717 | wc -l  # 56
-```
-
-`/webapps/design-agent/mockups` là chỗ mặc định (`./mockups` cạnh `docker-compose.yml`). Để chỗ khác thì đặt
-`AGENT_MOCKUPS_HOST_DIR=/đường/dẫn` trong `.env`.
+Đổi hay thêm ảnh: sửa trong `mockups/` và `configs/mockups.csv` cùng một commit (test `CommittedMockupsTest` kiểm mọi dòng
+của bảng đều có ảnh).
 
 ## 2. Ghi lại bản đang chạy (để quay lại)
 

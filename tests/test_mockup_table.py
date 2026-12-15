@@ -80,3 +80,15 @@ class BuildTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CommittedMockupsTest(unittest.TestCase):
+    """Bộ ảnh mockup đi cùng repo (thư mục mockups/): mọi ảnh trong configs/mockups.csv phải có, máy chủ chỉ cần git pull."""
+
+    def test_every_row_has_its_image_in_the_repo(self):
+        root = Path(__file__).resolve().parents[1]
+        with open(root / "configs/mockups.csv", encoding="utf-8", newline="") as handle:
+            files = [row["file"] for row in csv.DictReader(handle)]
+        self.assertTrue(files)
+        missing = [name for name in files if not (root / "mockups" / name).is_file()]
+        self.assertEqual(missing, [])
