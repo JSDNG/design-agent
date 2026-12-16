@@ -101,7 +101,7 @@ class BestsellerTest(unittest.TestCase):
     """Bản dựng lại theo review 12/12 bước 2: chỉ màu bán chạy (90% đơn theo loại áo) có mockup chuẩn."""
 
     SCOPE = {("Sweatshirt", "BLACK"), ("Sweatshirt", "SAND"), ("Hoodie", "BLACK"), ("T-Shirt", "DAISY"),
-             ("Comfort Colors Tee", "PEPPER"), ("Youth", "NAVY")}
+             ("Loại áo lạ", "PEPPER"), ("Youth", "NAVY")}
     STANDARD = {"G18000": {"BLACK": "#25282a", "SAND": "#dccdb5"}, "G18500": {"BLACK": "#25282a"},
                 "G5000": {"BLACK": "#25282a", "SAND": "#dccdb5", "DAISY": "#fed141", "NAVY": "#263147"},
                 "G5000B": {"NAVY": "#999999"}}
@@ -111,7 +111,7 @@ class BestsellerTest(unittest.TestCase):
         palette, skipped = new_trace.bestseller_palette(self.SCOPE, self.STANDARD, self.MOCKUPS)
         self.assertEqual(sorted(palette), [("#25282a", "G18000", "BLACK"), ("#dccdb5", "G18000", "SAND")])  # BLACK: Sweatshirt trước Hoodie
         self.assertEqual(skipped, {("T-Shirt", "DAISY"): "chưa có mockup chuẩn",
-                                   ("Comfort Colors Tee", "PEPPER"): "loại áo chưa có bảng màu chuẩn",
+                                   ("Loại áo lạ", "PEPPER"): "loại áo chưa có bảng màu chuẩn",
                                    ("Youth", "NAVY"): "hex khác mockup G5000"})
 
     def test_designs_already_in_the_unrated_trace_can_be_reused(self):

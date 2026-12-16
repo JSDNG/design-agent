@@ -35,6 +35,7 @@ Nguồn mã hex duy nhất: **các file FlashPOD của từng hãng**, mỗi hã
 - Không phải sửa code: agent, training và tài liệu agent đọc mọi hãng trong sổ (trừ `loi`). Một mã kiểu áo chỉ được thuộc một hãng; trùng thì lệnh quét dừng, không ghi gì. Tên màu trùng giữa các hãng không sao vì luôn tra kèm mã kiểu áo.
 - `python -m tools.release --export` từ chối xuất agent khi còn hãng chưa `da_training`.
 - Máy không có file gốc vẫn tra được (đọc bản rút gọn); lệnh quét giữ nguyên hãng không có file gốc trên máy.
+- **Comfort Colors (C1717), thêm 16/12/2026, trạng thái `moi`:** chưa có file FlashPOD. Bản rút gọn `docs/data/bang-mau-chuan/comfort-colors.csv` (56 màu) lấy từ nhánh `feat/agent-server` (13/12): hex là trung vị màu vải trong vùng in trên bộ mockup chuẩn `comfort-colors-1717` mặt trước; cách đo kiểm trên G5000 cùng bộ lệch hex chuẩn tối đa ΔE 0,9 (63/63 màu). Mã C1717 do agent đặt, chưa đối chiếu mã InkMotion; **chưa được Tan duyệt**. Có file FlashPOD của hãng thì thả vào và quét như trên, bảng đo bị thay.
 - Gildan: SHA-256 file gốc `ce8f79b377cbbabf349c5565d2fefc94f1e288dc78680f271ef9bd97c037520d`; 9 kiểu áo, 276 dòng, 76 màu; mỗi kiểu áo × màu **một hex**. Mã viết tắt (trong `aliases`): `S ORANGE` = SAFETY ORANGE, `T ORANGE` = TEXAS ORANGE. Trạng thái: `moi` (B2–B5 chưa làm).
 - **Agent nhận toàn bộ bảng** (từ v0.2): kiểu áo ghi bằng mã (`G5000`, `G18500`, `G5000L`, ...), màu là tên trong bảng của kiểu áo đó. Kiểu áo hoặc màu ngoài bảng thì báo lỗi, không đo.
 - Tra cứu: `hex_table.hexes(kiểu áo, màu)`, nhận mã kiểu áo hoặc tên loại áo của dữ liệu huấn luyện (bảng dưới).
@@ -48,7 +49,7 @@ Nguồn mã hex duy nhất: **các file FlashPOD của từng hãng**, mỗi hã
 | Youth | G5000B, G18000B, G18500B (file bán chạy gộp mọi áo trẻ em) |
 | Long Sleeve | G2400 |
 | Tank Top | G2200 |
-| Comfort Colors Tee | **chưa có trong bảng chuẩn** |
+| Comfort Colors Tee | C1717 (bảng đo từ mockup, xem dưới) |
 
 **Tone màu áo** không có trong file gốc. Code tính từ độ sáng L* của hex chuẩn: từ 70 là `light`, tới 50 là `dark`, ở giữa là `all`; SPORT GREY chọn tay là `light`. Quy tắc do AI chọn, chưa được người duyệt; tone chỉ để mô tả, không dùng để quyết nhãn.
 

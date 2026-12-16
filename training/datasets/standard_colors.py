@@ -42,6 +42,7 @@ PRODUCT_STYLES = {
     "Youth": ("G5000B", "G18000B", "G18500B"),  # file bán chạy gộp mọi áo trẻ em vào một loại
     "Long Sleeve": ("G2400",),
     "Tank Top": ("G2200",),
+    "Comfort Colors Tee": ("C1717",),
 }
 HEX = re.compile(r"#[0-9a-f]{6}")
 # Tone màu áo KHÔNG có trong file gốc: code tính từ độ sáng L* của hex chuẩn. Từ LIGHT_MIN là light,

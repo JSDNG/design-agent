@@ -56,7 +56,9 @@ class HexTableTest(unittest.TestCase):
     def test_real_table_has_every_style_in_the_mapping(self):
         for style in standard_colors.PRODUCT_STYLES:
             self.assertTrue(hex_table.load(style), style)
-        self.assertEqual(hex_table.hexes("Comfort Colors Tee", "BLACK"), [])
+        self.assertEqual(hex_table.hexes("Loại áo lạ", "BLACK"), [])
+        self.assertEqual(hex_table.hexes("Comfort Colors Tee", "BLACK"), hex_table.hexes("C1717", "BLACK"))
+        self.assertEqual(len(standard_colors.load()["C1717"]), 56)
         self.assertEqual(hex_table.tone("T-Shirt", "PEPPER"), "")
 
 

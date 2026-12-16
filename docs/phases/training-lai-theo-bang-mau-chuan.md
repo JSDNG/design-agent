@@ -7,8 +7,8 @@
 - **Phạm vi agent là toàn bộ [bảng màu chuẩn](../data/nguon-du-lieu.md#bảng-màu-chuẩn)** (file `FlashPOD_Variant ID - Variant ID - Gildan`): 9 kiểu áo, 276 cặp kiểu áo × màu, mỗi cặp một hex. Mục đích: xuất agent và nhúng vào dự án khác.
 - Kiểu áo ghi bằng **mã kiểu áo** (`G5000`, `G18500`, `G5000L`, ...), cả ở API và lệnh nhập tay.
 - [Bảng bán chạy](../data/mau-ban-chay-theo-loai-ao.md) chỉ còn là tài liệu tham khảo khi học (chọn ca, xếp ưu tiên), không giới hạn phạm vi.
-- Mỗi hãng một bảng chuẩn, quản lý theo [sổ trạng thái](../data/bang-mau-chuan/trang-thai.json) (`moi` → `dang_training` → `da_training`). Hiện chỉ có Gildan, trạng thái `moi`. Agent chỉ được xuất khi mọi hãng trong sổ đã `da_training`.
-- Thêm hãng (vd. Comfort Colors): thả file FlashPOD vào `data/bang-mau-chuan/`, quét, rồi làm B2–B5 cho hãng đó (dựng ca, kiểm chứng); không phải sửa code. Comfort Colors Tee **ngoài phạm vi v0.2** (quyết 11/12/2026); sau này có file thì thả vào và làm như trên.
+- Mỗi hãng một bảng chuẩn, quản lý theo [sổ trạng thái](../data/bang-mau-chuan/trang-thai.json) (`moi` → `dang_training` → `da_training`). Hiện có Gildan (`dang_training`) và Comfort Colors (`moi`, từ 16/12/2026). Agent chỉ được xuất khi mọi hãng trong sổ đã `da_training`.
+- Thêm hãng (vd. Comfort Colors): thả file FlashPOD vào `data/bang-mau-chuan/`, quét, rồi làm B2–B5 cho hãng đó (dựng ca, kiểm chứng); không phải sửa code. Comfort Colors Tee **ngoài phạm vi v0.2** (quyết 11/12/2026). **16/12/2026 người dùng mở training C1717:** chưa có file FlashPOD nên dùng bảng đo từ mockup (xem [nguồn dữ liệu](../data/nguon-du-lieu.md)); `PRODUCT_STYLES` thêm "Comfort Colors Tee" → C1717; các ca Comfort Colors đã có nhãn (455 Hợp / 325 design, 12 Không hợp, 12 Cân nhắc; mọi tên màu đều có trong bảng C1717) được điền hex và tone C1717 tại chỗ, nhãn giữ nguyên. Việc tiếp: B2b–B5 cho C1717.
 
 "Training" vẫn theo [quy trình training](../03-training-workflow.md): đo, chạy luật, chấm, sửa luật nếu sai. Không fine-tune model. Luật không học từng màu: code đo phần in gần hex của màu áo (ΔE) rồi so với ngưỡng, nên chạy được với mọi hex trong bảng. Training là dò và kiểm các ngưỡng đó.
 

@@ -136,10 +136,11 @@ class LookupTest(unittest.TestCase):
         self.assertEqual(standard_colors.code_for("Hoodie"), "G18500")
         self.assertEqual(standard_colors.code_for("G5000L"), "G5000L")
         self.assertIsNone(standard_colors.code_for("Youth"))
-        self.assertIsNone(standard_colors.code_for("Comfort Colors Tee"))
+        self.assertEqual(standard_colors.code_for("Comfort Colors Tee"), "C1717")
+        self.assertIsNone(standard_colors.code_for("Loại áo lạ"))
 
     def test_product_without_standard_table_gets_nothing(self):
-        self.assertEqual(standard_colors.for_product(self.table, "Comfort Colors Tee"), {})
+        self.assertEqual(standard_colors.for_product(self.table, "Loại áo lạ"), {})
 
 
 class ToneTest(unittest.TestCase):

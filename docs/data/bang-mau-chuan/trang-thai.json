@@ -24,5 +24,20 @@
     "status": "dang_training",
     "status_date": "2026-12-13",
     "note": "review 12/12: V2.1 lỗi nặng 14/55; chạy ngầm, chỉ cảnh báo màu code đo chìm rõ; chờ trace-v0.5 hai người chấm mù"
+  },
+  "Comfort Colors": {
+    "aliases": {},
+    "raw_file": null,
+    "snapshot": "comfort-colors.csv",
+    "raw_sha256": null,
+    "error": null,
+    "rows": 56,
+    "style_codes": [
+      "C1717"
+    ],
+    "colors": 56,
+    "status": "moi",
+    "status_date": "2026-12-16",
+    "note": "Không có file FlashPOD: hex đo màu vải (trung vị pixel vùng in) trên bộ mockup chuẩn comfort-colors-1717 mặt trước, 13/12/2026 (cách đo kiểm trên G5000 cùng bộ: lệch hex chuẩn tối đa ΔE 0,9, 63/63 màu). Mã C1717 do agent đặt, chưa đối chiếu mã InkMotion; chưa được Tan duyệt"
   }
 }
