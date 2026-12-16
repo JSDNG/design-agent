@@ -206,6 +206,7 @@ Bản 2 cặp còn thiếu ca Hợp và ca giữa, nên không đo được hạ
 - Kết luận theo quy tắc: không sửa luật, lời dặn hay nhãn theo bộ này. Sửa trên dữ liệu tìm luật (chấm lại 92 ca C1717 cũ, thêm ca mới), rồi đo trên bộ kế tiếp lấy từ link còn lại.
 
 **Chấm lại 92 ca C1717 cũ (16/12/2026, dựng trang):** `python -m training.backtracking.relabel_c1717 page` ghi `data/evaluation/cham_lai_c1717/` (92 ca, 89 design, không trùng design với trace-c1717-v0.1). Chấm mù: trang không hiện nhãn cũ (68 Hợp, 12 Cân nhắc, 12 Không hợp, giữ ở `before.json`). Xuất `answers.csv` vào thư mục đó rồi `relabel_c1717 merge` ghi `overrides.json`, `merged.json`. `history_cases` vẫn loại C1717; đưa 92 ca trở lại dữ liệu tìm luật là việc riêng sau khi xem kết quả.
+**Kết quả chấm lại (người dùng, 16/12/2026, một người, mù):** 92/92 ca, nay **59 Hợp, 3 Cân nhắc, 30 Không hợp** (cũ 68 / 12 / 12); đổi 20 nhãn. Cũ Hợp → Không hợp 9 (WHITE 2, BERRY 4, RED, BLOSSOM, PEPPER), Hợp → Cân nhắc 1; cũ Cân nhắc → Không hợp 9, → Hợp 1; 12 ca Không hợp cũ giữ nguyên. Không hợp tập trung ở áo sáng và đỏ (WHITE 10, IVORY 7, BERRY 5, BLOSSOM 3, RED 2); áo tối chỉ BLACK 1, PEPPER 1, nên chưa có ca kiểu cc-142 (chữ tối trên MIDNIGHT).
 
 **Sau B2b:** chạy luật v4.2 và lời dặn đang dùng trên bộ này một lần. Không đạt thì sửa trên dữ liệu tìm luật (chấm lại 92 ca cũ, thêm ca C1717 mới), không sửa theo bộ test, rồi đo trên bộ kế tiếp lấy từ số link còn lại.
 
