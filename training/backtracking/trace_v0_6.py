@@ -71,8 +71,9 @@ def _fetch(url):
         return None, url, str(error)
 
 
-def download(workers=8, folder=FOLDER):
-    urls = chosen_urls(folder)
+def download(workers=8, folder=FOLDER, urls=None):
+    """Tải design của urls (mặc định urls.txt của trace-v0.6) chưa có trên máy, song song; ghi nguồn một lần."""
+    urls = chosen_urls(folder) if urls is None else urls
     have = set(design_store.load_sources().values())
     todo = [url for url in urls if url not in have]
     done, failed = [], 0

@@ -27,7 +27,7 @@ import numpy as np
 from skimage.color import lab2rgb, rgb2lab
 
 from training.backtracking import rule_v2, rule_v4, rule_v4_1
-from training.datasets import hex_table
+from training.datasets import hex_table, standard_colors
 
 ROOT = Path(__file__).resolve().parents[2]
 STORE = ROOT / "data/evaluation/rule_v4_2/measures.json"
@@ -73,11 +73,18 @@ VARIANTS = {
 }
 
 
+# Kiểu áo chưa vào dữ liệu tìm luật v4.2: ca Comfort Colors có nhãn theo định nghĩa cũ (trước 11/12), giữ ngoài cho tới
+# khi chấm lại; không loại thì từ khi "Comfort Colors Tee" tra được hex C1717, dữ liệu tự tăng từ 311 lên 403 ca.
+HELD_OUT_STYLES = frozenset({"C1717"})
+
+
 def history_cases():
-    """Ca lịch sử của v3 với hex chuẩn: [{label, design, product_style, color_name, hex}]."""
+    """Ca lịch sử của v3 với hex chuẩn: [{label, design, product_style, color_name, hex}]. Bỏ kiểu áo HELD_OUT_STYLES."""
     cases = []
     for line in CASES.read_text(encoding="utf-8").splitlines():
         case = json.loads(line)
+        if HELD_OUT_STYLES & set(standard_colors.style_codes(case["product_style"])):
+            continue
         found = hex_table.hexes(case["product_style"], case["color_name"])
         if len(found) == 1:
             cases.append({**case, "hex": found[0]})

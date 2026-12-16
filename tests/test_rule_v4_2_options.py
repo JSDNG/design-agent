@@ -33,6 +33,30 @@ class ShiftTest(unittest.TestCase):
         self.assertEqual((found[0], len(found)), ("#5e7461", 3))
 
 
+class HistoryCasesTest(unittest.TestCase):
+    """Dữ liệu tìm luật v4.2 giữ đúng 311 ca: ca Comfort Colors (nhãn theo định nghĩa cũ) chưa được vào."""
+
+    def test_comfort_colors_cases_are_held_out_until_rated_again(self):
+        import json
+        import tempfile
+        from unittest import mock
+
+        rows = [{"label": "hop", "design": "a", "product_style": "Hoodie", "color_name": "BLACK"},
+                {"label": "khong_hop", "design": "b", "product_style": "Comfort Colors Tee", "color_name": "BLACK"},
+                {"label": "hop", "design": "c", "product_style": "C1717", "color_name": "PEPPER"}]
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "cases.jsonl"
+            path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+            with mock.patch.object(options, "CASES", path):
+                kept = options.history_cases()
+        self.assertEqual([c["design"] for c in kept], ["a"])
+
+    def test_real_rule_finding_data_has_311_cases(self):
+        from training.backtracking import rule_v4_2
+
+        self.assertEqual(len(options.history_cases()) + len(rule_v4_2.moved_cases()), 311)
+
+
 class VariantTest(unittest.TestCase):
     def test_current_rule_accepts_case_024(self):
         self.assertEqual(options.VARIANTS["v4.1"].zone([CASE_024]), rule_v2.ACCEPT)
