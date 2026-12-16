@@ -19,7 +19,7 @@ Cần Python 3.12+ và [uv](https://docs.astral.sh/uv/).
 ```bash
 uv sync --frozen --no-dev
 cp .env.example .env   # điền AGENT_API_KEY, OPENAI_API_KEY; rồi: set -a; . ./.env; set +a
-.venv/bin/python -m app.api.main                  # AGENT_DOCS=true thì có trang thử http://127.0.0.1:8001/docs
+.venv/bin/python -m app.api.main                  # AGENT_DOCS=true thì có trang thử http://127.0.0.1:8002/docs
 .venv/bin/python -m app.api.main --no-auth        # thử nhanh trên máy, không khoá, chỉ 127.0.0.1
 ```
 
@@ -32,17 +32,17 @@ Thử một design bằng lệnh nhập tay:
 Gửi một lượt phân loại design (đủ bộ lệnh: [docs/integration/api-curl.md](docs/integration/api-curl.md)):
 
 ```bash
-curl -X POST http://127.0.0.1:8001/v1/design-classifications -H "Authorization: Bearer $AGENT_API_KEY" -H "Idempotency-Key: thu-1" \
+curl -X POST http://127.0.0.1:8002/v1/design-classifications -H "Authorization: Bearer $AGENT_API_KEY" -H "Idempotency-Key: thu-1" \
   -H "Content-Type: application/json" \
   -d '{"design_url": "https://…/a.png", "style_code": "G5000", "colors": ["BLACK", "WHITE"]}'
-curl http://127.0.0.1:8001/v1/design-classifications/<id> -H "Authorization: Bearer $AGENT_API_KEY"
+curl http://127.0.0.1:8002/v1/design-classifications/<id> -H "Authorization: Bearer $AGENT_API_KEY"
 ```
 
 Chạy bằng Docker (máy chủ dùng chung với dự án khác):
 
 ```bash
 cp .env.example .env && chmod 600 .env   # điền khoá
-docker compose up -d --build             # nghe 127.0.0.1:${AGENT_PORT:-8001}, dữ liệu ở volume agent-data
+docker compose up -d --build             # nghe 127.0.0.1:${AGENT_PORT:-8002}, dữ liệu ở volume agent-data
 ```
 
 Máy chủ cần bộ ảnh mockup (`AGENT_MOCKUPS_HOST_DIR`); cập nhật bản mới, chép mockup, kiểm và quay lại: [docs/cap-nhat-may-chu.md](docs/cap-nhat-may-chu.md).

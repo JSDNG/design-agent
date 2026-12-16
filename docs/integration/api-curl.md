@@ -6,7 +6,7 @@
 ## 0. Chuẩn bị
 
 ```bash
-export DESIGN_CLASSIFIER_URL="https://agent.dragons.asia"   # = AGENT_URL bên agent; chạy thử trên máy: http://127.0.0.1:8001
+export DESIGN_CLASSIFIER_URL="https://agent.dragons.asia"   # = AGENT_URL bên agent; chạy thử trên máy: http://127.0.0.1:8002
 export DESIGN_CLASSIFIER_API_KEY="<khoá được cấp>"        # bên agent gửi riêng; không dán vào chat, ticket hay commit
 ```
 

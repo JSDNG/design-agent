@@ -159,14 +159,14 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 
 | Biến | Ý nghĩa |
 |---|---|
-| `AGENT_URL` | Địa chỉ bên ngoài gọi vào agent. Máy thử `http://127.0.0.1:8001`; deploy đổi thành `https://agent.dragons.asia` (không phải https thì agent không chạy). InkMotion đặt cùng giá trị cho `DESIGN_CLASSIFIER_URL` |
+| `AGENT_URL` | Địa chỉ bên ngoài gọi vào agent. Máy thử `http://127.0.0.1:8002`; deploy đổi thành `https://agent.dragons.asia` (không phải https thì agent không chạy). InkMotion đặt cùng giá trị cho `DESIGN_CLASSIFIER_URL` |
 | `AGENT_API_KEY` | Khoá InkMotion gửi. Ít nhất 32 ký tự. Không đặt thì server chỉ chạy được `--no-auth` trên 127.0.0.1 |
 | `AGENT_AI_PROVIDER` | GPT xem ca khó gọi qua đâu: `openai` (mặc định, OpenAI API) hoặc `codex` (Codex CLI đăng nhập tài khoản ChatGPT trên máy, mục 5.5). Giá trị khác thì agent không chạy |
 | `OPENAI_API_KEY` | Để GPT chấm ca khó khi `AGENT_AI_PROVIDER=openai` |
 | `OPENAI_MODEL` | Model GPT (cả openai và codex), bỏ trống là `gpt-6.2-sol`. Lời dặn p6, p7 kiểm với model này: đổi model thì chấm lại bộ test trước khi tin kết quả |
 | `AGENT_WORKERS` | Số lượt phân loại xử lý cùng lúc (mặc định 2) |
 | `AGENT_DATA_DIR` | Thư mục duy nhất server ghi: `queue.sqlite` (hàng đợi), `designs/` (file design theo sha256), `runs/` (nhật ký, ảnh ghép), `logs/` (nhật ký theo id lượt phân loại). Mặc định `data/` của repo; image Docker đặt `/app/data`. Không tự xoá: đĩa đầy thì xoá file cũ trong `designs/` và `runs/images/` |
-| `AGENT_PORT` | Chỉ cho Docker: cổng trên máy chủ, mở ở 127.0.0.1 (mặc định 8001) |
+| `AGENT_PORT` | Chỉ cho Docker: cổng trên máy chủ, mở ở 127.0.0.1 (mặc định 8002) |
 | `AGENT_DOCS` | `true` thì bật trang thử `/docs` (nút **Authorize**, dán khoá) và `/openapi.json`. Mặc định tắt; máy chủ thật để tắt |
 
 ### 4.5 Luồng tạo mockup (chốt 13/12)
@@ -202,10 +202,10 @@ flowchart TD
 cd design-agent
 uv sync --frozen --no-dev
 export AGENT_API_KEY=… OPENAI_API_KEY=…
-.venv/bin/python -m app.api.main --port 8001          # chỉ máy này gọi được: http://127.0.0.1:8001/docs
+.venv/bin/python -m app.api.main --port 8002          # chỉ máy này gọi được: http://127.0.0.1:8002/docs
 ```
 
-- InkMotion chạy trên cùng máy (`pnpm dev` + `pnpm dev:trigger`) gọi `http://127.0.0.1:8001`.
+- InkMotion chạy trên cùng máy (`pnpm dev` + `pnpm dev:trigger`) gọi `http://127.0.0.1:8002`.
 - **Trigger.dev cloud (Staging) không gọi được vào máy cá nhân.** Muốn thử từ Staging thì phải mở đường hầm HTTPS (vd. Cloudflare Tunnel) có tên miền, và chỉ để tạm. Máy cá nhân tắt hay ngủ thì lượt phân loại đợi; task Trigger thử lại sau.
 
 ### 5.2 Máy chủ dùng chung: Docker (đề xuất)
@@ -215,16 +215,16 @@ Máy chủ đang dùng: `taskdragon`, dự án ở `/webapps/design-agent`, tên
 Máy chủ chạy nhiều dự án thì đóng gói agent thành container riêng: Python và thư viện nằm trong image, không đụng Python của máy hay dự án khác.
 
 - [`Dockerfile`](../../Dockerfile): hai tầng. Tầng dựng cài thư viện bằng `uv sync --locked` theo `uv.lock`; tầng chạy là `python:3.13-slim`, chỉ có `.venv` và mã chạy (không có test, docs, uv). Chạy bằng người dùng không phải root (uid 999), có kiểm `/health`.
-- [`docker-compose.yml`](../../docker-compose.yml): cổng chỉ mở ở `127.0.0.1:${AGENT_PORT:-8001}`; volume `agent-data` gắn vào `/app/data` (hàng đợi, file design, nhật ký); phần còn lại chỉ đọc; bỏ hết quyền hệ thống; giới hạn 2 GB RAM, 2 CPU; log xoay vòng 3 × 10 MB; tự chạy lại trừ khi bị dừng tay.
+- [`docker-compose.yml`](../../docker-compose.yml): cổng chỉ mở ở `127.0.0.1:${AGENT_PORT:-8002}`; volume `agent-data` gắn vào `/app/data` (hàng đợi, file design, nhật ký); phần còn lại chỉ đọc; bỏ hết quyền hệ thống; giới hạn 2 GB RAM, 2 CPU; log xoay vòng 3 × 10 MB; tự chạy lại trừ khi bị dừng tay.
 
 Cần: Docker Engine có Compose v2, nginx trên máy chủ (mục 5.4). Dùng Codex thay OpenAI API: mục 5.5.
 
 ```bash
 git clone -b feat/agent-server <repo> /webapps/design-agent && cd /webapps/design-agent
-cp .env.example .env && chmod 600 .env        # điền AGENT_URL=https://agent.dragons.asia, AGENT_API_KEY, OPENAI_API_KEY; AGENT_PORT nếu 8001 đã bị dùng
+cp .env.example .env && chmod 600 .env        # điền AGENT_URL=https://agent.dragons.asia, AGENT_API_KEY, OPENAI_API_KEY; AGENT_PORT nếu 8002 đã bị dùng
 docker compose up -d --build
 docker compose ps                             # STATUS phải là healthy
-curl -s http://127.0.0.1:8001/health
+curl -s http://127.0.0.1:8002/health
 ```
 
 Nginx chuyển tên miền của agent vào `127.0.0.1:<AGENT_PORT>`: làm theo mục 5.4.
@@ -253,7 +253,7 @@ sudo cp /webapps/design-agent/deploy/debian/design-color-agent.service /etc/syst
 sudo systemctl daemon-reload && sudo systemctl enable --now design-color-agent
 ```
 
-- File systemd: [`deploy/debian/design-color-agent.service`](../../deploy/debian/design-color-agent.service). Server chỉ nghe 127.0.0.1:8001, tự chạy lại khi lỗi, chỉ ghi được `/webapps/design-agent/data`.
+- File systemd: [`deploy/debian/design-color-agent.service`](../../deploy/debian/design-color-agent.service). Server chỉ nghe 127.0.0.1:8002, tự chạy lại khi lỗi, chỉ ghi được `/webapps/design-agent/data`.
 - Nginx nhận HTTP cổng 80 từ lớp HTTPS đứng trước: mục 5.4.
 - Tường lửa mở 22, và 80 chỉ cho lớp HTTPS đứng trước.
 - **Cài bản mới:** `git pull`, `uv sync --frozen --no-dev`, `sudo systemctl restart design-color-agent`. Lượt đang dở được xếp lại hàng.
@@ -261,10 +261,10 @@ sudo systemctl daemon-reload && sudo systemctl enable --now design-color-agent
 
 ### 5.4 Nginx (Debian, cả khi chạy Docker hay systemd)
 
-Đã chốt 12/12/2026: **vẫn dùng HTTPS, nhưng nginx không giữ SSL**. HTTPS do lớp đứng trước lo (vd. Cloudflare, load balancer của nhà cung cấp); lớp đó chuyển vào nginx bằng HTTP cổng 80, nginx chuyển vào agent ở `127.0.0.1:8001`.
+Đã chốt 12/12/2026: **vẫn dùng HTTPS, nhưng nginx không giữ SSL**. HTTPS do lớp đứng trước lo (vd. Cloudflare, load balancer của nhà cung cấp); lớp đó chuyển vào nginx bằng HTTP cổng 80, nginx chuyển vào agent ở `127.0.0.1:8002`.
 
 ```
-InkMotion ──HTTPS──► lớp đứng trước (giữ chứng chỉ) ──HTTP :80──► nginx ──► agent 127.0.0.1:8001
+InkMotion ──HTTPS──► lớp đứng trước (giữ chứng chỉ) ──HTTP :80──► nginx ──► agent 127.0.0.1:8002
 ```
 
 File mẫu: [`deploy/debian/nginx-design-agent.conf`](../../deploy/debian/nginx-design-agent.conf): ẩn bản nginx, giới hạn thân 45 MB, chờ agent tối đa 300 giây (POST tải design lúc nhận, `/v1/instant-classifications` có AI chạy trong request).
@@ -272,7 +272,7 @@ File mẫu: [`deploy/debian/nginx-design-agent.conf`](../../deploy/debian/nginx-
 Chạy bằng root, nginx đã có sẵn trên máy (chi tiết từng bước, sửa, gỡ: ngay trong đầu file mẫu):
 
 ```bash
-# file mẫu đã đặt server_name agent.dragons.asia (agent không ở cổng 8001 thì sửa dòng proxy_pass)
+# file mẫu đã đặt server_name agent.dragons.asia (agent không ở cổng 8002 thì sửa dòng proxy_pass)
 cp /webapps/design-agent/deploy/debian/nginx-design-agent.conf /etc/nginx/sites-available/design-agent
 ln -s /etc/nginx/sites-available/design-agent /etc/nginx/sites-enabled/design-agent
 nginx -t && systemctl reload nginx          # reload không làm gián đoạn các site khác
@@ -375,7 +375,7 @@ curl -s https://agent.dragons.asia/health   # đi qua lớp HTTPS đứng trư�
 docker compose up -d --build
 docker compose exec agent codex login --device-auth           # mở link trên máy khác, nhập mã
 docker compose exec agent codex login status                  # phải báo đã đăng nhập
-curl -s http://127.0.0.1:8001/health                           # ai_provider phải là codex
+curl -s http://127.0.0.1:8002/health                           # ai_provider phải là codex
 ```
 
 Đăng nhập riêng cho container, không chép `auth.json` từ máy khác: hai nơi cùng làm mới một đăng nhập có thể làm nơi kia bị đăng xuất. Không chạy `docker compose down -v` (xoá cả đăng nhập lẫn hàng đợi).
@@ -389,7 +389,7 @@ sudo -u design-agent -H codex login --device-auth             # mở link trên 
 sudo -u design-agent -H codex exec --skip-git-repo-check --sandbox read-only "ok"   # phải trả lời được
 # /etc/design-agent/agent.env: AGENT_AI_PROVIDER=codex
 sudo systemctl restart design-color-agent
-curl -s http://127.0.0.1:8001/health                          # ai_provider phải là codex
+curl -s http://127.0.0.1:8002/health                          # ai_provider phải là codex
 ```
 
 - File systemd cho ghi `/var/lib/design-agent/.codex` để Codex tự làm mới đăng nhập. Đăng nhập hỏng (hết hạn, đổi mật khẩu) thì ca khó trả `status: "error"`, không gán nhãn, tới khi chạy lại `codex login --device-auth`.

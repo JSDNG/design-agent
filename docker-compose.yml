@@ -4,7 +4,7 @@
 # AGENT_AI_PROVIDER=codex trong .env: image cài thêm Codex CLI. Đăng nhập một lần (lưu trong volume codex-home):
 #   docker compose exec agent codex login --device-auth
 # Cổng chỉ mở trên 127.0.0.1 của máy chủ: nginx (deploy/debian/nginx-design-agent.conf) chuyển request vào đây.
-# Đổi cổng nếu 8001 đã có dự án khác dùng: AGENT_PORT=8010 trong .env.
+# Đổi cổng nếu 8002 đã có dự án khác dùng: AGENT_PORT=8010 trong .env.
 
 name: design-color-agent
 
@@ -21,7 +21,7 @@ services:
     environment:
       AGENT_MOCKUPS_DIR: /app/mockups
     ports:
-      - "127.0.0.1:${AGENT_PORT:-8001}:8000"
+      - "127.0.0.1:${AGENT_PORT:-8002}:8000"
     volumes:
       - agent-data:/app/data
       - codex-home:/app/codex-home

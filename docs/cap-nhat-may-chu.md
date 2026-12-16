@@ -38,7 +38,7 @@ Không chạy `docker compose down -v`: `-v` xoá volume dữ liệu (hàng đ�
 ## 4. Kiểm
 
 ```bash
-curl -s http://127.0.0.1:${AGENT_PORT:-8001}/health
+curl -s http://127.0.0.1:${AGENT_PORT:-8002}/health
 ```
 
 Phải có `"prompt_version": "p7"`, không còn `prompt_versions`.
@@ -54,10 +54,10 @@ docker compose logs --tail=100 | grep -i mockup
 Gửi thử một design có ca khó, bật AI (bộ lệnh đủ ở [api-curl.md](integration/api-curl.md)):
 
 ```bash
-curl -s -X POST http://127.0.0.1:${AGENT_PORT:-8001}/v1/design-classifications \
+curl -s -X POST http://127.0.0.1:${AGENT_PORT:-8002}/v1/design-classifications \
   -H "Authorization: Bearer $AGENT_API_KEY" -H "Idempotency-Key: thu-p7-1" -H "Content-Type: application/json" \
   -d '{"design_url": "https://…/a.png", "style_code": "G18000", "colors": ["BLACK", "SAND", "ROYAL"]}'
-curl -s http://127.0.0.1:${AGENT_PORT:-8001}/v1/design-classifications/<id> -H "Authorization: Bearer $AGENT_API_KEY"
+curl -s http://127.0.0.1:${AGENT_PORT:-8002}/v1/design-classifications/<id> -H "Authorization: Bearer $AGENT_API_KEY"
 ```
 
 Màu nào là ca khó thì có `ai_review.prompt_version = "p7"`. Không màu bán chạy nào được có `note` "Chưa có mockup trơn".
