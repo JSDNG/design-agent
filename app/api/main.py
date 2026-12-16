@@ -53,8 +53,9 @@ def processor(service):
     """Xử lý một lượt phân loại (design đã tải lúc nhận): đo, gửi AI ca khó; trả kết quả dạng ClassificationResult."""
     def process(request):
         design = service.design_path(request["design_sha256"])
-        result = service.classify(design, request["style_code"], request["colors"], source="api")
-        return ClassificationResult.from_result(result).model_dump(mode="json")
+        known, unknown = service.split_colors(request["style_code"], request["colors"])
+        result = service.classify(design, request["style_code"], known, source="api")
+        return ClassificationResult.from_result(result, order=request["colors"], unknown=unknown).model_dump(mode="json")
     return process
 
 
@@ -209,7 +210,7 @@ def create_classification(request: ClassificationRequest, service: Service, runn
     """Nhận một lượt phân loại; ca khó luôn gửi AI xem design trên mockup trơn. Kiểm kiểu áo, màu, AI rồi **tải design ngay**: link sai hay không tải được thì báo lỗi luôn,
     tải được mới xếp hàng. Hàng đợi giữ sha256 của file, không giữ link (link có hạn, có chữ ký); chống trùng cũng so
     theo file nên InkMotion thử lại bằng link ký mới vẫn nhận lại lượt cũ."""
-    service.validate_scope(request.style_code, request.colors)
+    service.split_colors(request.style_code, request.colors)
     service.validate_ai()
     design = service.fetch(request.design_url)
     queued = {"design_sha256": design.stem, "style_code": request.style_code,
@@ -241,10 +242,11 @@ def create_instant_classification(file: Annotated[UploadFile, File(description="
                          colors: Annotated[list[str], Form(min_length=1, max_length=MAX_COLORS)],
                          service: Service):
     """Chỉ để người thử: tải file PNG lên, đợi kết quả ngay trong response. Hệ thống gọi dùng /v1/design-classifications."""
-    service.validate_scope(style_code, colors)
+    known, unknown = service.split_colors(style_code, colors)
     service.validate_ai()
     design = service.save_upload(file.file.read(classifier.MAX_UPLOAD_BYTES + 1))
-    return ClassificationResult.from_result(service.classify(design, style_code, colors, source="upload"))
+    result = service.classify(design, style_code, known, source="upload")
+    return ClassificationResult.from_result(result, order=classifier.color_names(colors), unknown=unknown)
 
 
 @app.post("/v1/color-shortlists", response_model=ColorShortlist, dependencies=Authorized,

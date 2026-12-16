@@ -221,14 +221,35 @@ class ApiTest(ApiCase):
         self.assertEqual(queued, {"design_sha256": hashlib.sha256(png_bytes()).hexdigest(), "style_code": "Hoodie",
                                   "colors": ["SAND"]})
 
-    def test_unknown_style_or_colour_is_refused_before_queueing_with_choices(self):
-        response = self.submit(colors=["NAVY", "black"])
+    def test_unknown_colour_is_skipped_and_the_others_are_classified(self):
+        done = self.check(colors=["NAVY", "black", "sand"]).json()
+        self.assertEqual(done["status"], "completed")
+        colors = done["result"]["colors"]
+        self.assertEqual([c["color"] for c in colors], ["NAVY", "BLACK", "SAND"])
+        navy = colors[0]
+        self.assertEqual((navy["status"], navy["label"], navy["score"], navy["decision_source"], navy["seller_view"],
+                          navy["metrics"], navy["ai_review"]),
+                         ("unknown_color", None, None, None, "khong_hien", None, None))
+        self.assertIn("bảng màu chuẩn của Hoodie", navy["note"])
+        self.assertEqual(colors[1]["status"], "completed")
+        self.assertEqual([c["name"] for c in self.runs()[0]["colors"]], ["BLACK", "SAND"])
+
+    def test_unknown_style_or_only_unknown_colours_is_refused_before_queueing_with_choices(self):
+        response = self.submit(colors=["NAVY", "PINK"])
         self.assertEqual((response.status_code, response.json()["error"]["code"]), (400, "invalid_input"))
-        self.assertIn("NAVY", response.json()["error"]["message"])
+        self.assertIn("NAVY, PINK", response.json()["error"]["message"])
         self.assertIn("BLACK, SAND, WHITE", response.json()["error"]["message"])
         self.assertEqual(self.client.post("/v1/design-classifications", json={"design_url": URL, "style_code": "G0",
                                                                     "colors": ["BLACK"]}).status_code, 400)
         self.assertIsNone(self.store.claim_next())
+        self.assertEqual(self.downloads, [])
+
+    def test_instant_check_skips_an_unknown_colour(self):
+        response = self.client.post("/v1/instant-classifications", files={"file": ("a.png", png_bytes(), "image/png")},
+                                    data={"style_code": "Hoodie", "colors": ["BLACK", "NAVY"]})
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual([(c["color"], c["status"]) for c in response.json()["colors"]],
+                         [("BLACK", "completed"), ("NAVY", "unknown_color")])
 
     def test_malformed_request_lists_fields_without_echoing_values(self):
         response = self.client.post("/v1/design-classifications", json={"design_url": "https://zipimgs.com/x.png?sig=bimat",

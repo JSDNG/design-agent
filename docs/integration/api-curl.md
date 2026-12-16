@@ -183,7 +183,7 @@ Ví dụ đã xong (kết quả thật; WHITE code tự quyết, BLACK là ca kh
 
 | Trường | Giá trị |
 |---|---|
-| `status` | `completed`: có nhãn. `needs_vision`: ca khó chưa gửi AI vì màu đó chưa có mockup trơn (`note` nói rõ). `error`: AI lỗi hoặc trả lời sai, **không có nhãn**, các màu khác vẫn có kết quả; `note` nói lý do |
+| `status` | `completed`: có nhãn. `needs_vision`: ca khó chưa gửi AI vì màu đó chưa có mockup trơn (`note` nói rõ). `error`: AI lỗi hoặc trả lời sai, **không có nhãn**, các màu khác vẫn có kết quả; `note` nói lý do. `unknown_color`: màu không có trong bảng màu chuẩn của kiểu áo, agent bỏ qua, không nhãn, `metrics` null (từ 16/12; trước đó cả request bị 400) |
 | `label` | `hop` (Hợp), `can_nhac` (Cân nhắc), `khong_hop` (Không hợp); `null` khi chưa có nhãn |
 | `score` | 0–10: Không hợp 0–3, Cân nhắc 4–6, Hợp 7–10 |
 | `reasons`, `reason_codes` | Tối đa 3 lý do tiếng Việt và mã lý do; màu Hợp thường để trống |
@@ -229,7 +229,7 @@ curl -s "$DESIGN_CLASSIFIER_URL/v1/design-classifications/$ID" -H "Authorization
 ## 6. Lỗi
 
 ```json
-{"error": {"code": "invalid_input", "message": "NAVYY không có trong bảng màu chuẩn của G5000. Chọn: …"}}
+{"error": {"code": "invalid_input", "message": "NAVYY, PINKK không có trong bảng màu chuẩn của G5000. Chọn: …"}}
 {"error": {"code": "download_failed", "message": "Tải design lỗi: máy chủ trả 403"}}
 {"error": {"code": "invalid_input", "message": "Request sai định dạng",
            "details": [{"code": "invalid_input", "target": "style_code", "message": "Field required"},
@@ -238,7 +238,7 @@ curl -s "$DESIGN_CLASSIFIER_URL/v1/design-classifications/$ID" -H "Authorization
 
 | HTTP | `error.code` | Khi nào | Bên gọi làm gì |
 |---|---|---|---|
-| 400 | `invalid_input` | Link không phải `https`, trỏ vào mạng nội bộ, tên miền không có, hoặc không phải file PNG; kiểu áo hay màu không có trong bảng chuẩn | Sửa request; không thử lại |
+| 400 | `invalid_input` | Link không phải `https`, trỏ vào mạng nội bộ, tên miền không có, hoặc không phải file PNG; kiểu áo không có trong bảng chuẩn, hoặc **không màu nào** có trong bảng chuẩn (màu lạ lẫn trong màu đúng thì chỉ bị bỏ qua: `status: unknown_color`) | Sửa request; không thử lại |
 | 401 | `unauthorized` | Thiếu hoặc sai khoá | Kiểm `DESIGN_CLASSIFIER_API_KEY` của môi trường đó; không thử lại |
 | 404 | `not_found` | Không có lượt phân loại này, hoặc sai đường dẫn | Không thử lại |
 | 409 | `idempotency_conflict` | `Idempotency-Key` đã dùng cho file, kiểu áo hay màu khác | Dùng khoá khác cho request khác |

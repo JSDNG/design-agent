@@ -67,15 +67,21 @@ class ClassificationService:
         if not self.ai_available():
             raise AiUnavailable(self.ai_unavailable)
 
-    def validate_scope(self, style, colors):
-        """Kiểu áo và màu phải có trong bảng màu chuẩn; kiểm lúc nhận request, trước khi tải design."""
+    def split_colors(self, style, colors):
+        """Tách màu gửi lên thành (màu chấm được, màu không có trong bảng màu chuẩn), giữ thứ tự gửi lên.
+
+        Màu lạ được bỏ qua (kết quả ghi status unknown_color), không làm hỏng cả lượt. Kiểu áo lạ, hoặc không còn
+        màu nào chấm được, thì báo lỗi; kiểm lúc nhận request, trước khi tải design."""
         allowed = sorted(color for known, color in self.scope if known == style)
         if not allowed:
             raise InputError(f"Không có kiểu áo {style} trong bảng màu chuẩn. "
                              f"Chọn: {', '.join(sorted({known for known, _ in self.scope}))}")
-        unknown = [name for name in color_names(colors) if name not in allowed]
-        if unknown:
+        names = color_names(colors)
+        known = [name for name in names if name in allowed]
+        unknown = [name for name in names if name not in allowed]
+        if not known:
             raise InputError(f"{', '.join(unknown)} không có trong bảng màu chuẩn của {style}. Chọn: {', '.join(allowed)}")
+        return known, unknown
 
     def fetch(self, url):
         """Tải design ngay (lúc nhận request): link sai → InputError (400), tải lỗi → DownloadError (502)."""

@@ -21,7 +21,7 @@ MAX_COLORS = 20
 DATE_TIME = {"format": "date-time"}
 
 Label = Literal["hop", "can_nhac", "khong_hop"]
-ColorStatus = Literal["completed", "needs_vision", "error"]
+ColorStatus = Literal["completed", "needs_vision", "error", "unknown_color"]
 DecisionSource = Literal["code", "ai_review"]
 # Nguồn quyết định trong hợp đồng của agent → tên trong API.
 DECISION_SOURCES = {"code": "code", "gpt_vision": "ai_review"}
@@ -62,7 +62,8 @@ class AiReviewInfo(BaseModel):
 
 class ColorResult(BaseModel):
     color: str
-    status: ColorStatus = Field(description="completed: có nhãn; needs_vision: ca khó chưa gửi AI; error: AI lỗi, chưa có nhãn")
+    status: ColorStatus = Field(description="completed: có nhãn; needs_vision: ca khó chưa gửi AI; error: AI lỗi, chưa có nhãn; "
+                                            "unknown_color: màu không có trong bảng màu chuẩn của kiểu áo, agent bỏ qua")
     label: Label | None
     score: float | None = Field(description="0–10: Không hợp 0–3, Cân nhắc 4–6, Hợp 7–10")
     reason_codes: list[str]
@@ -72,8 +73,15 @@ class ColorResult(BaseModel):
         description="Hiện gì cho seller. Agent đang chạy ngầm: chỉ canh_bao (code đo chìm rõ) được hiện; khong_hien "
                     "là không hiện nhãn, chip hay điểm của màu đó, kể cả Hợp. Nhãn vẫn trả để lưu và đối chiếu")
     note: str | None = Field(None, description="Ghi chú khi chưa có nhãn, vd. ca khó chưa có mockup trơn nên chưa gửi AI")
-    metrics: Metrics
+    metrics: Metrics | None = Field(description="Số đo code dùng; null khi màu bị bỏ qua (unknown_color)")
     ai_review: AiReviewInfo | None = None
+
+    @classmethod
+    def skipped(cls, color, style):
+        """Màu không có trong bảng màu chuẩn: không chấm, InkMotion vẫn gen như màu chưa có nhãn."""
+        return cls(color=color, status="unknown_color", label=None, score=None, reason_codes=[], reasons=[],
+                   decision_source=None, seller_view="khong_hien", metrics=None,
+                   note=f"Màu không có trong bảng màu chuẩn của {style} nên agent bỏ qua, không chấm")
 
 
 class ClassificationResult(BaseModel):
@@ -85,7 +93,8 @@ class ClassificationResult(BaseModel):
     colors: list[ColorResult]
 
     @classmethod
-    def from_result(cls, result):
+    def from_result(cls, result, order=None, unknown=()):
+        """`unknown`: màu bỏ qua vì không có trong bảng màu chuẩn; `order`: thứ tự màu gửi lên để trả đúng thứ tự."""
         colors = []
         for color in result["colors"]:
             r = color["result"]
@@ -96,6 +105,10 @@ class ClassificationResult(BaseModel):
                 decision_source=DECISION_SOURCES[source] if source else None, seller_view=contract.seller_view(r),
                 note=r.get("note"),
                 metrics=Metrics(**{k: r["metrics"].get(k) for k in Metrics.model_fields}), ai_review=color.get("gpt")))
+        colors += [ColorResult.skipped(name, result["product_style"]) for name in unknown]
+        if order is not None:
+            position = {name: index for index, name in enumerate(order)}
+            colors.sort(key=lambda color: position.get(color.color, len(position)))
         return cls(run_id=result["run_id"], run_at=result["run_at"], design_id=result["design_id"],
                    style_code=result["product_style"], rule_version=result["colors"][0]["result"]["rule_version"],
                    colors=colors)
