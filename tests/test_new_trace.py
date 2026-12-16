@@ -147,6 +147,27 @@ class KappaByGroupTest(unittest.TestCase):
         self.assertEqual(lines[0], "  nguy: 2 cặp, cùng nhãn 1 (50%), kappa 0.00")
         self.assertEqual(lines[2], "  ro: 2 cặp, cùng nhãn 2 (100%), kappa chưa tính được")
 
+    def test_agree_prints_one_line_per_group_of_the_set_being_measured(self):
+        import contextlib
+        import io
+        import tempfile
+        from unittest import mock
+
+        groups = {"rat_nguy": (0.8, 1.01), "ro": (0.0, 0.05)}
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "pairs.jsonl").write_text(
+                "".join(json.dumps(pair(k, k)) + "\n" for k in ("cc-001", "cc-002")), encoding="utf-8")
+            for rater in new_trace.RATERS:
+                (folder / f"{rater}.csv").write_text("pair_id,verdict,note\ncc-001,hop,\ncc-002,khong_hop,\n",
+                                                     encoding="utf-8")
+            out = io.StringIO()
+            with mock.patch.object(new_trace, "pair_groups", return_value={"cc-001": "ro", "cc-002": "rat_nguy"}), \
+                    contextlib.redirect_stdout(out):
+                new_trace.agree(folder, groups)
+        self.assertIn("  rat_nguy: 1 cặp", out.getvalue())
+        self.assertIn("  ro: 1 cặp", out.getvalue())
+
 
 class DesignerPageTest(unittest.TestCase):
     def test_designer_page_has_its_own_store_and_no_one_elses_answers(self):

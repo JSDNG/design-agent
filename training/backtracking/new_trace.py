@@ -354,7 +354,7 @@ def agree(folder=MOCKUP_FOLDER, groups=GROUPS):
     answers = [analyze_ratings.parse_answers((folder / f"{rater}.csv").read_text(encoding="utf-8")) for rater in RATERS]
     pairs = _read_pairs(folder)
     print("\n".join(agreement_report(pairs, *answers)))
-    print("Theo nhóm chọn cặp:\n" + "\n".join(kappa_by_group(*answers, pair_groups(pairs, groups), groups, names=groups)))
+    print("Theo nhóm chọn cặp:\n" + "\n".join(kappa_by_group(*answers, pair_groups(pairs, groups), names=groups)))
 
 
 def main():
