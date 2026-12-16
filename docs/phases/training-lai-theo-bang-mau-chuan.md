@@ -196,6 +196,14 @@ Bản 2 cặp còn thiếu ca Hợp và ca giữa, nên không đo được hạ
 
 **Chấm (16/12/2026):** người 1 chấm tay (86 Hợp, 32 Cân nhắc, 64 Không hợp). **Lệch kế hoạch:** trang `index-nguoi-2.html` bị sửa lúc 17:31 (sau build), điền sẵn nhãn và ghi chú Fable; file người 2 trùng ghi chú Fable 182/182, trùng nhãn 176/182 (đổi cc-018, 019, 046, 057, 068, 082). Nghĩa là người 2 là nhãn Fable được duyệt lại, không phải designer chấm mù. **Người dùng chốt nhận nhãn này làm người 2.** Kappa 0,91 (cùng nhãn 172/182; Rất nguy 0,94, Nguy cao 0,85, Nguy vừa 0,92, Giữa 0,88, Rõ 1,00): đo độ khớp người 1 – Fable, không so được với 0,31 / 0,32 của trace-v0.5. 10 cặp lệch (2 ngược hẳn) ở `lech.html`, người thứ ba xuất `trong-tai.csv`. **Trọng tài chấm xong (16/12/2026):** nhãn cuối 182/182 cặp: **83 Hợp, 33 Cân nhắc, 66 Không hợp**; ≥ 50 nên **không mở lô bù**. Chạy agent: `python -m evaluation.evaluators.run_trace_mockup run --trace trace-c1717-v0.1 --provider codex`, rồi `report --trace trace-c1717-v0.1` (khoá bộ test; báo tách code tự quyết / gửi AI và 14 màu bán chạy / màu còn lại).
 
+**Đo v4.2-p7 trên trace-c1717-v0.1 (16/12/2026, một lần, qua Codex; `report` đã khoá `agent/da-doi-chieu.json`):** code quyết 75, AI xem 107 (1 lỗi: cc-013, code từ chối câu lý do của AI; giữ nguyên, không chạy lại). **Cổng chưa đạt: lỗi nặng 3/66 ca Không hợp (4,5%, mốc ≤ 2%)**; bảo mật chưa kiểm trên bộ này.
+- cc-142 (MIDNIGHT, nhóm Giữa): **code tự quyết Hợp 8,7**; đáp án Không hợp, dòng chữ chính đen chìm trên áo navy (tối trên tối).
+- cc-148 (SANDSTONE, Rất nguy): AI Hợp 7; rồng nét mảnh màu kem trên áo xám be.
+- cc-170 (BLOSSOM, nhóm Rõ, `close` < 5%): AI Hợp 8; chữ trắng trên áo hồng nhạt, sáng trên sáng. Số đo `close` coi là rõ mà người thấy chìm.
+- Bắt được màu chìm 60/66; Không hợp → Cân nhắc 2; **hạ nhầm màu Hợp 15/83**; khớp cả ba nhãn 140/182.
+- Theo nơi quyết: code lỗi nặng 1/36, hạ Hợp 1/32; AI lỗi nặng 2/29, hạ Hợp 14/51. Theo màu: 14 màu bán chạy lỗi nặng 1/14, hạ Hợp 8/35; màu còn lại lỗi nặng 2/51, hạ Hợp 7/48.
+- Kết luận theo quy tắc: không sửa luật, lời dặn hay nhãn theo bộ này. Sửa trên dữ liệu tìm luật (chấm lại 92 ca C1717 cũ, thêm ca mới), rồi đo trên bộ kế tiếp lấy từ link còn lại.
+
 **Sau B2b:** chạy luật v4.2 và lời dặn đang dùng trên bộ này một lần. Không đạt thì sửa trên dữ liệu tìm luật (chấm lại 92 ca cũ, thêm ca C1717 mới), không sửa theo bộ test, rồi đo trên bộ kế tiếp lấy từ số link còn lại.
 
 ## 4. Ảnh hưởng tới việc khác
