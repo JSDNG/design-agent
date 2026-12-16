@@ -76,16 +76,15 @@ def download(workers=8, folder=FOLDER, urls=None):
     urls = chosen_urls(folder) if urls is None else urls
     have = set(design_store.load_sources().values())
     todo = [url for url in urls if url not in have]
-    done, failed = [], 0
+    done, failed = 0, 0
     with ThreadPoolExecutor(workers) as pool:
         for sha, url, error in pool.map(_fetch, todo):
-            if sha:
-                done.append((sha, url))
+            if sha:  # ghi nguồn ngay ở luồng chính (record() viết lại cả bảng): dừng giữa chừng không mất design đã tải
+                design_store.record(sha, url)
+                done += 1
             else:
                 failed += 1
-    for sha, url in done:  # ghi nguồn một lần ở luồng chính: record() viết lại cả bảng
-        design_store.record(sha, url)
-    print(f"{len(urls)} link, đã có {len(urls) - len(todo)}, tải mới {len(done)}, lỗi {failed}")
+    print(f"{len(urls)} link, đã có {len(urls) - len(todo)}, tải mới {done}, lỗi {failed}")
 
 
 def designs(folder=FOLDER):

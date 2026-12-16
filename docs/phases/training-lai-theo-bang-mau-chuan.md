@@ -192,6 +192,8 @@ Bản 2 cặp còn thiếu ca Hợp và ca giữa, nên không đo được hạ
 2. Giữ dữ liệu tìm luật v4.2 ở **311 ca**. Từ khi "Comfort Colors Tee" tra được hex, `rule_v4_2_options.history_cases` tự nhận thêm 92 ca Comfort Colors (68 Hợp, 12 Cân nhắc, 12 Không hợp, nhãn theo định nghĩa cũ), thành 403 ca, nên không còn dò lại đúng bảng của v4.2. Loại C1717 khỏi hàm này cho tới khi các ca đó được chấm lại.
 3. Trước khi phát hành C1717: API và `tools/measure_design.py` đang nạp cứng mockup G5000 (`mockup.STYLE`), phải chọn theo kiểu áo.
 
+**Đã dựng (16/12/2026):** người dùng rút số design tải từ 900 xuống **260** (tải ít hơn, chấp nhận ô lùi nhóm); 257 tải được, 223 còn lại sau khi bỏ design đã dùng và gần trùng hình. Bộ chính **182 cặp**, đủ 56 màu, thiếu 0 ô nhưng **lùi nhóm 64 ô**: Rất nguy 38, Nguy cao 42, Nguy vừa 46, Giữa 42, Rõ 14. Theo tỉ lệ trace-v0.5, dự kiến khoảng 58 ca Không hợp (bản 900 design: 71). Lô bù 28 cặp gần như hết ca khó (Rất nguy 3, Nguy cao 1, Nguy vừa 1, Giữa 15, Rõ 8), nên nếu bộ chính dưới 50 ca Không hợp thì lô bù khó bù đủ. `download` giờ ghi nguồn ngay sau mỗi design tải xong. Trang chấm: `data/evaluation/cham_trace_c1717_v0.1/index-nguoi-1.html`, `index-nguoi-2.html`.
+
 **Sau B2b:** chạy luật v4.2 và lời dặn đang dùng trên bộ này một lần. Không đạt thì sửa trên dữ liệu tìm luật (chấm lại 92 ca cũ, thêm ca C1717 mới), không sửa theo bộ test, rồi đo trên bộ kế tiếp lấy từ số link còn lại.
 
 ## 4. Ảnh hưởng tới việc khác

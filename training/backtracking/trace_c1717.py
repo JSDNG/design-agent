@@ -2,7 +2,7 @@
 docs/phases/training-lai-theo-bang-mau-chuan.md, mục "B2b cho Comfort Colors C1717").
 
 Chạy từ gốc repo, theo thứ tự:
-    python -m training.backtracking.trace_c1717 download  # chọn 900 link design Comfort Colors mới và tải (chạy lại được)
+    python -m training.backtracking.trace_c1717 download  # chọn 260 link design Comfort Colors mới và tải (chạy lại được)
     python -m training.backtracking.trace_c1717 build     # chọn 182 cặp + lô bù 28 cặp, dựng ảnh mockup C1717, hai trang chấm mù
     python -m training.backtracking.trace_c1717 agree     # sau khi có nguoi-1.csv, nguoi-2.csv: kappa theo nhóm (mốc 0,6)
     python -m training.backtracking.trace_c1717 lech      # trang cặp lệch cho người thứ ba, xuất trong-tai.csv
@@ -37,7 +37,7 @@ RESERVE = "lo_bu"
 STYLE = "C1717"
 SHIRT = "Comfort Colors Tee"  # tên loại áo trong file đơn
 CASE_FILES = [ROOT / "data/processed" / f"{name}.csv" for name in ("ca_hop", "ca_khong_hop", "ca_can_nhac")]
-DOWNLOAD_COUNT = 900
+DOWNLOAD_COUNT = 260  # người dùng rút từ 900 (16/12/2026): đủ 210 cặp, chấp nhận vài ô lùi nhóm
 # Từ cao xuống thấp: thứ tự này là thứ tự lùi nhóm khi ô hết ứng viên. 5–20% không thuộc nhóm nào.
 GROUPS = {"rat_nguy": (0.8, 1.01), "nguy_cao": (0.65, 0.8), "nguy_vua": (0.5, 0.65), "giua": (0.2, 0.5),
           "ro": (0.0, 0.05)}

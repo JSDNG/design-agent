@@ -29,6 +29,27 @@ class PickUrlsTest(unittest.TestCase):
         self.assertEqual(first, trace_v0_6.pick_urls(rows[::-1], set(), 7))
 
 
+class DownloadTest(unittest.TestCase):
+    def test_each_design_is_recorded_as_soon_as_it_is_fetched(self):
+        """Dừng giữa chừng vẫn giữ nguồn của các design đã tải, để lần sau không tải lại."""
+        from unittest import mock
+
+        recorded = []
+
+        def fetch(url):
+            if url.endswith("c.png"):
+                raise KeyboardInterrupt
+            return f"sha-{url[-5]}", url, None
+
+        urls = ["https://zipimgs.com/a.png", "https://zipimgs.com/b.png", "https://zipimgs.com/c.png"]
+        with mock.patch.object(trace_v0_6, "_fetch", fetch), \
+                mock.patch.object(trace_v0_6.design_store, "load_sources", return_value={}), \
+                mock.patch.object(trace_v0_6.design_store, "record", lambda sha, url: recorded.append((sha, url))):
+            with self.assertRaises(KeyboardInterrupt):
+                trace_v0_6.download(workers=1, urls=urls)
+        self.assertEqual(recorded, [("sha-a", urls[0]), ("sha-b", urls[1])])
+
+
 class GroupTest(unittest.TestCase):
     def test_very_close_prints_get_their_own_group(self):
         self.assertEqual(new_trace.group_of(0.85, trace_v0_6.GROUPS), "rat_nguy")
