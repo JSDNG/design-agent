@@ -34,27 +34,34 @@ class ShiftTest(unittest.TestCase):
 
 
 class HistoryCasesTest(unittest.TestCase):
-    """Dữ liệu tìm luật v4.2 giữ đúng 311 ca: ca Comfort Colors (nhãn theo định nghĩa cũ) chưa được vào."""
+    """Ca Comfort Colors (nhãn theo định nghĩa cũ) chỉ vào dữ liệu tìm luật v4.2 khi đã chấm lại (relabel_c1717)."""
 
-    def test_comfort_colors_cases_are_held_out_until_rated_again(self):
+    def _kept(self, relabeled):
         import json
         import tempfile
         from unittest import mock
 
-        rows = [{"label": "hop", "design": "a", "product_style": "Hoodie", "color_name": "BLACK"},
-                {"label": "khong_hop", "design": "b", "product_style": "Comfort Colors Tee", "color_name": "BLACK"},
-                {"label": "hop", "design": "c", "product_style": "C1717", "color_name": "PEPPER"}]
+        rows = [{"case_id": "r1", "label": "hop", "design": "a", "product_style": "Hoodie", "color_name": "BLACK"},
+                {"case_id": "r2", "label": "khong_hop", "design": "b", "product_style": "Comfort Colors Tee",
+                 "color_name": "BLACK"},
+                {"case_id": "r3", "label": "hop", "design": "c", "product_style": "C1717", "color_name": "PEPPER"}]
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "cases.jsonl"
             path.write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
             with mock.patch.object(options, "CASES", path):
-                kept = options.history_cases()
-        self.assertEqual([c["design"] for c in kept], ["a"])
+                return [c["design"] for c in options.history_cases(relabeled=relabeled)]
 
-    def test_real_rule_finding_data_has_311_cases(self):
-        from training.backtracking import rule_v4_2
+    def test_comfort_colors_cases_are_held_out_until_rated_again(self):
+        self.assertEqual(self._kept(relabeled=set()), ["a"])
 
-        self.assertEqual(len(options.history_cases()) + len(rule_v4_2.moved_cases()), 311)
+    def test_comfort_colors_cases_rated_again_come_back(self):
+        self.assertEqual(self._kept(relabeled={"r2"}), ["a", "b"])
+
+    def test_real_rule_finding_data_is_311_cases_plus_comfort_colors_rated_again(self):
+        from training.backtracking import relabel_c1717, rule_v4_2
+
+        found = len(options.history_cases()) + len(rule_v4_2.moved_cases())
+        self.assertEqual(found, 311 + len(relabel_c1717.load_overrides()))
 
 
 class VariantTest(unittest.TestCase):

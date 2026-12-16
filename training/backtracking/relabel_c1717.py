@@ -8,8 +8,8 @@ Chạy từ gốc repo:
 Chấm mù: trang chỉ có ảnh mockup chuẩn C1717, mã cặp c17-NNN và tên màu; không hiện nhãn cũ (chấm 8–9/12, trước khi
 chốt định nghĩa) hay ghi chú. Nhãn cũ giữ riêng ở before.json. Thứ tự cố định theo mã băm mã ca.
 
-merge chỉ ghi overrides.json và merged.json (ca đổi nhãn); rule_v4_2_options.history_cases vẫn loại C1717. Đưa 92 ca
-này lại vào dữ liệu tìm luật là việc riêng, sau khi người xem kết quả chấm lại.
+merge ghi overrides.json và merged.json (ca đổi nhãn). Ca có trong overrides.json trở lại dữ liệu tìm luật v4.2
+(rule_v4_2_options.history_cases) với nhãn mới (rule_v4_2.load_cases áp apply sau relabel_tone, relabel_p7).
 """
 
 import argparse
@@ -25,6 +25,18 @@ FOLDER = ROOT / "data/evaluation/cham_lai_c1717"
 STYLE = "C1717"
 PREFIX = "c17"
 NAMES = {"hop": "Hợp", "can_nhac": "Cân nhắc", "khong_hop": "Không hợp"}
+OVERRIDES = FOLDER / "overrides.json"
+
+
+def load_overrides(path=OVERRIDES):
+    """{case_id: nhãn chấm lại}; chưa chấm lại thì rỗng."""
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
+def apply(cases, overrides):
+    """Nhãn chấm lại thay nhãn hiện tại; label_before giữ nhãn gốc (trước mọi lần chấm lại)."""
+    return [{**c, "label": overrides[c["case_id"]], "label_before": c.get("label_before", c["label"])}
+            if c.get("case_id") in overrides else c for c in cases]
 
 
 def _order(case):
@@ -84,7 +96,7 @@ def merge(folder=FOLDER):
     before = json.loads((folder / "before.json").read_text(encoding="utf-8"))
     answers = analyze_ratings.parse_answers((folder / "answers.csv").read_text(encoding="utf-8"))
     updated, changed = merged_overrides(before, answers)
-    (folder / "overrides.json").write_text(json.dumps(updated, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (folder / OVERRIDES.name).write_text(json.dumps(updated, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (folder / "merged.json").write_text(json.dumps(
         [{"case_id": k, "label_before": a, "label": b} for k, a, b in changed], ensure_ascii=False, indent=2) + "\n",
         encoding="utf-8")

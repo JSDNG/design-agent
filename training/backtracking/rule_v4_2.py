@@ -221,13 +221,15 @@ def moved_cases():
 
 
 def load_cases(apply_overrides=True):
-    """Dữ liệu tìm luật; nhãn đã chấm lại thay nhãn cũ: relabel_tone (11/12), rồi người chấm lại theo p7 (relabel_p7)."""
-    from training.backtracking import relabel_p7, relabel_tone
+    """Dữ liệu tìm luật; nhãn đã chấm lại thay nhãn cũ: relabel_tone (11/12), người chấm lại theo p7 (relabel_p7), rồi
+    92 ca Comfort Colors chấm lại theo định nghĩa 11–12/12 (relabel_c1717, 16/12)."""
+    from training.backtracking import relabel_c1717, relabel_p7, relabel_tone
 
     cases = _with_measures(options.history_cases() + moved_cases())
     if not apply_overrides:
         return cases
-    return relabel_p7.apply(relabel_tone.apply(cases, relabel_tone.load_overrides()), relabel_p7.load_overrides())
+    cases = relabel_p7.apply(relabel_tone.apply(cases, relabel_tone.load_overrides()), relabel_p7.load_overrides())
+    return relabel_c1717.apply(cases, relabel_c1717.load_overrides())
 
 
 def trace_cases():

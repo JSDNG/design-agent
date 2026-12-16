@@ -41,5 +41,13 @@ class PairsTest(unittest.TestCase):
         self.assertEqual(changed, [("r1", "khong_hop", "can_nhac")])
 
 
+class ApplyTest(unittest.TestCase):
+    def test_new_label_replaces_old_and_label_before_keeps_the_first_label(self):
+        cases = [case("r1", label="hop"), case("r2", label="can_nhac"), {**case("r3"), "label_before": "khong_hop"}]
+        applied = relabel_c1717.apply(cases, {"r1": "khong_hop", "r3": "can_nhac"})
+        self.assertEqual([(c["label"], c.get("label_before")) for c in applied],
+                         [("khong_hop", "hop"), ("can_nhac", None), ("can_nhac", "khong_hop")])
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -73,17 +73,23 @@ VARIANTS = {
 }
 
 
-# Kiểu áo chưa vào dữ liệu tìm luật v4.2: ca Comfort Colors có nhãn theo định nghĩa cũ (trước 11/12), giữ ngoài cho tới
-# khi chấm lại; không loại thì từ khi "Comfort Colors Tee" tra được hex C1717, dữ liệu tự tăng từ 311 lên 403 ca.
+# Kiểu áo mà ca cũ chỉ vào dữ liệu tìm luật v4.2 khi đã chấm lại: ca Comfort Colors có nhãn theo định nghĩa cũ (trước
+# 11/12). Chưa chấm lại thì giữ ngoài; ca đã chấm lại (relabel_c1717, 16/12/2026) vào với nhãn mới.
 HELD_OUT_STYLES = frozenset({"C1717"})
 
 
-def history_cases():
-    """Ca lịch sử của v3 với hex chuẩn: [{label, design, product_style, color_name, hex}]. Bỏ kiểu áo HELD_OUT_STYLES."""
+def history_cases(relabeled=None):
+    """Ca lịch sử của v3 với hex chuẩn: [{label, design, product_style, color_name, hex}]. Ca kiểu áo HELD_OUT_STYLES
+    chỉ giữ khi mã ca có trong relabeled (mặc định: các ca relabel_c1717 đã chấm lại); nhãn mới do load_cases áp."""
+    if relabeled is None:
+        from training.backtracking import relabel_c1717
+
+        relabeled = set(relabel_c1717.load_overrides())
     cases = []
     for line in CASES.read_text(encoding="utf-8").splitlines():
         case = json.loads(line)
-        if HELD_OUT_STYLES & set(standard_colors.style_codes(case["product_style"])):
+        if HELD_OUT_STYLES & set(standard_colors.style_codes(case["product_style"])) \
+                and case.get("case_id") not in relabeled:
             continue
         found = hex_table.hexes(case["product_style"], case["color_name"])
         if len(found) == 1:
