@@ -49,5 +49,21 @@ class ApplyTest(unittest.TestCase):
                          [("khong_hop", "hop"), ("can_nhac", None), ("can_nhac", "khong_hop")])
 
 
+class RecheckTest(unittest.TestCase):
+    def test_recheck_picks_pairs_of_the_given_cases_without_labels(self):
+        pairs = [{"pair_id": "c17-001", "color_name": "RED"}, {"pair_id": "c17-002", "color_name": "BERRY"},
+                 {"pair_id": "c17-003", "color_name": "WHITE"}]
+        before = {"c17-001": {"case_id": "r1", "label_before": "hop"}, "c17-002": {"case_id": "r2", "label_before": "hop"},
+                  "c17-003": {"case_id": "r3", "label_before": "can_nhac"}}
+        chosen = relabel_c1717.recheck_pairs(pairs, before, ["r3", "r1"])
+        self.assertEqual([p["pair_id"] for p in chosen], ["c17-001", "c17-003"])
+        with self.assertRaises(SystemExit):
+            relabel_c1717.recheck_pairs(pairs, before, ["r9"])
+
+    def test_recheck_answers_win_over_the_first_round(self):
+        self.assertEqual(relabel_c1717.combined_answers({"c17-001": "khong_hop", "c17-002": "hop"}, {"c17-001": "hop"}),
+                         {"c17-001": "hop", "c17-002": "hop"})
+
+
 if __name__ == "__main__":
     unittest.main()

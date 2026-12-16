@@ -4,6 +4,8 @@ khi trace-c1717-v0.1 trượt cổng: "sửa trên dữ liệu tìm luật, ch�
 Chạy từ gốc repo:
     python -m training.backtracking.relabel_c1717 page    # dựng trang data/evaluation/cham_lai_c1717/
     python -m training.backtracking.relabel_c1717 merge   # sau khi có cham_lai_c1717/answers.csv: ghi overrides.json
+    python -m training.backtracking.relabel_c1717 recheck <mã ca>...  # trang xem lại vài ca (xem_lai/), chấm mù
+    python -m training.backtracking.relabel_c1717 merge   # chạy lại: nhãn xem_lai/answers.csv thay nhãn lượt đầu
 
 Chấm mù: trang chỉ có ảnh mockup chuẩn C1717, mã cặp c17-NNN và tên màu; không hiện nhãn cũ (chấm 8–9/12, trước khi
 chốt định nghĩa) hay ghi chú. Nhãn cũ giữ riêng ở before.json. Thứ tự cố định theo mã băm mã ca.
@@ -26,6 +28,7 @@ STYLE = "C1717"
 PREFIX = "c17"
 NAMES = {"hop": "Hợp", "can_nhac": "Cân nhắc", "khong_hop": "Không hợp"}
 OVERRIDES = FOLDER / "overrides.json"
+RECHECK = "xem_lai"
 
 
 def load_overrides(path=OVERRIDES):
@@ -90,11 +93,51 @@ def merged_overrides(before, answers):
     return updated, changed
 
 
+def recheck_pairs(pairs, before, case_ids):
+    """Cặp của các ca cần xem lại, theo thứ tự trang đầu; mã ca không có trong trang đầu thì dừng."""
+    wanted = set(case_ids)
+    unknown = wanted - {old["case_id"] for old in before.values()}
+    if unknown:
+        raise SystemExit(f"Không có trong 92 ca chấm lại: {', '.join(sorted(unknown))}")
+    return [p for p in pairs if before[p["pair_id"]]["case_id"] in wanted]
+
+
+def recheck(case_ids, folder=FOLDER):
+    """Trang chấm mù chỉ gồm các ca cần xem lại; giữ mã cặp và ảnh của trang đầu."""
+    import shutil
+
+    from training.backtracking import rating_pairs
+
+    target = folder / RECHECK
+    if (target / "pairs.jsonl").exists():
+        raise SystemExit(f"Đã có {target}; không tạo lại để câu trả lời không lệch cặp.")
+    pairs = [json.loads(line) for line in (folder / "pairs.jsonl").read_text(encoding="utf-8").splitlines()]
+    chosen = recheck_pairs(pairs, json.loads((folder / "before.json").read_text(encoding="utf-8")), case_ids)
+    (target / "images").mkdir(parents=True, exist_ok=True)
+    for pair in chosen:
+        shutil.copyfile(folder / "images" / f"{pair['pair_id']}.png", target / "images" / f"{pair['pair_id']}.png")
+    (target / "pairs.jsonl").write_text("".join(json.dumps(p, ensure_ascii=False) + "\n" for p in chosen),
+                                        encoding="utf-8")
+    (target / "index.html").write_text(rating_pairs.render_page(chosen, "cham_lai_c1717_xem_lai"), encoding="utf-8")
+    print(f"{len(chosen)} ca → {target / 'index.html'}; xuất câu trả lời thành answers.csv trong {target}")
+
+
+def combined_answers(first, recheck_answers):
+    """Nhãn lượt xem lại thay nhãn lượt đầu của cùng cặp."""
+    return {**first, **recheck_answers}
+
+
 def merge(folder=FOLDER):
     from training.backtracking import analyze_ratings
 
+    def read(path):
+        return analyze_ratings.parse_answers(path.read_text(encoding="utf-8")) if path.exists() else {}
+
     before = json.loads((folder / "before.json").read_text(encoding="utf-8"))
-    answers = analyze_ratings.parse_answers((folder / "answers.csv").read_text(encoding="utf-8"))
+    rechecked = read(folder / RECHECK / "answers.csv")
+    answers = combined_answers(read(folder / "answers.csv"), rechecked)
+    if rechecked:
+        print(f"Lượt xem lại: {len(rechecked)} ca thay nhãn lượt đầu")
     updated, changed = merged_overrides(before, answers)
     (folder / OVERRIDES.name).write_text(json.dumps(updated, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     (folder / "merged.json").write_text(json.dumps(
@@ -107,8 +150,13 @@ def merge(folder=FOLDER):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=("page", "merge"))
-    {"page": page, "merge": merge}[parser.parse_args().command]()
+    parser.add_argument("command", choices=("page", "merge", "recheck"))
+    parser.add_argument("case_ids", nargs="*", help="mã ca cần xem lại (recheck)")
+    args = parser.parse_args()
+    if args.command == "recheck":
+        recheck(args.case_ids)
+    else:
+        {"page": page, "merge": merge}[args.command]()
 
 
 if __name__ == "__main__":
