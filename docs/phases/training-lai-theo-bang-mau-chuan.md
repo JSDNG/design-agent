@@ -202,7 +202,10 @@ Bản 2 cặp còn thiếu ca Hợp và ca giữa, nên không đo được hạ
 - cc-170 (BLOSSOM, nhóm Rõ, `close` < 5%): AI Hợp 8; chữ trắng trên áo hồng nhạt, sáng trên sáng. Số đo `close` coi là rõ mà người thấy chìm.
 - Bắt được màu chìm 60/66; Không hợp → Cân nhắc 2; **hạ nhầm màu Hợp 15/83**; khớp cả ba nhãn 140/182.
 - Theo nơi quyết: code lỗi nặng 1/36, hạ Hợp 1/32; AI lỗi nặng 2/29, hạ Hợp 14/51. Theo màu: 14 màu bán chạy lỗi nặng 1/14, hạ Hợp 8/35; màu còn lại lỗi nặng 2/51, hạ Hợp 7/48.
+- **Bảo mật: đạt** (`python -m evaluation.evaluators.security_check <results.jsonl>`): 182 kết quả, 102 có chữ, 0 rò rỉ link, email, token, mã băm, mã ca nội bộ, mã lý do ở `reasons` và `note`. Chạy lại trên trace-v0.5 p7: đạt (khớp lần kiểm tay 15/12).
 - Kết luận theo quy tắc: không sửa luật, lời dặn hay nhãn theo bộ này. Sửa trên dữ liệu tìm luật (chấm lại 92 ca C1717 cũ, thêm ca mới), rồi đo trên bộ kế tiếp lấy từ link còn lại.
+
+**Chấm lại 92 ca C1717 cũ (16/12/2026, dựng trang):** `python -m training.backtracking.relabel_c1717 page` ghi `data/evaluation/cham_lai_c1717/` (92 ca, 89 design, không trùng design với trace-c1717-v0.1). Chấm mù: trang không hiện nhãn cũ (68 Hợp, 12 Cân nhắc, 12 Không hợp, giữ ở `before.json`). Xuất `answers.csv` vào thư mục đó rồi `relabel_c1717 merge` ghi `overrides.json`, `merged.json`. `history_cases` vẫn loại C1717; đưa 92 ca trở lại dữ liệu tìm luật là việc riêng sau khi xem kết quả.
 
 **Sau B2b:** chạy luật v4.2 và lời dặn đang dùng trên bộ này một lần. Không đạt thì sửa trên dữ liệu tìm luật (chấm lại 92 ca cũ, thêm ca C1717 mới), không sửa theo bộ test, rồi đo trên bộ kế tiếp lấy từ số link còn lại.
 
