@@ -98,6 +98,42 @@ class GateTest(unittest.TestCase):
         self.assertIn("hạ nhầm màu Hợp 0/80", text)
 
 
+class TestSetsTest(unittest.TestCase):
+    def test_c1717_set_has_its_own_folder_lock_and_version(self):
+        from training.backtracking import trace_c1717
+
+        sets = run_trace_mockup.TEST_SETS
+        c1717, v05 = sets["trace-c1717-v0.1"](), sets["trace-v0.5"]()
+        self.assertEqual((c1717.version, c1717.folder), (trace_c1717.VERSION, trace_c1717.FOLDER))
+        self.assertEqual(c1717.lock, trace_c1717.FOLDER / "agent" / "da-doi-chieu.json")
+        self.assertNotEqual(c1717.lock, v05.lock)
+        self.assertEqual(len(c1717.bestsellers), 14)
+        self.assertEqual(c1717.results_path("v4.2", "codex"),
+                         trace_c1717.FOLDER / "agent" / f"results-v4.2-{run_trace_mockup.PROMPT_VERSION}-codex.jsonl")
+
+    def test_render_names_the_test_set_being_measured(self):
+        score = {"cases": 1, "matched": 1, "heavy_errors": [], "khong_hop_to_can_nhac": [], "hop_downgraded": [],
+                 "unfinished": [], "table": {k: collections.Counter() for k in run_trace_mockup.LABEL_ORDER},
+                 "by_source": {}, "khong_hop_cases": 1, "caught": 1, "hop_cases": 0}
+        text = "\n".join(run_trace_mockup.render(score, {}, 0.02, version="trace-c1717-v0.1"))
+        self.assertTrue(text.startswith("trace-c1717-v0.1 mockup"))
+
+
+class BreakdownTest(unittest.TestCase):
+    def test_heavy_errors_and_downgrades_are_split_by_group(self):
+        results = [{**result("a", "hop"), "color_id": "BLACK"},
+                   {**result("b", "hop", "gpt_vision"), "color_id": "IVORY"},
+                   {**result("c", "khong_hop"), "color_id": "IVORY"},
+                   {**result("d", "khong_hop", "gpt_vision"), "color_id": "BLACK"}]
+        labels = {"a": "hop", "b": "khong_hop", "c": "khong_hop", "d": "hop"}
+        by_source = run_trace_mockup.breakdown(results, labels, lambda r: r["decision_source"])
+        self.assertEqual(by_source["code"], {"khong_hop": 1, "heavy": [], "hop": 1, "downgraded": []})
+        self.assertEqual(by_source["gpt_vision"], {"khong_hop": 1, "heavy": ["b"], "hop": 1, "downgraded": ["d"]})
+        by_color = run_trace_mockup.breakdown(results, labels, lambda r: r["color_id"] in {"BLACK"})
+        self.assertEqual(by_color[True]["downgraded"], ["d"])
+        self.assertEqual(by_color[False]["heavy"], ["b"])
+
+
 class RunOnceTest(unittest.TestCase):
     def test_a_new_version_cannot_run_on_a_test_set_already_compared(self):
         import tempfile

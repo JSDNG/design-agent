@@ -1,8 +1,10 @@
-"""Chạy agent trên bộ test trace-v0.5 ảnh mockup rồi mới đối chiếu nhãn của hai người chấm mù.
+"""Chạy agent trên bộ test ảnh mockup (trace-v0.5 hoặc trace-c1717-v0.1) rồi mới đối chiếu nhãn hai người chấm mù.
 
-Chạy từ gốc repo:
-    python -m evaluation.evaluators.run_trace_mockup run --provider codex [--limit 5] [--workers 4]
-    python -m evaluation.evaluators.run_trace_mockup report
+Chạy từ gốc repo (--trace mặc định trace-v0.5):
+    python -m evaluation.evaluators.run_trace_mockup run --provider codex [--trace trace-c1717-v0.1] [--limit 5]
+    python -m evaluation.evaluators.run_trace_mockup report [--trace trace-c1717-v0.1]
+
+Đường dẫn dưới đây là của trace-v0.5; bộ khác dùng thư mục của nó (agent/ trong thư mục bộ test).
 
 run: code đo và áp luật mọi cặp của data/evaluation/cham_trace_v0.5/ban_chay/pairs.jsonl; ca khó gửi AI xem đúng ảnh
 mockup người chấm đã xem (images/<cặp>.png), lời dặn của agent (vision.PROMPT_VERSION). Không đọc
@@ -22,19 +24,18 @@ import collections
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass
 from functools import partial
+from pathlib import Path
 
 from agents.color_classifier import decision, vision
 from evaluation.evaluators import trace_log
 from evaluation.evaluators.run_tool_a import NAMES, read_jsonl
 from evaluation.evaluators.run_tool_a import run as run_code
 from providers import ai, openai_api
-from training.backtracking import analyze_ratings, new_trace
+from training.backtracking import analyze_ratings, new_trace, trace_c1717
 from training.datasets import hex_table
 
-VERSION = new_trace.VERSION
-FOLDER = new_trace.BESTSELLER_FOLDER  # bản màu bán chạy (review 12/12 bước 2)
-OUT = FOLDER / "agent"
 PROMPT_VERSION = vision.PROMPT_VERSION
 REFEREE = "trong-tai"
 LABEL_ORDER = ("hop", "can_nhac", "khong_hop")
@@ -53,10 +54,6 @@ def review(result, images, ask, rules):
 
 def pending(results, done):
     return [r for r in results if r["status"] == "needs_vision" and r["sample_id"] not in done]
-
-
-def results_path(rule_version, provider):
-    return OUT / f"results-{_tag(rule_version, provider)}.jsonl"
 
 
 def final_labels(pairs, first, second, referee=None):
@@ -96,12 +93,43 @@ def score(results, labels):
             "table": table, "by_source": dict(collections.Counter(r["decision_source"] for r in finished))}
 
 
-def render(score_, unresolved, limit):
+def breakdown(results, labels, key):
+    """{nhóm: số ca Không hợp, lỗi nặng, số ca Hợp, Hợp bị hạ} theo key(kết quả), chỉ ca đã xong và có nhãn cuối.
+
+    Tách phần code tự quyết với phần gửi AI (ca code loại sẵn không che lỗi của AI), màu bán chạy với màu còn lại."""
+    found = {}
+    for r in results:
+        if r["status"] != "completed" or r["sample_id"] not in labels:
+            continue
+        group = found.setdefault(key(r), {"khong_hop": 0, "heavy": [], "hop": 0, "downgraded": []})
+        human = labels[r["sample_id"]]
+        if human == "khong_hop":
+            group["khong_hop"] += 1
+            if r["label"] == "hop":
+                group["heavy"].append(r["sample_id"])
+        elif human == "hop":
+            group["hop"] += 1
+            if r["label"] != "hop":
+                group["downgraded"].append(r["sample_id"])
+    return found
+
+
+def render_breakdown(title, groups, names):
+    lines = [title]
+    for key, name in names.items():
+        g = groups.get(key, {"khong_hop": 0, "heavy": [], "hop": 0, "downgraded": []})
+        lines.append(f"  {name}: lỗi nặng {len(g['heavy'])}/{g['khong_hop']} ca Không hợp"
+                     + (f" ({', '.join(g['heavy'])})" if g["heavy"] else "")
+                     + f"; hạ nhầm màu Hợp {len(g['downgraded'])}/{g['hop']}")
+    return lines
+
+
+def render(score_, unresolved, limit, version=new_trace.VERSION):
     """Cổng cứng (review 12/12): lỗi nặng ≤ limit số ca Không hợp. Chỉ số chính: bắt được màu chìm, hạ nhầm màu Hợp."""
     cases, khong_hop, hop = score_["cases"], score_["khong_hop_cases"], score_["hop_cases"]
     heavy = len(score_["heavy_errors"])
     share = heavy / khong_hop if khong_hop else 0
-    lines = [f"{VERSION} mockup, lời dặn {PROMPT_VERSION}: {cases} cặp có nhãn cuối ({khong_hop} Không hợp, {hop} Hợp); "
+    lines = [f"{version} mockup, lời dặn {PROMPT_VERSION}: {cases} cặp có nhãn cuối ({khong_hop} Không hợp, {hop} Hợp); "
              f"code quyết {score_['by_source'].get('code', 0)}, AI quyết {score_['by_source'].get('gpt_vision', 0)}",
              f"Cổng: lỗi nặng {heavy}/{khong_hop} ca Không hợp ({share:.1%}), mốc ≤ {limit:.0%}: "
              f"{'đạt' if khong_hop and share <= limit else 'chưa đạt'}"
@@ -120,7 +148,33 @@ def render(score_, unresolved, limit):
     return lines
 
 
-LOCK = OUT / "da-doi-chieu.json"
+@dataclass(frozen=True)
+class TestSet:
+    """Một bộ test mockup đã chấm mù: thư mục có pairs.jsonl, images/, nguoi-1.csv, nguoi-2.csv, trong-tai.csv."""
+    version: str
+    folder: Path
+    bestsellers: frozenset = frozenset()  # màu bán chạy, để báo riêng; rỗng thì không tách
+
+    @property
+    def out(self):
+        return self.folder / "agent"
+
+    @property
+    def lock(self):
+        return self.out / "da-doi-chieu.json"
+
+    def results_path(self, rule_version, provider):
+        return self.out / f"results-{_tag(rule_version, provider)}.jsonl"
+
+
+def _c1717():
+    _, bestsellers, _ = trace_c1717.palette_and_bestsellers()
+    return TestSet(trace_c1717.VERSION, trace_c1717.FOLDER, frozenset(bestsellers))
+
+
+# Tên bộ → hàm dựng (đọc bảng màu lúc dùng, không lúc import).
+TEST_SETS = {new_trace.VERSION: lambda: TestSet(new_trace.VERSION, new_trace.BESTSELLER_FOLDER),  # review 12/12 bước 2
+             trace_c1717.VERSION: _c1717}
 
 
 def check_not_compared(lock, tag):
@@ -128,7 +182,7 @@ def check_not_compared(lock, tag):
     if lock.exists():
         seen = json.loads(lock.read_text(encoding="utf-8"))["tag"]
         if seen != tag:
-            raise SystemExit(f"{VERSION} đã dùng để đo bản {seen}; bản {tag} phải đo trên bộ test kế tiếp "
+            raise SystemExit(f"Bộ test này đã dùng để đo bản {seen}; bản {tag} phải đo trên bộ test kế tiếp "
                              "(review 12/12: chạy một lần, không sửa sau khi xem)")
 
 
@@ -147,22 +201,22 @@ def _write(path, rows):
     path.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
 
 
-def run(provider, workers, limit=None, model=None):
+def run(test_set, provider, workers, limit=None, model=None):
     backend = ai.get(provider)
     if not backend.available():
         raise SystemExit(backend.UNAVAILABLE)
-    cases = [case_from_pair(p) for p in read_jsonl(FOLDER / "pairs.jsonl")]
+    cases = [case_from_pair(p) for p in read_jsonl(test_set.folder / "pairs.jsonl")]
     rules = decision.load_rules()
-    check_not_compared(LOCK, _tag(rules["version"], provider))
-    out = results_path(rules["version"], provider)
-    runs = OUT / "runs.jsonl"
+    check_not_compared(test_set.lock, _tag(rules["version"], provider))
+    out = test_set.results_path(rules["version"], provider)
+    runs = test_set.out / "runs.jsonl"
     if out.exists():
         results = read_jsonl(out)
     else:
         timed = run_code(cases, hex_table.hexes, rules)
         results = [r for r, _ in timed]
         code_run = trace_log.new_run_id("tool_a", rules["version"])
-        trace_log.append(runs, [trace_log.record(code_run, VERSION, r, ms) for r, ms in timed])
+        trace_log.append(runs, [trace_log.record(code_run, test_set.version, r, ms) for r, ms in timed])
         _write(out, results)
     done = {r["sample_id"]: r for r in results if r["status"] == "completed" and r["decision_source"] == "gpt_vision"}
     todo = pending(results, done)[:limit]
@@ -172,7 +226,7 @@ def run(provider, workers, limit=None, model=None):
 
     def one(result):
         start = time.perf_counter()
-        reviewed = review(result, FOLDER / "images", ask, decision.rules_for(result["rule_version"]))
+        reviewed = review(result, test_set.folder / "images", ask, decision.rules_for(result["rule_version"]))
         return reviewed, 1000 * (time.perf_counter() - start)
 
     errors = 0
@@ -182,7 +236,7 @@ def run(provider, workers, limit=None, model=None):
             reviewed, ms = future.result()
             done[reviewed["sample_id"]] = reviewed
             errors += reviewed["status"] != "completed"
-            trace_log.append(runs, [trace_log.record(ai_run, VERSION, reviewed, ms, model_version=model)])
+            trace_log.append(runs, [trace_log.record(ai_run, test_set.version, reviewed, ms, model_version=model)])
             _write(out, [done.get(r["sample_id"], r) for r in results])  # ghi sau mỗi ca
             print(f"{number}/{len(todo)} {reviewed['sample_id']} {reviewed['status']}", flush=True)
             if number >= 3 and errors == number:
@@ -192,22 +246,30 @@ def run(provider, workers, limit=None, model=None):
     print(f"{len(cases)} cặp; AI đã xem {decided.get('gpt_vision', 0)}; còn chờ {len(pending(results, done))} → {out}")
 
 
-def report(provider):
+def report(test_set, provider):
     from tools.release import HEAVY_ERROR_LIMIT
 
     rules = decision.load_rules()
-    out = results_path(rules["version"], provider)
+    out = test_set.results_path(rules["version"], provider)
     if not out.exists():
         raise SystemExit(f"Chưa có {out}; chạy run trước")
-    pairs = read_jsonl(FOLDER / "pairs.jsonl")
-    answers = [analyze_ratings.parse_answers((FOLDER / f"{rater}.csv").read_text(encoding="utf-8"))
+    folder = test_set.folder
+    pairs = read_jsonl(folder / "pairs.jsonl")
+    answers = [analyze_ratings.parse_answers((folder / f"{rater}.csv").read_text(encoding="utf-8"))
                for rater in new_trace.RATERS]
-    referee_file = FOLDER / f"{REFEREE}.csv"
+    referee_file = folder / f"{REFEREE}.csv"
     referee = analyze_ratings.parse_answers(referee_file.read_text(encoding="utf-8")) if referee_file.exists() else {}
     labels, unresolved = final_labels(pairs, *answers, referee=referee)
-    mark_compared(LOCK, _tag(rules["version"], provider))  # từ đây bộ test này chỉ còn đo được bản này
-    _write(FOLDER / "labels.jsonl", [{"case_id": k, "label": v} for k, v in labels.items()])
-    print("\n".join(render(score(read_jsonl(out), labels), unresolved, HEAVY_ERROR_LIMIT)))
+    mark_compared(test_set.lock, _tag(rules["version"], provider))  # từ đây bộ test này chỉ còn đo được bản này
+    _write(folder / "labels.jsonl", [{"case_id": k, "label": v} for k, v in labels.items()])
+    results = read_jsonl(out)
+    lines = render(score(results, labels), unresolved, HEAVY_ERROR_LIMIT, test_set.version)
+    lines += render_breakdown("Theo nơi quyết:", breakdown(results, labels, lambda r: r["decision_source"]),
+                              {"code": "code tự quyết", "gpt_vision": "gửi AI"})
+    if test_set.bestsellers:
+        lines += render_breakdown("Theo màu:", breakdown(results, labels, lambda r: r["color_id"] in test_set.bestsellers),
+                                  {True: f"{len(test_set.bestsellers)} màu bán chạy", False: "màu còn lại"})
+    print("\n".join(lines))
 
 
 def main():
@@ -217,11 +279,13 @@ def main():
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--limit", type=int, help="số ca khó tối đa gửi AI lần này")
     parser.add_argument("--model")
+    parser.add_argument("--trace", choices=sorted(TEST_SETS), default=new_trace.VERSION, help="bộ test mockup cần đo")
     args = parser.parse_args()
+    test_set = TEST_SETS[args.trace]()
     if args.command == "run":
-        run(args.provider, args.workers, args.limit, args.model)
+        run(test_set, args.provider, args.workers, args.limit, args.model)
     else:
-        report(args.provider)
+        report(test_set, args.provider)
 
 
 if __name__ == "__main__":
