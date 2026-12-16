@@ -180,7 +180,7 @@ Bản 2 cặp còn thiếu ca Hợp và ca giữa, nên không đo được hạ
 
 **Lô bù 28 cặp:** 14 màu bán chạy × (Rất nguy, Nguy cao), chọn và khoá cùng lúc với bộ chính. Chỉ mở khi bộ chính có **dưới 50 ca Không hợp theo nhãn cuối**, mở cả lô, chấm mù như bộ chính và **trước khi chạy agent**. Không thêm hay bớt ca sau khi đã thấy kết quả agent.
 
-**Chấm:** hai người chấm mù độc lập, một người là designer, trên mockup trơn C1717, kèm ảnh mẫu nhãn và ảnh ranh giới; người thứ ba phân xử cặp lệch. Trang không hiện số đo hay nhóm. Kappa ≥ 0,6 mới chạy agent, một lần. Hai lần đo trên trace-v0.5 chỉ đạt 0,31 và 0,32, nên đây là **rủi ro lớn nhất**: chấm `trace-v0.6` (Gildan, đã dựng, chưa ai chấm) trước; nếu kappa vẫn dưới 0,6 thì sửa định nghĩa nhãn rồi mới chấm C1717.
+**Chấm:** hai người chấm mù độc lập, một người là designer, trên mockup trơn C1717, kèm ảnh mẫu nhãn và ảnh ranh giới; người thứ ba phân xử cặp lệch. Trang không hiện số đo hay nhóm. Kappa ≥ 0,6 mới chạy agent, một lần. Hai lần đo trên trace-v0.5 chỉ đạt 0,31 và 0,32, nên đây là **rủi ro lớn nhất**: chấm `trace-v0.6` (Gildan, đã dựng, chưa ai chấm) trước; nếu kappa vẫn dưới 0,6 thì sửa định nghĩa nhãn rồi mới chấm C1717. **Người dùng quyết 16/12/2026: chấm thẳng C1717, không chấm `trace-v0.6` trước.** Kappa đo ngay trên bộ C1717 (`trace_c1717 agree`); dưới 0,6 thì sửa định nghĩa nhãn và chấm lại cả bộ, chưa chạy agent.
 
 **Báo cáo khi đo** (cổng vẫn là lỗi nặng ≤ 2% số ca Không hợp và bảo mật đạt):
 - Tách lỗi nặng thành phần code tự quyết và phần gửi GPT. Đo thử, luật v4.2 tự loại khoảng 85% cặp Rất nguy và 56% cặp Nguy cao; bộ chính còn khoảng 70 cặp gửi GPT. Không tách thì các ca code loại sẵn che mất lỗi của GPT.
