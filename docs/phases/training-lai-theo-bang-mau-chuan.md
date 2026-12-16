@@ -8,7 +8,7 @@
 - Kiểu áo ghi bằng **mã kiểu áo** (`G5000`, `G18500`, `G5000L`, ...), cả ở API và lệnh nhập tay.
 - [Bảng bán chạy](../data/mau-ban-chay-theo-loai-ao.md) chỉ còn là tài liệu tham khảo khi học (chọn ca, xếp ưu tiên), không giới hạn phạm vi.
 - Mỗi hãng một bảng chuẩn, quản lý theo [sổ trạng thái](../data/bang-mau-chuan/trang-thai.json) (`moi` → `dang_training` → `da_training`). Hiện có Gildan (`dang_training`) và Comfort Colors (`moi`, từ 16/12/2026). Agent chỉ được xuất khi mọi hãng trong sổ đã `da_training`.
-- Thêm hãng (vd. Comfort Colors): thả file FlashPOD vào `data/bang-mau-chuan/`, quét, rồi làm B2–B5 cho hãng đó (dựng ca, kiểm chứng); không phải sửa code. Comfort Colors Tee **ngoài phạm vi v0.2** (quyết 11/12/2026). **16/12/2026 người dùng mở training C1717:** chưa có file FlashPOD nên dùng bảng đo từ mockup (xem [nguồn dữ liệu](../data/nguon-du-lieu.md)); `PRODUCT_STYLES` thêm "Comfort Colors Tee" → C1717; các ca Comfort Colors đã có nhãn (455 Hợp / 325 design, 12 Không hợp, 12 Cân nhắc; mọi tên màu đều có trong bảng C1717) được điền hex và tone C1717 tại chỗ, nhãn giữ nguyên. Việc tiếp: B2b–B5 cho C1717.
+- Thêm hãng (vd. Comfort Colors): thả file FlashPOD vào `data/bang-mau-chuan/`, quét, rồi làm B2–B5 cho hãng đó (dựng ca, kiểm chứng); không phải sửa code. Comfort Colors Tee **ngoài phạm vi v0.2** (quyết 11/12/2026). **16/12/2026 người dùng mở training C1717:** chưa có file FlashPOD nên dùng bảng đo từ mockup (xem [nguồn dữ liệu](../data/nguon-du-lieu.md)); `PRODUCT_STYLES` thêm "Comfort Colors Tee" → C1717; các ca Comfort Colors đã có nhãn (455 Hợp / 325 design, 12 Không hợp, 12 Cân nhắc; mọi tên màu đều có trong bảng C1717) được điền hex và tone C1717 tại chỗ, nhãn giữ nguyên. Việc tiếp: B2b–B5 cho C1717; cỡ mẫu và cách chọn ca B2b đã chốt ở mục [B2b cho Comfort Colors C1717](#b2b-cho-comfort-colors-c1717-cỡ-mẫu-và-cách-chọn-ca-fable-chốt-16122026).
 
 "Training" vẫn theo [quy trình training](../03-training-workflow.md): đo, chạy luật, chấm, sửa luật nếu sai. Không fine-tune model. Luật không học từng màu: code đo phần in gần hex của màu áo (ΔE) rồi so với ngưỡng, nên chạy được với mọi hex trong bảng. Training là dò và kiểm các ngưỡng đó.
 
@@ -138,6 +138,61 @@ Gốc chung (cả ca 024): luật chỉ dùng ΔE CIEDE2000, tính cả khác m�
   - **Đo p7 trên trace-v0.5 màu bán chạy (14/12/2026, một lần, khoá `ban_chay/agent/da-doi-chieu.json` = v4.2-p7-codex):** agent chạy trước khi có nhãn (code quyết 39, AI xem 100 qua Codex, 0 lỗi). Nhãn: người 1 chấm tay, người 2 là Fable (người dùng chọn thay designer); kappa **0,31** (mốc 0,6, chưa đạt), cùng nhãn 86/139; 53 cặp lệch người dùng chốt lấy nhãn Fable (`trong-tai.csv`), nên đáp án = nhãn Fable cả 139 cặp. **Lệch review:** người 2 không phải designer, kappa dưới mốc, 42 ca Không hợp (review cần ≥ 50). Kết quả: **cổng chưa đạt**, lỗi nặng **1/42** ca Không hợp (2,4%; mốc 2% nghĩa là 0 lỗi khi dưới 50 ca): t5-090 (chữ trắng trên SAND; người 1 chấm Hợp, Fable Không hợp). Bắt được màu chìm 41/42; Không hợp → Cân nhắc 0; **hạ nhầm màu Hợp 21/80** (17 thành Không hợp, 4 Cân nhắc); khớp cả ba nhãn 103/139. Không sửa nhãn hay lời dặn sau khi xem (review bước 5); bản sau phải đo trên bộ test kế tiếp, cần design mới.
   - **Chấm lại nhãn theo đúng review bước 2 (15/12/2026), cùng lượt agent đã khoá, không chạy lại:** người 2 là designer chấm mù trên mockup trơn (định nghĩa 12/12 + trang ảnh mẫu); nhãn Fable cất ở `ban_chay/fable-cu/`. Kappa người 1 – designer **0,32** (mốc 0,6, chưa đạt), cùng nhãn 85/139; designer – Fable 0,57. 54 cặp lệch do người thứ ba chưa chấm bộ này phân xử (`trong-tai.csv`, không cặp nào bỏ). Đáp án: 34 Không hợp, 82 Hợp. Kết quả: **cổng chưa đạt**, lỗi nặng **4/34** ca Không hợp (11,8%, mốc ≤ 2%). Bắt được màu chìm 30/34; Không hợp → Cân nhắc 0; **hạ nhầm màu Hợp 26/82** (21 thành Không hợp, 5 Cân nhắc); khớp cả ba nhãn 88/139. Kết luận giữ nguyên: p7 trượt; bộ này đã khoá, bản sau (p8) đo trên bộ test kế tiếp. Kappa dưới mốc nghĩa là định nghĩa nhãn còn chưa đủ chắc ở vùng ranh giới (nhóm cặp khó 49% cùng nhãn).
   - Bước 2, bộ test `trace-v0.5` trên mockup: `new_trace mockup` ghi `data/evaluation/cham_trace_v0.5/mockup/` (bản đầu 100 cặp ảnh phẳng giữ nguyên, chưa ai chấm). Giữ 84 cặp có màu G5000 (bỏ 16 cặp loại áo khác: chưa có mockup chuẩn), thêm 50 cặp từ 55 design cuối cùng chưa từng dùng: **134 cặp**, mỗi design một cặp, 57 màu. Chưa đủ ~150 của review: hết design chưa dùng; thêm cần design mới (dữ liệu đơn 6 tháng). Hai trang `index-nguoi-1.html`, `index-nguoi-2.html` cho hai người chấm mù riêng; xuất CSV đặt tên `nguoi-1.csv`, `nguoi-2.csv`; `new_trace agree` tính kappa Cohen (mốc ≥ 0,6), bảng chéo và cặp lệch. **Nên chấm sau khi định nghĩa nhãn được duyệt ở bước 1.**
+
+### B2b cho Comfort Colors C1717: cỡ mẫu và cách chọn ca (Fable chốt 16/12/2026)
+
+**Chốt:** bộ test mới `trace-c1717-v0.1`, **182 cặp** design × màu, mỗi design một cặp, phủ đủ 56 màu, có sẵn **lô bù 28 cặp**. Dự kiến khoảng 71 ca Không hợp. Chưa có code; Opus viết theo mục "Việc cho Opus".
+
+**Hiện trạng (đếm lại 16/12):**
+- 24/56 màu có nhãn, nhưng 24 ca Không hợp / Cân nhắc chỉ nằm ở 7 màu: WHITE 8, IVORY 8, BLOSSOM 3, BERRY 2, CRIMSON, BLACK, RED mỗi màu 1.
+- 24 ca đó chấm ngày 8–9/12, **trước khi chốt định nghĩa nhãn** (11–12/12). 455 ca Hợp lấy từ đơn bán, là bằng chứng yếu (xem mục trace-v0.4). Vì vậy không ca cũ nào được tính vào mốc ≥ 50 hay đưa vào bộ test.
+- Design: chỉ còn 8 design Comfort Colors đã tải mà chưa dùng. File đơn còn 3.232 link mặt trước chưa tải và không trùng ca Hợp, nên lấy design mới từ đây.
+
+**Số đo để lọc:** `close` của `new_trace._measure` (như trace-v0.5, v0.6): phần in có ΔE < 20 hoặc |ΔL*| < 15 so với hex áo, lấy số lớn hơn. Không lọc theo vùng của luật v4.2, vì như vậy bộ test sẽ nghiêng theo chính luật cần kiểm.
+
+| Nhóm | `close` | Số cặp | Không hợp trên trace-v0.5 | Không hợp dự kiến |
+|---|---|---|---|---|
+| Rất nguy | ≥ 80% | 56 (mỗi màu 1) | 10/14 (71%) | 40 |
+| Nguy cao | 65–80% | 56 (mỗi màu 1) | 8/20 (40%) | 22 |
+| Nguy vừa | 50–65% | 28 (28 màu) | 12/56 (21%) | 6 |
+| Giữa | 20–50% | 28 (28 màu còn lại) | 4/40 (10%) | 3 |
+| Rõ | < 5% | 14 (mỗi màu bán chạy 1) | 0/9 | 0 |
+| **Tổng** | | **182** | | **≈ 71** |
+
+Cân nhắc dự kiến khoảng 28 ca, từ tỉ lệ của cùng bộ. Chia Nguy vừa / Giữa: xếp 56 màu theo L* của hex, màu thứ lẻ lấy Nguy vừa, thứ chẵn lấy Giữa, để cả hai nhóm có đủ áo sáng và áo tối. 14 màu bán chạy là bảng Comfort Colors Tee trong [mau-ban-chay-theo-loai-ao.md](../data/mau-ban-chay-theo-loai-ao.md).
+
+**Vì sao 3 cặp mỗi màu** (mô phỏng, có tính sai số của các tỉ lệ trên):
+
+| Phương án | Cặp | Không hợp trung bình (khoảng 90%) | Xác suất ≥ 50 |
+|---|---|---|---|
+| 2 cặp mỗi màu (Rất nguy, Nguy cao) | 112 | 62 (45–78) | 89% |
+| **3 cặp mỗi màu** | **168** | **71 (54–88)** | **98%** |
+| 3 cặp mỗi màu + lô bù | 196 | 87 | > 99% |
+
+Bản 2 cặp còn thiếu ca Hợp và ca giữa, nên không đo được hạ nhầm màu Hợp. Mốc 50 gắn với cổng lỗi nặng ≤ 2%: từ 50 ca Không hợp trở lên mới được phép sai 1 ca. Giới hạn: tỉ lệ lấy từ Gildan, riêng nhóm Rất nguy chỉ có 14 ca; C1717 có thể khác.
+
+**Tiêu chí chọn ca:**
+1. Màu: đủ 56 màu, kể cả các màu gần trùng (NAVY – TRUE NAVY ΔE 2,8; BANANA – BUTTER 3,4; MELON – NEON CANTALOUPE 3,7). Không tính nhãn Gildan ở hex gần là đã phủ.
+2. Design: mặt trước, loại áo Comfort Colors Tee, chưa dùng ở bất kỳ đâu (`new_trace.used_designs`), bỏ design trùng nội dung và gần trùng hình.
+3. Ô (màu, nhóm) có ít ứng viên nhất được chọn trước; trong ô xếp theo mã băm. Không chọn bằng mắt.
+4. Ô trống: lấy nhóm liền dưới của cùng màu, ghi vào manifest. Không bỏ màu nào.
+5. Tải **900 design** (khoảng 7 GB). Đo thử 200 design Comfort Colors × 56 màu: hiếm nhất là TRUE NAVY, GRAPE, NAVY, MIDNIGHT, WINE, chỉ khoảng 0,5% design rơi vào nhóm Nguy cao. Với 900 design, số ô trống dự kiến gần 0.
+
+**Lô bù 28 cặp:** 14 màu bán chạy × (Rất nguy, Nguy cao), chọn và khoá cùng lúc với bộ chính. Chỉ mở khi bộ chính có **dưới 50 ca Không hợp theo nhãn cuối**, mở cả lô, chấm mù như bộ chính và **trước khi chạy agent**. Không thêm hay bớt ca sau khi đã thấy kết quả agent.
+
+**Chấm:** hai người chấm mù độc lập, một người là designer, trên mockup trơn C1717, kèm ảnh mẫu nhãn và ảnh ranh giới; người thứ ba phân xử cặp lệch. Trang không hiện số đo hay nhóm. Kappa ≥ 0,6 mới chạy agent, một lần. Hai lần đo trên trace-v0.5 chỉ đạt 0,31 và 0,32, nên đây là **rủi ro lớn nhất**: chấm `trace-v0.6` (Gildan, đã dựng, chưa ai chấm) trước; nếu kappa vẫn dưới 0,6 thì sửa định nghĩa nhãn rồi mới chấm C1717.
+
+**Báo cáo khi đo** (cổng vẫn là lỗi nặng ≤ 2% số ca Không hợp và bảo mật đạt):
+- Tách lỗi nặng thành phần code tự quyết và phần gửi GPT. Đo thử, luật v4.2 tự loại khoảng 85% cặp Rất nguy và 56% cặp Nguy cao; bộ chính còn khoảng 70 cặp gửi GPT. Không tách thì các ca code loại sẵn che mất lỗi của GPT.
+- Tách 14 màu bán chạy với 42 màu còn lại, và báo số màu Hợp bị hạ nhầm.
+- 3 cặp không đủ để kết luận cho từng màu; kết luận theo nhóm màu.
+
+**Việc cho Opus:**
+1. `training/backtracking/trace_c1717.py` (`download`, `build`, `agree`, `lech`), dùng lại `trace_v0_6` và `new_trace`, ảnh bằng `standard_mockups.compose(style="C1717")`. Ghi `data/evaluation/cham_trace_c1717_v0.1/`, mã cặp `cc-NNN`, lô bù `ccb-NNN` ở thư mục con `lo_bu/`. Test trước: đủ 56 màu, đúng số cặp mỗi nhóm, không lặp design, ô hiếm chọn trước, ô trống lùi nhóm, kết quả cố định, `pairs.jsonl` và trang chấm không lộ số đo.
+2. Giữ dữ liệu tìm luật v4.2 ở **311 ca**. Từ khi "Comfort Colors Tee" tra được hex, `rule_v4_2_options.history_cases` tự nhận thêm 92 ca Comfort Colors (68 Hợp, 12 Cân nhắc, 12 Không hợp, nhãn theo định nghĩa cũ), thành 403 ca, nên không còn dò lại đúng bảng của v4.2. Loại C1717 khỏi hàm này cho tới khi các ca đó được chấm lại.
+3. Trước khi phát hành C1717: API và `tools/measure_design.py` đang nạp cứng mockup G5000 (`mockup.STYLE`), phải chọn theo kiểu áo.
+
+**Sau B2b:** chạy luật v4.2 và lời dặn đang dùng trên bộ này một lần. Không đạt thì sửa trên dữ liệu tìm luật (chấm lại 92 ca cũ, thêm ca C1717 mới), không sửa theo bộ test, rồi đo trên bộ kế tiếp lấy từ số link còn lại.
 
 ## 4. Ảnh hưởng tới việc khác
 - `python -m tools.release --verify` và `--regression` báo lệch so với v0.1: dự kiến, vì code đã chạy hex chuẩn và phạm vi mới. Muốn chạy đúng v0.1 thì lấy theo commit `built_from_commit` trong `releases/agent-v0.1.json`.
