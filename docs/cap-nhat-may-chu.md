@@ -4,7 +4,7 @@ Bản này bỏ ảnh ghép phẳng. **Máy chủ phải có bộ ảnh mockup**
 các màu đó trả `needs_vision`). Agent vẫn **chạy ngầm**: p7 chưa qua cổng trên bộ test (lỗi nặng 4/34), seller chỉ thấy
 cảnh báo ở màu code tự quyết Không hợp.
 
-Máy chủ `taskdragon`, dự án ở `/webapps/design-agent` (chỗ có `docker-compose.yml`), tên miền `agent.dragons.asia`. Thay `<máy chủ>` bằng địa chỉ SSH của taskdragon. Lệnh chạy bằng Docker; chạy bằng systemd thì đổi bước 3 theo `deploy/debian/`.
+Máy chủ `taskdragon`, dự án ở `/webapps/design-agent` (chỗ có `docker-compose.yml`), tên miền `agent.inkmotion.asia`. Thay `<máy chủ>` bằng địa chỉ SSH của taskdragon. Lệnh chạy bằng Docker; chạy bằng systemd thì đổi bước 3 theo `deploy/debian/`.
 
 ## 1. Bộ mockup đi cùng repo
 
