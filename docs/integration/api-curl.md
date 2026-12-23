@@ -275,6 +275,8 @@ Trả thẳng phần `result` (cùng dạng mục 4), không qua hàng đợi. T
 > **Chưa kiểm chất lượng** (chưa chấm mù vòng nào): chỉ thử nội bộ, chưa mở cho seller. Luật và các điểm còn lệch với quy định
 > của TikTok: [luat.md](../../agents/title_writer/references/luat.md).
 
+Hướng dẫn nối vào InkMotion: [nhung-title-vao-inkmotion.md](nhung-title-vao-inkmotion.md).
+
 AI xem design, viết 3 title; code kiểm từng title theo luật. Gửi rồi hỏi lại như lượt phân loại, hàng đợi riêng.
 
 ```bash
