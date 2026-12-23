@@ -2,14 +2,32 @@
   "Gildan": {
     "file": "gildan.csv",
     "source": "FlashPOD_Variant ID - Variant ID - Gildan.csv",
-    "raw_sha256": "ce8f79b377cbbabf349c5565d2fefc94f1e288dc78680f271ef9bd97c037520d",
-    "rows": 276,
-    "note": "Bảng màu chuẩn FlashPOD, quét 11/12/2026; chưa được Tan duyệt"
+    "rows": 140,
+    "note": "Chỉ giữ màu có trong bảng chuẩn loai-ao-va-mau.csv (23/12/2026); chưa được Tan duyệt",
+    "raw_sha256": "ce8f79b377cbbabf349c5565d2fefc94f1e288dc78680f271ef9bd97c037520d"
   },
   "Comfort Colors": {
     "file": "comfort-colors.csv",
-    "source": "Đo màu vải (trung vị pixel trong vùng in) trên bộ mockup chuẩn 12_data_test_inkmotion/mockup_set/comfort-colors-1717, 13/12/2026",
-    "rows": 56,
-    "note": "Không phải bảng hãng. Cách đo kiểm trên G5000 cùng bộ mockup: lệch hex chuẩn tối đa ΔE 0,9 (63/63 màu). Mã C1717 do agent đặt, chưa đối chiếu mã InkMotion; chưa được Tan duyệt"
+    "source": "FlashPOD_Variant ID - Variant ID - Comfort Color (1).csv",
+    "rows": 41,
+    "note": "Chỉ giữ màu có trong bảng chuẩn loai-ao-va-mau.csv (23/12/2026); chưa được Tan duyệt"
+  },
+  "Bella Canvas": {
+    "file": "bella-canvas.csv",
+    "source": "FlashPOD_Variant ID - Variant ID - Bella Canvas.csv",
+    "rows": 10,
+    "note": "Chỉ giữ màu có trong bảng chuẩn loai-ao-va-mau.csv (23/12/2026); chưa được Tan duyệt"
+  },
+  "Colortone": {
+    "file": "colortone.csv",
+    "source": "FlashPOD_Variant ID - Variant ID - Colortone.csv",
+    "rows": 3,
+    "note": "Chỉ giữ màu có trong bảng chuẩn loai-ao-va-mau.csv (23/12/2026); chưa được Tan duyệt"
+  },
+  "OAD": {
+    "file": "oad.csv",
+    "source": "Ảnh chụp bảng FlashPOD Variant ID, tab túi, 23/12/2026",
+    "rows": 2,
+    "note": "Chỉ giữ màu có trong bảng chuẩn loai-ao-va-mau.csv (23/12/2026); chưa được Tan duyệt. BLUE, HOT PINK, RED, WHITE chưa có hex nên không đưa vào"
   }
 }

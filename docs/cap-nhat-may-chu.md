@@ -8,8 +8,8 @@ Máy chủ `taskdragon`, dự án ở `/webapps/design-agent` (chỗ có `docker
 
 ## 1. Bộ mockup đi cùng repo
 
-Từ 15/12/2026 ảnh mockup nằm trong git, thư mục `mockups/` (119 ảnh mặt trước đúng cột `file` của `configs/mockups.csv`:
-`gildan-5000/` 63 ảnh, `comfort-colors-1717/` 56 ảnh, 88 MB). `git pull` ở bước 3 mang ảnh về; Docker gắn `./mockups` chỉ
+Từ 15/12/2026 ảnh mockup nằm trong git, thư mục `mockups/` (196 ảnh mặt trước đúng cột `file` của `configs/mockups.csv`:
+mỗi mã áo một thư mục, vd. `hoodie-g18500/`; G5000 ở `gildan-5000/`, C1717 ở `comfort-colors-1717/`; 145 MB). `git pull` ở bước 3 mang ảnh về; Docker gắn `./mockups` chỉ
 đọc vào `/app/mockups` (không đưa vào image). Không cần `scp`. Đặt `AGENT_MOCKUPS_HOST_DIR` trong `.env` chỉ khi muốn dùng
 thư mục khác; để trống là `./mockups`.
 
@@ -48,8 +48,7 @@ docker compose logs --tail=100 | grep -i mockup
 ```
 
 - Không được có dòng "chưa có ảnh trong /app/mockups": có là thư mục mockup sai chỗ hoặc thiếu ảnh (quay lại bước 1).
-- Có các dòng "màu chưa có mockup trơn (ca khó không gửi AI)" cho G5000B, G18000, G18500, G5000L, G2400: đúng, đây là
-  màu ít bán chưa có mockup (mọi màu bán chạy đều có).
+- Không được có dòng "màu chưa có mockup trơn (ca khó không gửi AI)": mọi màu trong bảng chuẩn đều có ảnh.
 
 Gửi thử một design có ca khó, bật AI (bộ lệnh đủ ở [api-curl.md](integration/api-curl.md)):
 

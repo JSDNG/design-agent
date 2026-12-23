@@ -58,7 +58,7 @@ curl -s "$DESIGN_CLASSIFIER_URL/v1/styles" -H "Authorization: Bearer $DESIGN_CLA
 }
 ```
 
-Hiện có 9 kiểu áo Gildan: `G5000`, `G5000B`, `G5000L`, `G2200`, `G2400`, `G18000`, `G18000B`, `G18500`, `G18500B`, và Comfort Colors 1717: `C1717` (mã do agent đặt). Mã InkMotion `TEE-G5000` phải đổi thành `G5000` trước khi gửi (điểm cần chốt).
+Hiện có 13 mã: Gildan `G5000`, `G5000B`, `G2200`, `G2400`, `G18000`, `G18000B`, `G18500`, `G18500B`; Comfort Colors `C1717`, `C1566`; Bella Canvas `B1010`; Colortone `CT1300`; túi `OAD113`. Mã InkMotion `TEE-G5000` phải đổi thành `G5000` trước khi gửi (điểm cần chốt).
 
 ## 2b. Chọn sơ bộ màu khi tạo mockup
 

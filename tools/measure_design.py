@@ -57,7 +57,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--design", type=Path, help="PNG đem in")
     parser.add_argument("--url", help="link PNG đem in (https, máy chủ ảnh design của team); tải về data/designs")
-    parser.add_argument("--style-code", help="mã kiểu áo trong bảng màu chuẩn, vd. G5000, G18500, G5000L")
+    parser.add_argument("--style-code", help="mã kiểu áo trong bảng màu chuẩn, vd. G5000, G18500, C1717")
     parser.add_argument("--color", action="append", help="tên màu, lặp lại được")
     parser.add_argument("--side", default="front", choices=("front", "back"))
     parser.add_argument("--print-method", choices=("DTG", "DTF"))

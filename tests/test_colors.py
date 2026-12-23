@@ -50,13 +50,25 @@ class ColorsTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             colors.load(folder)
 
-    def test_shipped_catalog_has_the_gildan_and_comfort_colors_tables(self):
+    def test_shipped_catalog_has_every_standard_style(self):
         table = colors.load()
-        self.assertEqual(len(table), 10)
-        self.assertEqual(sum(len(c) for c in table.values()), 276 + 56)
+        self.assertEqual(len(table), 13)
+        self.assertEqual(sum(len(c) for c in table.values()), 196)
         self.assertEqual(colors.references(table, "G5000")["BLACK"], ["#25282a"])
-        self.assertEqual(len(table["C1717"]), 56)
+        self.assertEqual(len(table["C1717"]), 32)
         self.assertIn("PEPPER", table["C1717"])
+
+    def test_reference_doc_matches_the_shipped_table(self):
+        """references/bang-mau-hex.md ghi đúng kiểu áo, màu và hex agent nhận."""
+        root = Path(__file__).resolve().parents[1]
+        documented, style = {}, None
+        for line in (root / "agents/color_classifier/references/bang-mau-hex.md").read_text(encoding="utf-8").splitlines():
+            if line.startswith("## "):
+                style = line.split()[1]
+            elif line.startswith("| ") and "`#" in line:
+                name, value = (cell.strip() for cell in line.strip("|").split("|"))
+                documented.setdefault(style, {})[name] = value.strip("`")
+        self.assertEqual(documented, colors.load())
 
 
 class PopularTest(unittest.TestCase):

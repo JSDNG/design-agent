@@ -124,7 +124,7 @@ class LoadTest(unittest.TestCase):
         by_style = {}
         for row in rows:
             by_style.setdefault(row["style_code"], []).append(row["color_name"])
-        self.assertEqual((len(by_style["G5000"]), len(by_style["C1717"])), (63, 56))
+        self.assertEqual((len(by_style["G5000"]), len(by_style["C1717"]), len(by_style["G18000"])), (25, 32, 28))
         self.assertTrue(all(row["file"].endswith("-front.png") for row in rows))
 
 

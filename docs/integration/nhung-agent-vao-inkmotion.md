@@ -37,7 +37,7 @@
 |---|---|
 | Bản đã đóng gói | v0.2.0 "chạy thử, chưa đạt nghiệm thu": luật v4.2, lời dặn GPT p6. Nhánh hiện tại: p7, chỉ ảnh mockup trơn (bỏ ảnh phẳng 15/12/2026) |
 | Bản đang làm | 0.3.0: bỏ Codex, GPT gọi thẳng OpenAI API; **server phân loại design qua API** (mục 4). Server chạy từ nhánh `feat/agent-server`; training ở nhánh `feat/agent-v0.3`. **Chưa chạy lại bộ test qua API** |
-| Phạm vi màu | Bảng màu chuẩn Gildan (FlashPOD): 9 kiểu áo, 276 cặp kiểu áo × màu; Comfort Colors 1717 (`C1717`): 56 màu, hex đo từ màu vải trên bộ mockup chuẩn (cách đo kiểm trên G5000: lệch hex chuẩn tối đa ΔE 0,9). **Bảng chưa được Tan duyệt** |
+| Phạm vi màu | 13 kiểu áo, 76 tên màu, 196 cặp kiểu áo × màu, hex theo bảng FlashPOD từng hãng: Gildan 8 kiểu áo / 140 cặp, Comfort Colors (`C1717`, `C1566`) 41, Bella Canvas (`B1010`) 10, Colortone (`CT1300`) 3, túi `OAD113` 2. **Bảng chưa được Tan duyệt** |
 | Kết quả V2.1 (`trace-v0.4`, 107 ca) | Khớp đáp án 74/107. Còn 4 lỗi nặng thật: phần chính gần cùng độ sáng với áo sáng hoặc rực. Code tự quyết 50 ca, GPT chấm 57 ca |
 | Tốc độ | Một lượt phân loại 3 màu không gửi GPT xong trong khoảng 3 giây (gồm tải file). Mỗi ca gửi GPT mất khoảng 5–12 giây |
 
@@ -190,8 +190,8 @@ flowchart TD
 - **Kiểm kỹ trên mockup chuẩn:** AI chỉ xem design đặt trên mockup trơn của màu áo. Kiểu áo không có ảnh của màu đó
   thì dùng chung mockup của kiểu áo khác có màu vải lệch ≤ 1 ΔE (vd. Hoodie ROYAL dùng G5000 ROYAL BLUE); không có
   mockup đủ gần thì ca khó không gửi AI, màu đó trả `status = needs_vision` và `note` "Chưa có mockup trơn…" (mọi màu
-  bán chạy đều có mockup). Hiện có G5000 mặt trước
-  (63 màu) và Comfort Colors 1717 mặt trước (56 màu). Bảng [`configs/mockups.csv`](../../configs/mockups.csv): mỗi ảnh một dòng, vùng in riêng, nhóm vùng in (`print_area_group`); vùng in đặt theo quy tắc rút từ mockup cũ (set 3: rộng 82,3% thân áo, cách đỉnh 14,7% chiều cao), tạo bằng `tools/mockup_table.py`, sửa tay được từng dòng;
+  bán chạy đều có mockup). Từ 23/12/2026 cả 13 mã áo có ảnh mặt trước riêng
+  (đủ 196/196 cặp; ảnh CARDINAL RED của G18000, G5000B và HEATHER SCARLET RED của G18000 lệch hex bảng chuẩn ΔE 13–14, người dùng đồng ý dùng 23/12). Vùng in lấy từ `placements.json` của bộ bổ sung 17/12; riêng G18500, G18500B, G2200 chỉnh tay theo ảnh 23/12, chưa có số của xưởng. Bảng [`configs/mockups.csv`](../../configs/mockups.csv): mỗi ảnh một dòng, vùng in riêng, nhóm vùng in (`print_area_group`); sửa tay được từng dòng (đừng chạy lại `tools/mockup_table.py` cho cả bảng: lệnh đó ghi đè bằng quy tắc cũ);
   chưa có người duyệt.
   Ảnh nằm trong git ở thư mục `mockups/` (từ 15/12/2026): `git pull` là có; Docker gắn `./mockups` chỉ đọc; chạy thẳng hay systemd cũng mặc định đọc `mockups/` của repo. Không cần đặt `AGENT_MOCKUPS_HOST_DIR` hay `AGENT_MOCKUPS_DIR`.
 - Lời dặn GPT **p7** (duyệt 14/12/2026); mỗi màu AI đã xem ghi bản đã dùng ở `ai_review.prompt_version`. Đo trên bộ test trace-v0.5 (15/12/2026): **chưa qua cổng** (lỗi nặng 4/34 ca Không hợp, hạ nhầm Hợp 26/82), nên agent vẫn chạy ngầm; bản sau đo trên bộ test kế tiếp.
