@@ -1,6 +1,6 @@
 # API agent phân loại design theo màu áo: lệnh curl cho InkMotion
 
-> Bản API: `v1` (agent 0.3.0, luật v4.2, lời dặn AI p7 trên mockup trơn, model `gpt-6.2-sol`). Đi kèm [nhung-agent-vao-inkmotion.md](nhung-agent-vao-inkmotion.md), mục 4.
+> Bản API: `v1` (agent 0.4.0, luật v4.2, lời dặn AI p7 trên mockup trơn, model `gpt-6.2-sol`). Đi kèm [nhung-agent-vao-inkmotion.md](nhung-agent-vao-inkmotion.md), mục 4.
 > Agent **chỉ gợi ý**, chưa đạt nghiệm thu: ghi vào bảng gợi ý, chưa hiện cho seller.
 
 ## 0. Chuẩn bị
@@ -19,7 +19,7 @@ export DESIGN_CLASSIFIER_API_KEY="<khoá được cấp>"        # bên agent g�
 **Quy ước chung**
 - Thân request và response là JSON UTF-8. Thời gian dạng ISO 8601 UTC, có `Z`.
 - Mọi lỗi cùng một dạng `{"error": {"code", "message", "details"?}}`. **Phân loại lỗi bằng `error.code`**, không đọc `message` (câu tiếng Việt cho người đọc, có thể đổi).
-- **Thời gian chờ phía gọi:** `POST /v1/design-classifications` tải design ngay khi nhận nên có thể mất tới ~60 giây với file lớn hay máy chủ ảnh chậm; đặt timeout **90 giây**. Các đường dẫn khác: 10 giây.
+- **Thời gian chờ phía gọi:** `POST /v1/design-classifications` và `POST /v1/title-suggestions` tải design ngay khi nhận nên có thể mất tới ~60 giây với file lớn hay máy chủ ảnh chậm; đặt timeout **90 giây**. Các đường dẫn khác: 10 giây.
 
 | Đường dẫn | Dùng khi |
 |---|---|
@@ -28,6 +28,8 @@ export DESIGN_CLASSIFIER_API_KEY="<khoá được cấp>"        # bên agent g�
 | `POST /v1/color-shortlists` | **Chọn sơ bộ màu khi tạo mockup**: màu bán chạy trừ màu design chìm rõ, trả ngay (mục 2b) |
 | `POST /v1/design-classifications` | **Gửi một lượt phân loại** (tải design ngay, chấm nền, trả 202) |
 | `GET /v1/design-classifications/{classification_id}` | **Hỏi lại kết quả** |
+| `POST /v1/title-suggestions` | **Gửi một lượt gợi ý title** TikTok Shop US (trả 202, mục 9) |
+| `GET /v1/title-suggestions/{suggestion_id}` | **Hỏi lại title** |
 | `POST /v1/instant-classifications` | Chỉ để người thử bằng tay: tải PNG lên, đợi kết quả ngay. Hệ thống không dùng |
 
 ## 1. Kiểm agent sống
@@ -37,7 +39,7 @@ curl -s "$DESIGN_CLASSIFIER_URL/health"
 ```
 
 ```json
-{"status": "ok", "version": "0.3.0", "rule_version": "v4.2", "prompt_version": "p7", "ai_model": "gpt-6.2-sol", "ai_provider": "openai", "metrics_version": "m2"}
+{"status": "ok", "version": "0.4.0", "rule_version": "v4.2", "prompt_version": "p7", "ai_model": "gpt-6.2-sol", "ai_provider": "openai", "metrics_version": "m2", "title_rule_version": "v1", "title_prompt_version": "p2"}
 ```
 
 Ghi `rule_version` và `prompt_version` cùng kết quả: hai số này đổi nghĩa là agent đổi luật hoặc lời dặn AI, nên chấm lại. `prompt_versions` cho biết bản nào dùng cho loại ảnh nào; mỗi màu AI đã xem ghi bản thật sự đã dùng ở `ai_review.prompt_version`. `ai_model` là model GPT agent dùng cho ca khó, `ai_provider` là đường gọi (`openai` hoặc `codex`); mỗi màu AI đã xem cũng ghi model trong `ai_review.model`.
@@ -267,3 +269,56 @@ curl -s --max-time 120 -X POST "$DESIGN_CLASSIFIER_URL/v1/instant-classification
 ```
 
 Trả thẳng phần `result` (cùng dạng mục 4), không qua hàng đợi. Trang thử API `/docs` chỉ bật trên máy chạy thử (`AGENT_DOCS=true`), máy chủ thật tắt.
+
+## 9. Gợi ý title TikTok Shop US
+
+> **Chưa kiểm chất lượng** (chưa chấm mù vòng nào): chỉ thử nội bộ, chưa mở cho seller. Luật và các điểm còn lệch với quy định
+> của TikTok: [luat.md](../../agents/title_writer/references/luat.md).
+
+AI xem design, viết 3 title; code kiểm từng title theo luật. Gửi rồi hỏi lại như lượt phân loại, hàng đợi riêng.
+
+```bash
+curl -s --max-time 90 -X POST "$DESIGN_CLASSIFIER_URL/v1/title-suggestions" \
+  -H "Authorization: Bearer $DESIGN_CLASSIFIER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: <design_file_id>:<sha256>:title:1" \
+  -d '{"design_url": "<link PNG>", "product_type": "tshirt", "material": "100% cotton",
+       "occasion": "Christmas", "niche": "dog mom", "personalization": "no"}'
+
+curl -s "$DESIGN_CLASSIFIER_URL/v1/title-suggestions/<id>" -H "Authorization: Bearer $DESIGN_CLASSIFIER_API_KEY"
+```
+
+| Trường | Bắt buộc | Ý nghĩa |
+|---|---|---|
+| `design_url` | có | Như mục 3 |
+| `product_type` | có | `tshirt`, `sweatshirt`, `hoodie`, `tank`, `longsleeve` |
+| `material` | | Vd. `100% cotton`. Không gửi thì title không được ghi chất liệu |
+| `blank_brand` | | Hãng phôi thật. Không gửi thì title không được ghi hãng |
+| `personalization` | | `yes`, `no`, `unknown` (mặc định): khách đặt chữ riêng được không |
+| `main_keyword` | | Keyword chính nên dùng. Title nào thiếu nguyên cụm này thì **bị loại** |
+| `keywords` | | Tối đa 20 keyword phụ |
+| `original_title` | | Có thì viết lại title này (tối đa 500 ký tự), không có thì viết mới |
+| `style_code`, `audience`, `occasion`, `niche`, `design_name` | | Thông tin thêm cho AI |
+
+Các trường chữ khác tối đa 120 ký tự và không được chứa link. Trường lạ bị từ chối (422).
+
+**Kết quả** (rút gọn từ một lượt chạy thật 23/12/2026):
+
+```json
+{"id": "…", "status": "completed", "error": null,
+ "result": {
+   "design_id": "<sha256>", "mode": "rewrite", "needs_review": false, "note": null, "attempt_count": 1,
+   "rule_version": "v1", "prompt_version": "p2", "ai_model": "gpt-6.2-sol", "latency_ms": 18761.3,
+   "titles": [
+     {"rank": 1, "title": "Funny Dog Christmas Hoodie, The Dog Is My Favorite Graphic Pullover, Snowman and Gingerbread Cookie Print, Holiday Gift for Dog Lovers",
+      "char_count": 134, "length_group": "short", "main_keyword": "…", "passed": true, "severe": false, "violations": []}
+   ]}}
+```
+
+- `titles`: 3 title, tốt nhất trước. **Chỉ đưa seller chọn title có `passed: true`**; title `passed: false` vẫn trả để đối chiếu.
+- `needs_review: true`: không title nào qua luật, seller tự viết.
+- `violations[].level`: `error` (bị loại), `warning` (nên xem lại), `hint` (gợi ý). `message` là câu tiếng Việt cho seller.
+- `status: "failed"` với `ai_unavailable`: AI lỗi giữa chừng, gửi lại với **khoá chống trùng mới**.
+- Muốn seller bấm "gợi ý lại" thì đổi số cuối của `Idempotency-Key`; cùng khoá sẽ nhận lại kết quả cũ.
+- Đo thật 3 lượt qua Codex: 17–19 giây mỗi lượt. Title bị loại hết phải viết lại thì lâu hơn. Hỏi lại cách 5 giây, tối đa 10 phút.
+- Lỗi HTTP như mục 6.

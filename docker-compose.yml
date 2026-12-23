@@ -14,7 +14,7 @@ services:
       context: .
       args:
         AGENT_AI_PROVIDER: ${AGENT_AI_PROVIDER:-openai}
-    image: design-color-agent:0.3.0
+    image: design-color-agent:0.4.0
     container_name: design-color-agent
     restart: unless-stopped
     env_file: .env

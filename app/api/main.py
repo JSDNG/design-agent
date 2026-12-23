@@ -1,4 +1,4 @@
-"""Server agent: nhận lượt phân loại design × màu áo qua API, xử lý nền; bên gọi hỏi lại kết quả theo id.
+"""Server agent: nhận lượt phân loại design × màu áo và lượt gợi ý title qua API, xử lý nền; bên gọi hỏi lại kết quả theo id.
 
 Không ghi database của hệ thống gọi; chỉ lưu hàng đợi job của chính nó (SQLite trong AGENT_DATA_DIR).
 Cấu hình bằng biến môi trường, xem `.env.example` và docs/integration/nhung-agent-vao-inkmotion.md.
@@ -26,11 +26,13 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from agents.color_classifier import decision, shortlist, vision
-from app.core import classifier, jobs
+from agents.title_writer import checker, writer
+from app.core import classifier, jobs, titles
 from app.core.config import MIN_KEY_LENGTH, VERSION, Settings
 from app.core.joblog import JobLog, JobLogHandler
 from app.schemas.classifications import (MAX_COLORS, ClassificationRequest, ClassificationResult, ColorShortlist,
                                           DesignClassification, ErrorBody, Health, ShortlistRequest)
+from app.schemas.titles import TitleSuggestion, TitleSuggestionRequest, TitleSuggestionResult
 from tools.contrast_analysis import metrics
 
 log = logging.getLogger("agent.server")
@@ -66,16 +68,41 @@ def get_runner():
     return jobs.JobRunner(store, processor(get_service()), settings.workers, JobLog(settings.logs_dir))
 
 
+@lru_cache
+def get_title_service():
+    return titles.default_service(get_settings())
+
+
+def title_processor(service, title_service):
+    """Xử lý một lượt gợi ý title (design đã tải lúc nhận); trả kết quả dạng TitleSuggestionResult."""
+    def process(request):
+        result = title_service.suggest(service.design_path(request["design_sha256"]), request["item"])
+        return TitleSuggestionResult.from_result(result).model_dump(mode="json")
+    return process
+
+
+@lru_cache
+def get_title_runner():
+    """Hàng đợi riêng: viết title (tới vài phút một lượt) không chiếm luồng của phân loại màu."""
+    settings = get_settings()
+    store = jobs.JobStore(settings.title_queue_path)
+    return jobs.JobRunner(store, title_processor(get_service(), get_title_service()), settings.title_workers,
+                          JobLog(settings.logs_dir))
+
+
 @contextlib.asynccontextmanager
 async def lifespan(app):
-    runner = get_runner()
+    runner, title_runner = get_runner(), get_title_runner()
     capture = JobLogHandler(runner.journal)  # log trong lúc xử lý một lượt → logs/<id>.jsonl
     logging.getLogger().addHandler(capture)
     runner.start()
-    log.info("Server agent sẵn sàng tại %s: %s luồng xử lý job, nhật ký theo id ở %s",
-             get_settings().public_url or "(chưa đặt AGENT_URL)", runner.workers, runner.journal.folder)
+    title_runner.start()
+    log.info("Server agent sẵn sàng tại %s: %s luồng phân loại, %s luồng viết title, nhật ký theo id ở %s",
+             get_settings().public_url or "(chưa đặt AGENT_URL)", runner.workers, title_runner.workers,
+             runner.journal.folder)
     yield
     runner.stop()
+    title_runner.stop()
     logging.getLogger().removeHandler(capture)
 
 
@@ -93,7 +120,7 @@ def openapi_servers(settings):
 
 app = FastAPI(title="Design Color Agent", version=VERSION, lifespan=lifespan, **docs_urls(get_settings()),
               **openapi_servers(get_settings()),
-              description="Phân loại design theo từng màu áo: Hợp / Cân nhắc / Không hợp. Chỉ gợi ý; không ghi database của hệ thống gọi.\n\n"
+              description="Phân loại design theo từng màu áo: Hợp / Cân nhắc / Không hợp. Viết gợi ý title TikTok Shop US từ design. Chỉ gợi ý; không ghi database của hệ thống gọi.\n\n"
                           "Mọi đường dẫn `/v1/*` cần khoá: bấm **Authorize**, dán `AGENT_API_KEY` (không gõ chữ Bearer).")
 
 # Header an toàn cho mọi response: không đoán kiểu nội dung, không lưu cache (kết quả phân loại), không nhúng khung,
@@ -113,6 +140,7 @@ async def security_headers(request: Request, call_next):
 SettingsDep = Annotated[Settings, Depends(get_settings)]
 Service = Annotated[classifier.ClassificationService, Depends(get_service)]
 Runner = Annotated[jobs.JobRunner, Depends(get_runner)]
+TitleRunner = Annotated[jobs.JobRunner, Depends(get_title_runner)]
 
 
 KEY_DESCRIPTION = "AGENT_API_KEY, gửi trong header `Authorization: Bearer <khoá>`."
@@ -183,7 +211,7 @@ async def internal_error(request: Request, error: Exception):
 def _errors(*codes):
     """Khai báo trong OpenAPI các mã lỗi một đường dẫn có thể trả, cùng dạng ErrorBody."""
     described = {400: "Request sai: link không phải https hoặc trỏ vào mạng nội bộ, kiểu áo hay màu không có, file không phải PNG",
-                 401: "Sai hoặc thiếu khoá API", 404: "Không có lượt phân loại này",
+                 401: "Sai hoặc thiếu khoá API", 404: "Không có lượt này",
                  409: "Idempotency-Key đã dùng cho request khác", 422: "Request sai định dạng (thiếu trường, sai kiểu)",
                  502: "Không tải được design từ link (máy chủ lỗi, hết giờ, file cụt hoặc không phải PNG)", 503: "Muốn AI xem mà máy agent chưa sẵn sàng (AGENT_AI_PROVIDER=openai: chưa đặt OPENAI_API_KEY; codex: chưa cài Codex CLI)"}
     return {code: {"model": ErrorBody, "description": described[code]} for code in codes}
@@ -192,7 +220,8 @@ def _errors(*codes):
 @app.get("/health", response_model=Health)
 def health(settings: SettingsDep):
     return Health(status="ok", version=VERSION, rule_version=decision.load_rules()["version"], prompt_version=vision.PROMPT_VERSION,
-                  ai_model=settings.ai_model, ai_provider=settings.ai_provider, metrics_version=metrics.METRICS_VERSION)
+                  ai_model=settings.ai_model, ai_provider=settings.ai_provider, metrics_version=metrics.METRICS_VERSION,
+                  title_rule_version=checker.load_rules()["version"], title_prompt_version=writer.PROMPT_VERSION)
 
 
 @app.get("/v1/styles", response_model=dict[str, list[str]], dependencies=Authorized, responses=_errors(401))
@@ -259,6 +288,36 @@ def create_color_shortlist(request: ShortlistRequest, service: Service):
     design = service.fetch(request.design_url)
     result, picked = service.shortlist(design, request.style_code, request.limit)
     return ColorShortlist.from_result(result, picked, request.limit, shortlist.SHORTLIST_VERSION)
+
+
+@app.post("/v1/title-suggestions", response_model=TitleSuggestion, status_code=status.HTTP_202_ACCEPTED, dependencies=Authorized,
+          responses={200: {"model": TitleSuggestion,
+                           "description": "Idempotency-Key đã có với cùng file và thông tin áo: trả lượt cũ"},
+                     **_errors(400, 401, 409, 422, 502, 503)})
+def create_title_suggestion(request: TitleSuggestionRequest, service: Service, runner: TitleRunner, response: Response,
+                            idempotency_key: Annotated[str | None, Header(max_length=200)] = None):
+    """Nhận một lượt gợi ý title, xử lý nền: AI xem design viết 3 title, code kiểm theo luật, không title nào qua thì viết
+    lại một lần. **Tải design ngay lúc nhận** như /v1/design-classifications; hàng đợi giữ sha256 của file, không giữ link."""
+    service.validate_ai()
+    design = service.fetch(request.design_url)
+    queued = {"design_sha256": design.stem, "item": request.to_item()}
+    job, created = runner.store.create(queued, idempotency_key)
+    runner.record(job["job_id"], "received" if created else "repeated", request=queued, idempotency_key=idempotency_key)
+    if created:
+        runner.wake()
+    else:
+        response.status_code = status.HTTP_200_OK
+    return TitleSuggestion.from_job(job)
+
+
+@app.get("/v1/title-suggestions/{suggestion_id}", response_model=TitleSuggestion, dependencies=Authorized,
+         responses=_errors(401, 404, 422))
+def get_title_suggestion(suggestion_id: str, runner: TitleRunner):
+    """`suggestion_id` là trường `id` của lượt gợi ý title."""
+    job = runner.store.get(suggestion_id)
+    if job is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không có lượt gợi ý title này")
+    return TitleSuggestion.from_job(job)
 
 
 def _loopback(host):

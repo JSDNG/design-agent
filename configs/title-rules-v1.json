@@ -1,0 +1,64 @@
+{
+  "version": "v1",
+  "note": "Luật v1 theo 10 nguyên tắc người dùng chốt 22/12/2026 (1-7, 8B, 9B, 10C), rút từ 25 title bán chạy. Chưa đo trên title bán kém hay title bị reject.",
+  "length": {
+    "max_chars": 255,
+    "min_chars": 25,
+    "target_min": 130,
+    "target_max": 230
+  },
+  "length_options": {
+    "short": {"min": 130, "max": 140},
+    "long": {"min": 190, "max": 210}
+  },
+  "hint_codes": ["length_off_target", "product_type_late", "custom_late", "product_names_count", "recipient_names_few", "gift_missing", "style_missing", "color_review"],
+  "main_keyword_within_chars": 60,
+  "max_word_repeat": 4,
+  "allowed_chars_pattern": "^[A-Za-z0-9 ,\\-'&/().%]+$",
+  "allowed_all_caps": ["USA", "US", "DTG", "XL", "XXL", "2XL", "3XL", "4XL", "5XL", "S", "M", "L", "XS", "DIY", "LGBTQ", "LGBT", "NYC", "LA", "ICU", "RN", "CNA", "EMT", "PE", "AF", "BFF", "OG", "EST"],
+  "title_case_small_words": ["a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "into", "of", "on", "or", "the", "to", "with", "vs"],
+  "repeat_ignore_words": ["a", "an", "and", "as", "at", "but", "by", "for", "from", "in", "into", "of", "on", "or", "the", "to", "with", "vs", "&", "-"],
+  "promo_phrases": ["best seller", "bestseller", "best selling", "hot sale", "#1", "no 1", "no. 1", "number one", "free shipping", "free ship", "cheap", "cheapest", "on sale", "discount", "limited time", "clearance", "promo", "buy now", "top rated", "must have", "100% satisfaction", "guaranteed", "lowest price", "new arrival", "2 for 1", "bogo", "sale off"],
+  "promo_words_review": ["hot", "sale", "deal", "deals", "limited", "trending", "viral"],
+  "ip_blocklist": ["disney", "mickey", "minnie", "marvel", "avengers", "spiderman", "spider-man", "star wars", "pixar", "frozen", "harry potter", "hogwarts", "pokemon", "pikachu", "nintendo", "mario", "barbie", "hello kitty", "sanrio", "snoopy", "peanuts", "looney tunes", "grinch", "stitch", "bluey", "sesame street", "care bears", "nfl", "nba", "mlb", "nhl", "ncaa", "super bowl", "olympic", "olympics", "nike", "adidas", "gucci", "louis vuitton", "chanel", "supreme", "yeti", "stanley", "coca cola", "starbucks", "taylor swift", "swiftie", "eras tour", "beyonce", "trump", "biden", "elvis", "friends tv"],
+  "product_type_words": {
+    "tshirt": ["t-shirt", "tshirt", "tee", "shirt"],
+    "sweatshirt": ["sweatshirt", "crewneck", "pullover"],
+    "hoodie": ["hoodie", "hooded"],
+    "tank": ["tank", "tank top"],
+    "longsleeve": ["long sleeve", "longsleeve"]
+  },
+  "material_words": ["cotton", "polyester", "fleece", "linen", "silk", "wool", "bamboo", "organic", "heavyweight", "lightweight"],
+  "severe_codes": ["ip_brand", "material_not_in_input", "product_type_mismatch", "blank_brand_not_in_input", "custom_not_in_input"],
+  "blank_brands": ["comfort colors", "gildan", "bella canvas"],
+  "discount_pattern": "\\d+ ?% ?off|off ?\\d+ ?%",
+  "product_type_within_chars": 60,
+  "product_type_accept": {
+    "tshirt": ["top", "apparel"],
+    "sweatshirt": ["jumper", "shirt", "top", "apparel"],
+    "hoodie": ["sweatshirt", "pullover", "top", "apparel"],
+    "tank": ["top", "shirt", "apparel"],
+    "longsleeve": ["shirt", "t-shirt", "tee", "top", "apparel"]
+  },
+  "color_words": ["black", "white", "red", "pink", "blue", "green", "purple", "yellow", "orange", "brown", "gold", "silver", "grey", "gray", "beige", "navy", "maroon", "burgundy", "teal", "turquoise", "lavender", "ivory", "charcoal", "multicolor", "multicolored", "colorful", "colourful", "colored"],
+  "blank_color_names": ["dark heather", "dark chocolate", "ash grey", "ash gray", "sport grey", "sport gray", "heliconia"],
+  "color_garment_gap_words": ["custom", "personalized", "graphic", "cute", "cozy", "soft", "cotton", "oversized", "unisex", "women's", "womens", "men's", "mens", "vintage", "retro"],
+  "color_words_allowed_in": ["black history", "black girl", "black woman", "black women", "black queen", "black king", "black father", "black dad", "black mom", "black mother", "black lives matter", "navy veteran", "navy mom", "navy dad"],
+  "product_words_blocked": ["sweater"],
+  "product_names": {
+    "min": 2,
+    "max": 4
+  },
+  "custom_words": ["custom", "customize", "customized", "personalized"],
+  "custom_within_chars": 60,
+  "recipient_names": {
+    "words": ["mama", "grandma", "nana", "gigi", "mimi", "lolli", "lolly", "auntie", "aunt", "granny", "grammy", "gammy", "nanny", "meme", "titi", "lola", "yaya", "mom"],
+    "min": 4
+  },
+  "require_gift": true,
+  "style_words": ["vintage", "retro", "minimalist", "trendy", "cute", "funny", "floral", "leopard", "gingham", "patchwork", "coquette", "varsity", "botanical", "camo", "casual", "cozy", "playful", "elegant", "graphic"],
+  "shop_names": ["trendwear usa", "lily comfort studio", "darkflex", "dpclick", "df"],
+  "trailing_code_pattern": "(?:^|[\\s,\\-])((?=[A-Za-z0-9]*[A-Za-z])(?=[A-Za-z0-9]*\\d)[A-Za-z0-9]{2,5})$",
+  "trailing_code_ignore_pattern": "^(\\d*x+[sl]|\\d+(st|nd|rd|th|s))$",
+  "trailing_number_pattern": "[\\s,\\-](\\d{3})$"
+}
