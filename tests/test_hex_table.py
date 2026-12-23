@@ -49,9 +49,21 @@ class HexTableTest(unittest.TestCase):
         self.assertEqual(hex_table.scope(self.sources),
                          {("G5000", "BLACK"), ("G5000", "WHITE"), ("G5000B", "WHITE"), ("G18500B", "WHITE")})
 
-    def test_real_scope_covers_the_whole_standard_table(self):
-        self.assertEqual(len(hex_table.scope()), len(standard_colors.read_rows()))
-        self.assertIn(("G5000L", "BLACK"), hex_table.scope())
+    def test_real_scope_is_the_colours_in_use(self):
+        scope = hex_table.scope()
+        self.assertEqual((len(scope), len({code for code, _ in scope}), len({name for _, name in scope})), (196, 13, 76))
+        self.assertNotIn(("G5000L", "BLACK"), scope)
+        self.assertIn(("B1010", "SOLID BLACK BLEND"), scope)
+
+    def test_colours_no_longer_in_use_keep_their_hex_for_labelled_cases(self):
+        self.assertEqual(hex_table.hexes("G5000L", "BLACK"), ["#25282a"])
+        self.assertTrue(hex_table.hexes("C1717", "BRICK"))
+
+    def test_colour_in_use_without_a_hex_is_an_error(self):
+        path = Path(self.sources[0].snapshot).with_name("dang-dung.csv")
+        path.write_text("style_code,color_name\nG5000,BLACK\nOAD113,BLUE\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "OAD113"):
+            standard_colors.in_use_rows(self.sources, path)
 
     def test_real_table_has_every_style_in_the_mapping(self):
         for style in standard_colors.PRODUCT_STYLES:

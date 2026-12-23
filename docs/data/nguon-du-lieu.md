@@ -35,9 +35,11 @@ Nguồn mã hex duy nhất: **các file FlashPOD của từng hãng**, mỗi hã
 - Không phải sửa code: agent, training và tài liệu agent đọc mọi hãng trong sổ (trừ `loi`). Một mã kiểu áo chỉ được thuộc một hãng; trùng thì lệnh quét dừng, không ghi gì. Tên màu trùng giữa các hãng không sao vì luôn tra kèm mã kiểu áo.
 - `python -m tools.release --export` từ chối xuất agent khi còn hãng chưa `da_training`.
 - Máy không có file gốc vẫn tra được (đọc bản rút gọn); lệnh quét giữ nguyên hãng không có file gốc trên máy.
-- **Comfort Colors (C1717), thêm 16/12/2026, trạng thái `moi`:** chưa có file FlashPOD. Bản rút gọn `docs/data/bang-mau-chuan/comfort-colors.csv` (56 màu) lấy từ nhánh `feat/agent-server` (13/12): hex là trung vị màu vải trong vùng in trên bộ mockup chuẩn `comfort-colors-1717` mặt trước; cách đo kiểm trên G5000 cùng bộ lệch hex chuẩn tối đa ΔE 0,9 (63/63 màu). Mã C1717 do agent đặt, chưa đối chiếu mã InkMotion; **chưa được Tan duyệt**. Có file FlashPOD của hãng thì thả vào và quét như trên, bảng đo bị thay.
+- **Bảng đang dùng (người dùng chốt 23/12/2026): 13 kiểu áo, 76 tên màu, 196 cặp**, ghi ở [dang-dung.csv](bang-mau-chuan/dang-dung.csv). Agent và `bang-mau-hex.md` chỉ nhận các cặp này. Bảng của từng hãng vẫn giữ màu đã ngừng dùng (vd. cả G5000L) để tra hex cho ca đã chấm và bộ test đã khoá; đừng xoá. Đổi phạm vi bán thì sửa `dang-dung.csv`.
+- **Comfort Colors:** C1717 và C1566. 41 cặp đang dùng lấy hex từ bảng FlashPOD Comfort Color (23/12/2026); 24 màu C1717 đã ngừng dùng giữ hex đo từ mockup (13/12/2026). 18 màu C1717 đổi hex, mỗi kênh lệch 1 đơn vị; chạy lại luật v4.2 trên 403 ca tìm luật: 47 ca đổi hex, 0 ca đổi vùng. **Chưa được Tan duyệt.**
+- **Bella Canvas (B1010), Colortone (CT1300), OAD (túi OAD113), thêm 23/12/2026, trạng thái `moi`:** chưa có ca chấm nào. OAD113 còn BLUE, HOT PINK, RED, WHITE chưa có hex nên chưa nhận.
 - Gildan: SHA-256 file gốc `ce8f79b377cbbabf349c5565d2fefc94f1e288dc78680f271ef9bd97c037520d`; 9 kiểu áo, 276 dòng, 76 màu; mỗi kiểu áo × màu **một hex**. Mã viết tắt (trong `aliases`): `S ORANGE` = SAFETY ORANGE, `T ORANGE` = TEXAS ORANGE. Trạng thái: `moi` (B2–B5 chưa làm).
-- **Agent nhận toàn bộ bảng** (từ v0.2): kiểu áo ghi bằng mã (`G5000`, `G18500`, `G5000L`, ...), màu là tên trong bảng của kiểu áo đó. Kiểu áo hoặc màu ngoài bảng thì báo lỗi, không đo.
+- **Agent nhận mọi cặp trong `dang-dung.csv`**: kiểu áo ghi bằng mã (`G5000`, `G18500`, `C1717`, ...), màu là tên trong bảng của kiểu áo đó. Kiểu áo hoặc màu ngoài danh sách thì báo lỗi, không đo.
 - Tra cứu: `hex_table.hexes(kiểu áo, màu)`, nhận mã kiểu áo hoặc tên loại áo của dữ liệu huấn luyện (bảng dưới).
 - Bảng đầy đủ để đọc: [bang-mau-hex.md của agent](../../agents/color_classifier/references/bang-mau-hex.md). [Bảng bán chạy](mau-ban-chay-theo-loai-ao.md) chỉ để tham khảo khi học, dò hex theo bảng này.
 
@@ -49,7 +51,7 @@ Nguồn mã hex duy nhất: **các file FlashPOD của từng hãng**, mỗi hã
 | Youth | G5000B, G18000B, G18500B (file bán chạy gộp mọi áo trẻ em) |
 | Long Sleeve | G2400 |
 | Tank Top | G2200 |
-| Comfort Colors Tee | C1717 (bảng đo từ mockup, xem dưới) |
+| Comfort Colors Tee | C1717 |
 
 **Tone màu áo** không có trong file gốc. Code tính từ độ sáng L* của hex chuẩn: từ 70 là `light`, tới 50 là `dark`, ở giữa là `all`; SPORT GREY chọn tay là `light`. Quy tắc do AI chọn, chưa được người duyệt; tone chỉ để mô tả, không dùng để quyết nhãn.
 

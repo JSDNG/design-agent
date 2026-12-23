@@ -158,11 +158,11 @@ Seller chỉ cần nhãn, điểm và câu lý do; số đo dùng để truy v�
 
 
 def bang_mau_hex(rows):
-    """Kiểu áo, màu và mã hex agent nhận: chép đủ bảng màu chuẩn của từng hãng, theo thứ tự trong file."""
+    """Kiểu áo, màu và mã hex agent nhận: các cặp đang dùng của từng hãng, theo thứ tự trong file."""
     brands = {}
     for row in rows:
         brands.setdefault(row["brand"], {}).setdefault((row["style_code"], row["product_type"]), []).append(row)
-    parts = [HEADER + "# Kiểu áo, màu và mã hex\n\nChép đủ bảng màu chuẩn của từng hãng (file FlashPOD của hãng). "
+    parts = [HEADER + "# Kiểu áo, màu và mã hex\n\nCác cặp kiểu áo × màu đang dùng, hex theo bảng FlashPOD của từng hãng. "
              "Agent nhận **mọi kiểu áo × màu trong file này**: loại áo là mã kiểu áo (vd. `G18500`), màu là tên màu "
              "trong bảng của kiểu áo đó. Mỗi kiểu áo × màu một mã hex. "
              f"Hãng: {', '.join(brands)}.\n"]

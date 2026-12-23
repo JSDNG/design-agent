@@ -32,7 +32,7 @@ P01 có thể dựng khung song song P00; P03 xây công cụ đo trước khi c
 | Hạng mục | Tình trạng |
 |---|---|
 | Nguồn đơn | `data/bảng màu bán chạy theo loại áo.csv` ([Nguồn dữ liệu](data/nguon-du-lieu.md)) |
-| Phạm vi agent | Từ v0.2: mọi kiểu áo × màu trong bảng màu chuẩn (9 kiểu áo, 276 cặp), để xuất agent và nhúng vào dự án khác |
+| Phạm vi agent | Từ 23/12/2026: các cặp đang dùng (13 kiểu áo, 196 cặp, `docs/data/bang-mau-chuan/dang-dung.csv`), để xuất agent và nhúng vào dự án khác |
 | Màu bán chạy | [31 màu, 5 loại áo](data/mau-ban-chay-theo-loai-ao.md): bảng tham khảo khi học, không giới hạn phạm vi agent |
 | HEX | [Bảng màu chuẩn](data/nguon-du-lieu.md#bảng-màu-chuẩn) theo file `FlashPOD_Variant ID - Variant ID - Gildan`, theo kiểu áo (11/12/2026, chờ Tan duyệt); Comfort Colors Tee chưa có. Đang [training lại](phases/training-lai-theo-bang-mau-chuan.md) theo bảng này |
 | Ca Hợp | 3.137 cặp từ đơn bán (`ca_hop.csv`); bộ đo cũ [147 ca `hop-v3`](reports/p00-t03-ca-hop.md) |

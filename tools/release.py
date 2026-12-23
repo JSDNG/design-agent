@@ -76,6 +76,7 @@ FILES = [
 # Bảng màu chuẩn của từng hãng: lấy theo sổ trạng thái, thêm hãng không phải sửa ở đây.
 FILES += [(source.snapshot.relative_to(ROOT).as_posix(), "quyet_dinh") for source in standard_colors.sources()]
 FILES += [(standard_colors.STATUS_PATH.relative_to(ROOT).as_posix(), "chay")]
+FILES += [(standard_colors.IN_USE_PATH.relative_to(ROOT).as_posix(), "quyet_dinh")]
 # Mockup trơn GPT xem (mockup.py): bảng vùng in và đúng các ảnh mặt trước của bộ; đổi ảnh là kết quả có thể đổi.
 FILES += [("configs/mockups.csv", "quyet_dinh")]
 FILES += [(found.path.relative_to(ROOT).as_posix(), "quyet_dinh")
@@ -160,7 +161,7 @@ def reference_docs(manifest, versions):
     from app.schemas.checks import MAX_COLORS
     from tools import agent_references
     return agent_references.render_all(decision.load_rules(), contract, MAX_COLORS, versions["prompt_version"],
-                                       standard_colors.read_rows(),
+                                       standard_colors.in_use_rows(),
                                        manifest["evaluation"], versions)
 
 

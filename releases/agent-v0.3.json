@@ -57,8 +57,8 @@
       "chi_tiet_manh_mat_khi_in"
     ]
   },
-  "built_from_commit": "f3dcc7a",
-  "built_at": "2026-12-15T07:28:19Z",
+  "built_from_commit": "0e37ce7",
+  "built_at": "2026-12-23T15:23:06Z",
   "files": [
     {
       "path": "configs/rules-v4.2.json",
@@ -133,7 +133,7 @@
     {
       "path": "agents/color_classifier/SKILL.md",
       "role": "huong_dan",
-      "sha256": "bd763d0d99f7551913a76c6a7d080142cbb767ac8817709b00dbfcc64aaca41d"
+      "sha256": "aac78d99b5c72fbb63a02f675df355c18ac5fca267a2b9af8f1fa09fee8c7234"
     },
     {
       "path": "agents/color_classifier/references/luat.md",
@@ -148,7 +148,7 @@
     {
       "path": "agents/color_classifier/references/bang-mau-hex.md",
       "role": "huong_dan",
-      "sha256": "6af6dab9a206b9d2330c6cc67e2aabc92d941be94799aa01839bae64e75eb4bf"
+      "sha256": "5a5b78ada276d8a5552fb3ac157b9d497a850c770895eb0ed250d98738ae124d"
     },
     {
       "path": "agents/color_classifier/references/kiem-chung.md",
@@ -238,7 +238,7 @@
     {
       "path": "training/datasets/hex_table.py",
       "role": "chay",
-      "sha256": "509c16d0e9cadb17fdbbd47008327bc4c0848de4dad011e198a90f04eca9191e"
+      "sha256": "e08f9607f3a7ed67d78c93bcc1edf7dc07d99d269430866c1d4f15d3213990d6"
     },
     {
       "path": "training/datasets/popular_scope.py",
@@ -248,7 +248,7 @@
     {
       "path": "training/datasets/standard_colors.py",
       "role": "chay",
-      "sha256": "389e58ec1922df617008dd7317b25197ccb8ff39a622495d459a1f0b90060e2e"
+      "sha256": "fcb58df7a1109cd68cea381726bf380cf40c67b9044298f055b3f0f934326858"
     },
     {
       "path": "pyproject.toml",
@@ -281,9 +281,34 @@
       "sha256": "2b549e434ee82e363ac33fd3fc0ae1e94f1634f61175f4ce021a9f9a67804dc3"
     },
     {
+      "path": "docs/data/bang-mau-chuan/comfort-colors.csv",
+      "role": "quyet_dinh",
+      "sha256": "7fb7e57795acbd0aef10f26222b9880437c4a1c4af549e063281534aaa497477"
+    },
+    {
+      "path": "docs/data/bang-mau-chuan/bella-canvas.csv",
+      "role": "quyet_dinh",
+      "sha256": "e52d018a9faf1938cfa1ce5685a3d29a5f2b88334ac0140f9331b43625b9ce74"
+    },
+    {
+      "path": "docs/data/bang-mau-chuan/colortone.csv",
+      "role": "quyet_dinh",
+      "sha256": "0c119db3eda84e66beba12f796886c136429b24c8a3d55c85e6a475fc74374d6"
+    },
+    {
+      "path": "docs/data/bang-mau-chuan/oad.csv",
+      "role": "quyet_dinh",
+      "sha256": "420688fec8741a06ae7d9c298aa8525835a010257572e70151592ff01bdf4250"
+    },
+    {
       "path": "docs/data/bang-mau-chuan/trang-thai.json",
       "role": "chay",
-      "sha256": "d98e7b9a4a9fedf69d7837ae0333937009a7eafb0e870ccd254e47ec93b12163"
+      "sha256": "400bd99c1c3c57d694119e9867732d56bc20d7414158cf3ee1df659f69d4e8bb"
+    },
+    {
+      "path": "docs/data/bang-mau-chuan/dang-dung.csv",
+      "role": "quyet_dinh",
+      "sha256": "da47a5bd52d51de686a097ccfc9b8b8c5909119e0f34e8c018b6cc4c49c19b78"
     },
     {
       "path": "configs/mockups.csv",

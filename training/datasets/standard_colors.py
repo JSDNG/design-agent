@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 RAW_DIR = ROOT / "data/bang-mau-chuan"  # thả file FlashPOD gốc vào đây
 FOLDER = ROOT / "docs/data/bang-mau-chuan"  # bản rút gọn của từng hãng và sổ trạng thái, do lệnh quét sinh
 STATUS_PATH = FOLDER / "trang-thai.json"
+IN_USE_PATH = FOLDER / "dang-dung.csv"  # cặp kiểu áo × màu đang bán: phạm vi agent nhận
 COLUMNS = ["style_code", "product_type", "color_code", "color_name", "hex"]  # cột của một file hãng
 # loi: file gốc có dòng đọc không được, chưa dùng. moi: file mới hoặc vừa đổi, chưa training.
 # dang_training: đang dựng ca, chấm kiểm chứng. da_training: kiểm chứng đạt, được xuất cùng agent.
@@ -137,6 +138,22 @@ def read_rows(sources_=None):
                 if brand != source.brand:
                     raise ValueError(f"Mã kiểu áo {row['style_code']} có ở cả {brand} và {source.brand}")
                 rows.append({"brand": source.brand, **row})
+    return rows
+
+
+def in_use(path=IN_USE_PATH):
+    """{(mã kiểu áo, tên màu)} đang bán. Bảng chuẩn còn giữ màu đã ngừng dùng để tra hex cho ca đã chấm."""
+    with Path(path).open(encoding="utf-8") as handle:
+        return {(row["style_code"], row["color_name"]) for row in csv.DictReader(handle)}
+
+
+def in_use_rows(sources_=None, path=IN_USE_PATH):
+    """Các dòng bảng chuẩn đang dùng. Cặp đang dùng mà bảng chuẩn không có hex thì báo lỗi."""
+    wanted = in_use(path)
+    rows = [row for row in read_rows(sources_) if (row["style_code"], row["color_name"]) in wanted]
+    missing = wanted - {(row["style_code"], row["color_name"]) for row in rows}
+    if missing:
+        raise ValueError(f"dang-dung.csv có cặp không có trong bảng chuẩn: {sorted(missing)}")
     return rows
 
 

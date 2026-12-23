@@ -40,8 +40,10 @@ def load_tones(product_style, sources=None):
 
 
 def scope(sources=None):
-    """{(mã kiểu áo, màu)}: mọi cặp agent nhận, là toàn bộ bảng chuẩn."""
-    table = _table(tuple(sources or standard_colors.sources()))
+    """{(mã kiểu áo, màu)}: mọi cặp agent nhận, là các cặp đang dùng (dang-dung.csv). Truyền sources thì lấy hết bảng đó."""
+    if sources is None:
+        return {(row["style_code"], row["color_name"]) for row in standard_colors.in_use_rows()}
+    table = _table(tuple(sources))
     return {(code, name) for code, colors in table.items() for name in colors}
 
 

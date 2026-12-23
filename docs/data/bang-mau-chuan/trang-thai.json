@@ -31,13 +31,59 @@
     "snapshot": "comfort-colors.csv",
     "raw_sha256": null,
     "error": null,
-    "rows": 56,
+    "rows": 65,
     "style_codes": [
+      "C1566",
       "C1717"
     ],
     "colors": 56,
     "status": "moi",
-    "status_date": "2026-12-16",
-    "note": "Không có file FlashPOD: hex đo màu vải (trung vị pixel vùng in) trên bộ mockup chuẩn comfort-colors-1717 mặt trước, 13/12/2026 (cách đo kiểm trên G5000 cùng bộ: lệch hex chuẩn tối đa ΔE 0,9, 63/63 màu). Mã C1717 do agent đặt, chưa đối chiếu mã InkMotion; chưa được Tan duyệt"
+    "status_date": "2026-12-23",
+    "note": "41 cặp đang dùng (C1717 32, C1566 9) lấy hex từ bảng FlashPOD Comfort Color, 23/12/2026; 24 màu C1717 không còn dùng giữ hex đo từ mockup 13/12/2026 để tra ca đã chấm. Chưa được Tan duyệt"
+  },
+  "Bella Canvas": {
+    "aliases": {},
+    "raw_file": null,
+    "snapshot": "bella-canvas.csv",
+    "raw_sha256": null,
+    "error": null,
+    "rows": 10,
+    "style_codes": [
+      "B1010"
+    ],
+    "colors": 10,
+    "status": "moi",
+    "status_date": "2026-12-23",
+    "note": "Chỉ các màu đang dùng, hex từ bảng FlashPOD Bella Canvas, 23/12/2026; chưa có ca chấm"
+  },
+  "Colortone": {
+    "aliases": {},
+    "raw_file": null,
+    "snapshot": "colortone.csv",
+    "raw_sha256": null,
+    "error": null,
+    "rows": 3,
+    "style_codes": [
+      "CT1300"
+    ],
+    "colors": 3,
+    "status": "moi",
+    "status_date": "2026-12-23",
+    "note": "Hex từ bảng FlashPOD Colortone, 23/12/2026; vải wash loang màu, chưa có ca chấm"
+  },
+  "OAD": {
+    "aliases": {},
+    "raw_file": null,
+    "snapshot": "oad.csv",
+    "raw_sha256": null,
+    "error": null,
+    "rows": 2,
+    "style_codes": [
+      "OAD113"
+    ],
+    "colors": 2,
+    "status": "moi",
+    "status_date": "2026-12-23",
+    "note": "Hex từ ảnh chụp bảng FlashPOD tab túi, 23/12/2026; BLUE, HOT PINK, RED, WHITE chưa có hex; chưa có ca chấm"
   }
 }
