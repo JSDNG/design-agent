@@ -191,7 +191,7 @@ flowchart TD
   thì dùng chung mockup của kiểu áo khác có màu vải lệch ≤ 1 ΔE (vd. Hoodie ROYAL dùng G5000 ROYAL BLUE); không có
   mockup đủ gần thì ca khó không gửi AI, màu đó trả `status = needs_vision` và `note` "Chưa có mockup trơn…" (mọi màu
   bán chạy đều có mockup). Từ 23/12/2026 cả 13 mã áo có ảnh mặt trước riêng
-  (đủ 196/196 cặp; ảnh CARDINAL RED của G18000, G5000B và HEATHER SCARLET RED của G18000 lệch hex bảng chuẩn ΔE 13–14, người dùng đồng ý dùng 23/12). Vùng in lấy từ `placements.json` của bộ bổ sung 17/12; riêng G18500, G18500B, G2200 chỉnh tay theo ảnh 23/12, chưa có số của xưởng. Bảng [`configs/mockups.csv`](../../configs/mockups.csv): mỗi ảnh một dòng, vùng in riêng, nhóm vùng in (`print_area_group`); sửa tay được từng dòng (đừng chạy lại `tools/mockup_table.py` cho cả bảng: lệnh đó ghi đè bằng quy tắc cũ);
+  (đủ 196/196 cặp). Vùng in lấy từ `placements.json` của bộ bổ sung 17/12; riêng G18500, G18500B, G2200 chỉnh tay theo ảnh 23/12, chưa có số của xưởng. Bảng [`configs/mockups.csv`](../../configs/mockups.csv): mỗi ảnh một dòng, vùng in riêng, nhóm vùng in (`print_area_group`); sửa tay được từng dòng (đừng chạy lại `tools/mockup_table.py` cho cả bảng: lệnh đó ghi đè bằng quy tắc cũ);
   chưa có người duyệt.
   Ảnh nằm trong git ở thư mục `mockups/` (từ 15/12/2026): `git pull` là có; Docker gắn `./mockups` chỉ đọc; chạy thẳng hay systemd cũng mặc định đọc `mockups/` của repo. Không cần đặt `AGENT_MOCKUPS_HOST_DIR` hay `AGENT_MOCKUPS_DIR`.
 - Lời dặn GPT **p7** (duyệt 14/12/2026); mỗi màu AI đã xem ghi bản đã dùng ở `ai_review.prompt_version`. Đo trên bộ test trace-v0.5 (15/12/2026): **chưa qua cổng** (lỗi nặng 4/34 ca Không hợp, hạ nhầm Hợp 26/82), nên agent vẫn chạy ngầm; bản sau đo trên bộ test kế tiếp.
