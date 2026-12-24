@@ -253,7 +253,7 @@ Túi `OAD113` còn BLUE, HOT PINK, RED, WHITE chưa có mã hex nên agent chưa
 | Màu | Mã hex |
 |---|---|
 | MINERAL BLACK | `#25282a` |
-| MINERAL GRAY | `#716e6a` |
+| MINERAL GREY | `#716e6a` |
 | MINERAL NAVY | `#012943` |
 
 # OAD
