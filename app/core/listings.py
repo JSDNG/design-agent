@@ -36,6 +36,7 @@ class Product:
     comfort_colors: bool
     active: bool
     paused_reason: str | None
+    size_chart_url: str | None  # link public của ảnh bảng size; None là chưa có ảnh
     description: str
     sizes: list[dict]
 

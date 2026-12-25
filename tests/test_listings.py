@@ -57,9 +57,17 @@ class CatalogTest(unittest.TestCase):
             for mark in ("**", "--", "> ", "Nội bộ", "USD", "NGƯNG", "Gildan", "Comfort Colors"):
                 self.assertNotIn(mark, text, style)
 
-    def test_every_style_has_eight_sizes(self):
+    def test_sizes_run_from_s_to_5xl_except_c1717_stops_at_4xl(self):
+        sizes = ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"]
         for style, item in self.data["styles"].items():
-            self.assertEqual([size["size"] for size in item["sizes"]], ["S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL"], style)
+            self.assertEqual([size["size"] for size in item["sizes"]], sizes[:-1] if style == "C1717" else sizes, style)
+
+    def test_size_chart_urls_are_direct_https_links_and_not_shared(self):
+        urls = [item["size_chart_url"] for item in self.data["styles"].values() if item["size_chart_url"] is not None]
+        self.assertEqual(len(urls), len(set(urls)), "hai mã áo dùng chung một ảnh bảng size")
+        for url in urls:
+            self.assertTrue(url.startswith("https://"), url)
+            self.assertNotIn("drive.google.com", url, "link xem của Drive không phải file ảnh")
 
     def test_wrong_config_stops_the_server(self):
         def broken(change):

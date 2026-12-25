@@ -58,6 +58,7 @@ class ListingDraftResult(BaseModel):
     description: str = Field(description="Mô tả, chữ thường, xuống dòng bằng \\n")
     colors: list[ListingColor] = Field(description="Tối đa 10 màu Hợp, điểm cao trước; rỗng khi không màu nào Hợp")
     sizes: list[ListingSize]
+    size_chart_url: str | None = Field(None, description="Link public ảnh bảng size của mã áo (PNG); null khi chưa có ảnh")
     currency: str
     package: ListingPackage
     rule_version: str
@@ -69,6 +70,7 @@ class ListingDraftResult(BaseModel):
         product, titles = draft["product"], TitleSuggestionResult.from_result(draft["titles"])
         colors = [{**color, "decision_source": DECISION_SOURCES[color["decision_source"]]} for color in draft["colors"]]
         return cls(style_code=product.style_code, category=product.category, description=product.description, sizes=product.sizes,
+                   size_chart_url=product.size_chart_url,
                    title_options=titles.titles, title_note=titles.note, title_rule_version=titles.rule_version, colors=colors,
                    **{key: draft[key] for key in ("design_id", "original_title", "currency", "package", "rule_version")})
 

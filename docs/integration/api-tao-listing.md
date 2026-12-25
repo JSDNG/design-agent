@@ -3,7 +3,7 @@
 Trạng thái: **đã có code** từ agent 0.5.0 (25/12/2026), chưa triển khai lên máy chủ. Các điểm cần xác nhận nằm ở mục 9.
 
 Gửi title gốc, link design và loại áo. Agent trả đủ một bản nháp listing: title mới, mô tả, danh mục, tối đa 10 màu, giá và tồn kho
-theo size, kích thước kiện hàng. Agent không tự đăng bán.
+theo size, ảnh bảng size, kích thước kiện hàng. Agent không tự đăng bán.
 
 > **⛔ NHỚ CHẶN: Comfort Colors® Garment-Dyed Hoodie (C1567) đang ngừng bán.**
 > Chọn `hoodie` mà title có "comfort color" thì API trả lỗi 400 `style_paused`. **Không** tự đổi sang hoodie Gildan.
@@ -100,9 +100,9 @@ Ví dụ rút gọn, số liệu màu và title chỉ để minh hoạ:
       {"size": "XL", "price": "24.99", "stock": 999},
       {"size": "2XL", "price": "26.99", "stock": 999},
       {"size": "3XL", "price": "28.99", "stock": 999},
-      {"size": "4XL", "price": "29.99", "stock": 999},
-      {"size": "5XL", "price": "29.99", "stock": 999}
+      {"size": "4XL", "price": "29.99", "stock": 999}
     ],
+    "size_chart_url": "https://lh3.googleusercontent.com/d/1EMF6vX5pHIxkyYKRzBeVFVluZ2lptZec=s0",
     "currency": "USD",
     "package": {"weight_g": 272, "length_cm": 30, "width_cm": 23, "height_cm": 3},
     "rule_version": "v4.2",
@@ -124,7 +124,9 @@ Ví dụ rút gọn, số liệu màu và title chỉ để minh hoạ:
 - `title_note` là ghi chú chung cho cả 3 title, vd. thiếu loại độ dài nào; không có thì `null`.
 - Muốn điền sẵn thì lấy title đầu tiên có `passed: true` trong `title_options` (đã xếp tốt nhất trước). Cả 3 title đều
   `passed: false` thì người dùng phải tự sửa; `title_note` có ghi rõ.
-- `sizes` luôn trả đủ 8 size S, M, L, XL, 2XL, 3XL, 4XL, 5XL, mỗi size có giá và tồn kho.
+- `sizes` trả mọi size của mã áo, mỗi size có giá và tồn kho: S, M, L, XL, 2XL, 3XL, 4XL, 5XL. Riêng C1717 **không có 5XL**, chỉ 7 size.
+- `size_chart_url` là link public ảnh bảng size (PNG 2500 × 1500) của mã áo, `null` khi chưa có ảnh. Link không có đuôi `.png`. Ảnh đang nằm
+  trên Google Drive, có thể bị giới hạn hoặc ngừng chạy: InkMotion nên tải về lưu lại, đừng gắn thẳng link vào listing.
 - `price` là chuỗi để không sai số thập phân. Mọi màu cùng giá; `stock` tính cho từng cặp màu × size.
 
 ### Giá theo mã áo (USD, in mặt trước)
@@ -134,7 +136,7 @@ Ví dụ rút gọn, số liệu màu và title chỉ để minh hoạ:
 | G5000 | 19.99 | 21.99 | 23.99 | 24.99 | 24.99 |
 | G18000 | 27.99 | 29.99 | 31.99 | 32.99 | 33.99 |
 | G18500 | 29.99 | 31.99 | 33.99 | 34.99 | 34.99 |
-| C1717 | 24.99 | 26.99 | 28.99 | 29.99 | 29.99 |
+| C1717 | 24.99 | 26.99 | 28.99 | 29.99 | không có |
 | C1566 | 30.99 | 32.99 | 34.99 | 35.99 | 36.99 |
 | C1567 (ngừng bán) | 32.99 | 34.99 | 36.99 | 37.99 | 37.99 |
 
@@ -178,12 +180,16 @@ AI lỗi ở **vài màu** thì bỏ các màu đó. Không chọn được màu
 
 | File | Việc |
 |---|---|
-| `configs/listing-products.json` | Mã áo, danh mục, mô tả, giá, tồn kho, kiện hàng, cờ `active` |
+| `configs/listing-products.json` | Mã áo, danh mục, mô tả, giá, tồn kho, kiện hàng, cờ `active`, link ảnh bảng size `size_chart_url` |
 | `app/core/listings.py` | Chọn mã áo, chọn 10 màu, ghép kết quả |
 | `app/schemas/listings.py` | Định dạng request và kết quả |
 | `app/api/main.py` | Hai API, hàng đợi riêng |
 | `app/core/config.py`, `.env.example` | `AGENT_LISTING_WORKERS` (mặc định 1) |
 | `tests/test_listings.py`, `tests/test_listing_api.py` | Chọn mã áo, chặn C1567, xếp hạng, ghép kết quả, lỗi |
+
+**Thêm hoặc đổi ảnh bảng size:** mở quyền file Drive "Anyone with the link", lấy ID trong link `drive.google.com/file/d/<ID>/view`, ghi
+`https://lh3.googleusercontent.com/d/<ID>=s0` vào `size_chart_url` của mã áo, rồi khởi động lại agent. Link `/view` là trang web, không phải
+file ảnh. C1566 và C1567 chưa có ảnh.
 
 **Đổi mô tả, giá, tồn kho:** sửa file mẫu `.md`, chạy `.venv/bin/python -m tools.listing_products`, chạy test rồi khởi động lại agent.
 
@@ -197,7 +203,7 @@ Màu và hex lấy từ `configs/colors/`, nguồn của [bang-mau-hex.md](../..
 |---|---|---|---|
 | 1 | C1566 chưa duyệt thông số | Chặn như C1567 | `active: true`, `paused_reason: null` trong `configs/listing-products.json`, và test chặn |
 | 2 | Hoodie, sweatshirt nặng 272 g như áo thun, có vẻ thấp, dễ sai phí ship | Theo file mẫu | Cân nặng riêng từng mã: phải sửa code, hiện dùng chung một kiện |
-| 3 | C1717, C1566 có đủ 4XL, 5XL không | Trả đủ S–5XL | File mẫu, rồi chạy lệnh ở mục 8 |
+| 3 | C1566 có đủ 4XL, 5XL không (C1717 đã chốt: tới 4XL) | Trả đủ S–5XL | File mẫu, rồi chạy lệnh ở mục 8 |
 | 4 | Danh mục | Trả tên, chưa có mã danh mục TikTok | `category` trong file cấu hình |
 
 **Lưu ý khi dùng:** nhãn màu do AI chấm và title đều chưa qua nghiệm thu, và hiện quy định là không hiện nhãn AI cho seller. API này dùng điểm đó

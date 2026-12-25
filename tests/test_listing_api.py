@@ -83,10 +83,13 @@ class ListingApiTest(unittest.TestCase):
         self.assertEqual((body["status"], body["error"]), ("completed", None))
         result = body["result"]
         self.assertEqual(set(result), {"design_id", "style_code", "category", "original_title", "title_options", "title_note",
-                                       "description", "colors", "sizes", "currency", "package", "rule_version", "title_rule_version"})
+                                       "description", "colors", "sizes", "size_chart_url", "currency", "package", "rule_version",
+                                       "title_rule_version"})
         self.assertEqual((result["style_code"], result["category"], result["currency"]), ("G5000", "T-Shirt", "USD"))
         self.assertEqual(result["sizes"][0], {"size": "S", "price": "19.99", "stock": 999})
         self.assertEqual((len(result["sizes"]), result["sizes"][-1]["price"]), (8, "24.99"))
+        self.assertEqual(result["size_chart_url"], self.service.catalog.products["G5000"].size_chart_url)
+        self.assertTrue(result["size_chart_url"].startswith("https://"))
         self.assertEqual(result["package"], {"weight_g": 272, "length_cm": 30, "width_cm": 23, "height_cm": 3})
         self.assertIn("everyday tee", result["description"])
         self.assertIn("\n\n✦ PRODUCT DETAILS\n\n- Fabric", result["description"])

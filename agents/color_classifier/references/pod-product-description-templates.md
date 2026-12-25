@@ -210,7 +210,7 @@ Thank you for supporting our store! If you have any questions, please feel free 
 
 > **Nội bộ (không đăng) — giá bán và tồn kho**
 >
-> Giá 4XL và 5XL suy theo quy luật: giá G5000 cùng size + 5 USD, bằng mức chênh ở size S--3XL.
+> Không có size 5XL (bảng size chỉ tới 4XL). Giá 4XL suy theo quy luật: giá G5000 cùng size + 5 USD, bằng mức chênh ở size S--3XL.
 >
 > | Size | Giá (USD) | Tồn kho |
 > |------|-----------|---------|
@@ -221,7 +221,6 @@ Thank you for supporting our store! If you have any questions, please feel free 
 > | 2XL | 26.99 | 999 |
 > | 3XL | 28.99 | 999 |
 > | 4XL | 29.99 | 999 |
-> | 5XL | 29.99 | 999 |
 
 Enjoy a soft, lived-in feel and vintage-inspired style with this relaxed heavyweight cotton tee. Every item is made to order and printed with care, especially for you.
 

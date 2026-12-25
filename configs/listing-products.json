@@ -15,6 +15,7 @@
       "comfort_colors": false,
       "active": true,
       "paused_reason": null,
+      "size_chart_url": "https://lh3.googleusercontent.com/d/1MyCWJ_5P1B3zwMif9dgksD5BIcOPkfkj=s0",
       "description": [
         "A classic everyday tee with a comfortable fit and durable cotton fabric. Every item is made to order and printed with care, especially for you.",
         "",
@@ -113,6 +114,7 @@
       "comfort_colors": false,
       "active": true,
       "paused_reason": null,
+      "size_chart_url": "https://lh3.googleusercontent.com/d/1TIAR_bfVKmgSgV46f6f3b1fkIC5PTTE9=s0",
       "description": [
         "Stay cozy in a classic crewneck sweatshirt ideal for everyday wear and layering. Every item is made to order and printed with care, especially for you.",
         "",
@@ -209,6 +211,7 @@
       "comfort_colors": false,
       "active": true,
       "paused_reason": null,
+      "size_chart_url": "https://lh3.googleusercontent.com/d/1bt2ztMnj5kCSE5yz1B5-KLBpRe-HM-mx=s0",
       "description": [
         "Enjoy everyday warmth in a comfortable pullover hoodie with a handy front pocket. Every item is made to order and printed with care, especially for you.",
         "",
@@ -307,6 +310,7 @@
       "comfort_colors": true,
       "active": true,
       "paused_reason": null,
+      "size_chart_url": "https://lh3.googleusercontent.com/d/1EMF6vX5pHIxkyYKRzBeVFVluZ2lptZec=s0",
       "description": [
         "Enjoy a soft, lived-in feel and vintage-inspired style with this relaxed heavyweight cotton tee. Every item is made to order and printed with care, especially for you.",
         "",
@@ -393,11 +397,6 @@
           "size": "4XL",
           "price": "29.99",
           "stock": 999
-        },
-        {
-          "size": "5XL",
-          "price": "29.99",
-          "stock": 999
         }
       ]
     },
@@ -408,6 +407,7 @@
       "comfort_colors": true,
       "active": false,
       "paused_reason": "chưa duyệt thông số trong mô tả",
+      "size_chart_url": null,
       "description": [
         "A cozy heavyweight crewneck with a soft, washed finish and an easygoing vintage look. Every item is made to order and printed with care, especially for you.",
         "",
@@ -505,6 +505,7 @@
       "comfort_colors": true,
       "active": false,
       "paused_reason": "đang tạm ngừng bán",
+      "size_chart_url": null,
       "description": [
         "Wrap up in heavyweight fleece with a soft, garment-dyed finish and relaxed silhouette, perfect for casual layering. Every item is made to order and printed with care, especially for you.",
         "",
