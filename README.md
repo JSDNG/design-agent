@@ -77,10 +77,10 @@ Kiểm tự động trong `tests/test_conventions.py`.
 | `tools/{image,contrast,color}_analysis/` | Đọc ảnh, đo ΔE / độ sáng / mảng lộ ra nền áo, hex màu áo |
 | `providers/` | Gọi AI xem ca khó: `openai_api.py` (OpenAI Responses API, mặc định), `codex.py` (Codex CLI), chọn bằng `AGENT_AI_PROVIDER` (`ai.py`) |
 | `app/` | Server: API, hàng đợi (SQLite), khoá API, bảng màu, tải design |
-| `configs/` | Luật đang chạy và bảng màu chuẩn |
+| `configs/` | Luật đang chạy, bảng màu chuẩn, mô tả và giá listing (`listing-products.json`, cập nhật bằng `tools/listing_products.py`) |
 | `tools/measure_design.py`, `tools/write_title.py` | Lệnh nhập tay: màu, title |
 | `Dockerfile`, `docker-compose.yml` | Đóng gói chạy riêng bằng Docker |
 | `deploy/debian/` | nginx (HTTP trước agent; HTTPS ở lớp đứng trước), systemd (khi không dùng Docker) |
 | `tests/` | `.venv/bin/python -m unittest discover -s tests` (dùng `uv sync` có nhóm dev) |
 
-Server chỉ ghi trong `AGENT_DATA_DIR` (mặc định `data/`, không commit): `queue.sqlite`, `title-queue.sqlite`, `designs/` (file design theo sha256), `runs/` (nhật ký, ảnh ghép), `logs/<id>.jsonl` (nhật ký từng lượt phân loại theo id: nhận, bắt đầu, kết quả đầy đủ hay lỗi, câu lỗi OpenAI, traceback). Không tự xoá: đĩa đầy thì xoá file cũ trong `designs/`, `runs/images/` và `logs/`.
+Server chỉ ghi trong `AGENT_DATA_DIR` (mặc định `data/`, không commit): `queue.sqlite`, `title-queue.sqlite`, `listing-queue.sqlite`, `designs/` (file design theo sha256), `runs/` (nhật ký, ảnh ghép), `logs/<id>.jsonl` (nhật ký từng lượt phân loại theo id: nhận, bắt đầu, kết quả đầy đủ hay lỗi, câu lỗi OpenAI, traceback). Không tự xoá: đĩa đầy thì xoá file cũ trong `designs/`, `runs/images/` và `logs/`.

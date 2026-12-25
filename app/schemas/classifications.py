@@ -27,7 +27,7 @@ DecisionSource = Literal["code", "ai_review"]
 DECISION_SOURCES = {"code": "code", "gpt_vision": "ai_review"}
 ClassificationStatus = Literal["queued", "running", "completed", "failed"]
 TERMINAL_STATUSES = frozenset({"completed", "failed"})
-ErrorCode = Literal["unauthorized", "invalid_input", "not_found", "method_not_allowed", "idempotency_conflict",
+ErrorCode = Literal["unauthorized", "invalid_input", "style_paused", "not_found", "method_not_allowed", "idempotency_conflict",
                     "download_failed", "ai_unavailable", "internal_error"]
 # Lỗi khi lượt phân loại đã nhận rồi mới hỏng (tải design, AI); lỗi lúc gửi trả ngay bằng mã HTTP.
 FailureCode = Literal["invalid_input", "download_failed", "ai_unavailable", "internal_error"]

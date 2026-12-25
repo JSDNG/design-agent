@@ -1,6 +1,6 @@
 # API agent phân loại design theo màu áo: lệnh curl cho InkMotion
 
-> Bản API: `v1` (agent 0.4.0, luật v4.2, lời dặn AI p7 trên mockup trơn, model `gpt-6.2-sol`). Đi kèm [nhung-agent-vao-inkmotion.md](nhung-agent-vao-inkmotion.md), mục 4.
+> Bản API: `v1` (agent 0.5.0, luật v4.2, lời dặn AI p7 trên mockup trơn, model `gpt-6.2-sol`). Đi kèm [nhung-agent-vao-inkmotion.md](nhung-agent-vao-inkmotion.md), mục 4.
 > Agent **chỉ gợi ý**, chưa đạt nghiệm thu: ghi vào bảng gợi ý, chưa hiện cho seller.
 
 ## 0. Chuẩn bị
@@ -19,7 +19,7 @@ export DESIGN_CLASSIFIER_API_KEY="<khoá được cấp>"        # bên agent g�
 **Quy ước chung**
 - Thân request và response là JSON UTF-8. Thời gian dạng ISO 8601 UTC, có `Z`.
 - Mọi lỗi cùng một dạng `{"error": {"code", "message", "details"?}}`. **Phân loại lỗi bằng `error.code`**, không đọc `message` (câu tiếng Việt cho người đọc, có thể đổi).
-- **Thời gian chờ phía gọi:** `POST /v1/design-classifications` và `POST /v1/title-suggestions` tải design ngay khi nhận nên có thể mất tới ~60 giây với file lớn hay máy chủ ảnh chậm; đặt timeout **90 giây**. Các đường dẫn khác: 10 giây.
+- **Thời gian chờ phía gọi:** `POST /v1/design-classifications`, `POST /v1/title-suggestions` và `POST /v1/listing-drafts` tải design ngay khi nhận nên có thể mất tới ~60 giây với file lớn hay máy chủ ảnh chậm; đặt timeout **90 giây**. Các đường dẫn khác: 10 giây.
 
 | Đường dẫn | Dùng khi |
 |---|---|
@@ -30,6 +30,7 @@ export DESIGN_CLASSIFIER_API_KEY="<khoá được cấp>"        # bên agent g�
 | `GET /v1/design-classifications/{classification_id}` | **Hỏi lại kết quả** |
 | `POST /v1/title-suggestions` | **Gửi một lượt gợi ý title** TikTok Shop US (trả 202, mục 9) |
 | `GET /v1/title-suggestions/{suggestion_id}` | **Hỏi lại title** |
+| `POST /v1/listing-drafts`, `GET /v1/listing-drafts/{draft_id}` | **Tạo bản nháp listing** (trả 202, mục 10) |
 | `POST /v1/instant-classifications` | Chỉ để người thử bằng tay: tải PNG lên, đợi kết quả ngay. Hệ thống không dùng |
 
 ## 1. Kiểm agent sống
@@ -39,7 +40,7 @@ curl -s "$DESIGN_CLASSIFIER_URL/health"
 ```
 
 ```json
-{"status": "ok", "version": "0.4.0", "rule_version": "v4.2", "prompt_version": "p7", "ai_model": "gpt-6.2-sol", "ai_provider": "openai", "metrics_version": "m2", "title_rule_version": "v1", "title_prompt_version": "p2"}
+{"status": "ok", "version": "0.5.0", "rule_version": "v4.2", "prompt_version": "p7", "ai_model": "gpt-6.2-sol", "ai_provider": "openai", "metrics_version": "m2", "title_rule_version": "v1", "title_prompt_version": "p2"}
 ```
 
 Ghi `rule_version` và `prompt_version` cùng kết quả: hai số này đổi nghĩa là agent đổi luật hoặc lời dặn AI, nên chấm lại. `prompt_versions` cho biết bản nào dùng cho loại ảnh nào; mỗi màu AI đã xem ghi bản thật sự đã dùng ở `ai_review.prompt_version`. `ai_model` là model GPT agent dùng cho ca khó, `ai_provider` là đường gọi (`openai` hoặc `codex`); mỗi màu AI đã xem cũng ghi model trong `ai_review.model`.
@@ -241,6 +242,7 @@ curl -s "$DESIGN_CLASSIFIER_URL/v1/design-classifications/$ID" -H "Authorization
 | HTTP | `error.code` | Khi nào | Bên gọi làm gì |
 |---|---|---|---|
 | 400 | `invalid_input` | Link không phải `https`, trỏ vào mạng nội bộ, tên miền không có, hoặc không phải file PNG; kiểu áo không có trong bảng chuẩn, hoặc **không màu nào** có trong bảng chuẩn (màu lạ lẫn trong màu đúng thì chỉ bị bỏ qua: `status: unknown_color`) | Sửa request; không thử lại |
+| 400 | `style_paused` | Chỉ `/v1/listing-drafts`: mã áo đang bị chặn (C1567 ngừng bán, C1566 chưa duyệt) | Báo người dùng chọn áo khác; không thử lại |
 | 401 | `unauthorized` | Thiếu hoặc sai khoá | Kiểm `DESIGN_CLASSIFIER_API_KEY` của môi trường đó; không thử lại |
 | 404 | `not_found` | Không có lượt phân loại này, hoặc sai đường dẫn | Không thử lại |
 | 409 | `idempotency_conflict` | `Idempotency-Key` đã dùng cho file, kiểu áo hay màu khác | Dùng khoá khác cho request khác |
@@ -324,3 +326,18 @@ Các trường chữ khác tối đa 120 ký tự và không được chứa lin
 - Muốn seller bấm "gợi ý lại" thì đổi số cuối của `Idempotency-Key`; cùng khoá sẽ nhận lại kết quả cũ.
 - Đo thật 3 lượt qua Codex: 17–19 giây mỗi lượt. Title bị loại hết phải viết lại thì lâu hơn. Hỏi lại cách 5 giây, tối đa 10 phút.
 - Lỗi HTTP như mục 6.
+
+## 10. Tạo bản nháp listing
+
+```bash
+curl -s --max-time 90 -X POST "$DESIGN_CLASSIFIER_URL/v1/listing-drafts" \
+  -H "Authorization: Bearer $DESIGN_CLASSIFIER_API_KEY" \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: <design_file_id>:<sha256>:listing:1" \
+  -d '{"title": "Mama Bear Comfort Colors Shirt", "design_url": "<link PNG>", "product_type": "tshirt"}'
+
+curl -s "$DESIGN_CLASSIFIER_URL/v1/listing-drafts/<id>" -H "Authorization: Bearer $DESIGN_CLASSIFIER_API_KEY"
+```
+
+`product_type`: `tshirt`, `sweatshirt`, `hoodie`. Một lượt mất khoảng 3–5 phút. Từng trường, cách chọn mã áo và màu, danh sách mã bị chặn:
+[api-tao-listing.md](api-tao-listing.md).

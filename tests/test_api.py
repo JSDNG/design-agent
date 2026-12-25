@@ -150,7 +150,7 @@ class ApiTest(ApiCase):
     def test_ai_sees_only_the_hard_colour(self):
         result = self.check(colors=["BLACK", "SAND"]).json()["result"]
         black, sand = result["colors"]
-        self.assertEqual(self.sent, [f"{result['design_id']}-SAND.png"])
+        self.assertEqual(self.sent, [f"{result['design_id']}-Hoodie-SAND.png"])
         self.assertEqual((sand["label"], sand["decision_source"], sand["ai_review"]["prompt_version"],
                           sand["ai_review"]["model"], sand["seller_view"]), ("can_nhac", "ai_review", "p7", "gpt-thu", "khong_hien"))
         self.assertIsNone(black["ai_review"])

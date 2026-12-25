@@ -27,11 +27,12 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from agents.color_classifier import decision, shortlist, vision
 from agents.title_writer import checker, writer
-from app.core import classifier, jobs, titles
+from app.core import classifier, colors, jobs, listings, titles
 from app.core.config import MIN_KEY_LENGTH, VERSION, Settings
 from app.core.joblog import JobLog, JobLogHandler
 from app.schemas.classifications import (MAX_COLORS, ClassificationRequest, ClassificationResult, ColorShortlist,
                                           DesignClassification, ErrorBody, Health, ShortlistRequest)
+from app.schemas.listings import ListingDraft, ListingDraftRequest, ListingDraftResult
 from app.schemas.titles import TitleSuggestion, TitleSuggestionRequest, TitleSuggestionResult
 from tools.contrast_analysis import metrics
 
@@ -90,19 +91,43 @@ def get_title_runner():
                           JobLog(settings.logs_dir))
 
 
+@lru_cache
+def get_listing_service():
+    return listings.ListingService(catalog=listings.Catalog.load(colors.load()), colors=get_service(), titles=get_title_service())
+
+
+def listing_processor(listing_service):
+    """Xử lý một lượt tạo bản nháp listing (design đã tải lúc nhận); trả kết quả dạng ListingDraftResult."""
+    def process(request):
+        design = listing_service.colors.design_path(request["design_sha256"])
+        draft = listing_service.draft(design, request["style_code"], request["title"])
+        return ListingDraftResult.from_draft(draft).model_dump(mode="json")
+    return process
+
+
+@lru_cache
+def get_listing_runner():
+    """Hàng đợi riêng: một lượt chấm mọi màu của mã áo và viết title, lâu hơn hẳn hai loại kia."""
+    settings = get_settings()
+    store = jobs.JobStore(settings.listing_queue_path)
+    return jobs.JobRunner(store, listing_processor(get_listing_service()), settings.listing_workers, JobLog(settings.logs_dir))
+
+
 @contextlib.asynccontextmanager
 async def lifespan(app):
-    runner, title_runner = get_runner(), get_title_runner()
+    runner, title_runner, listing_runner = get_runner(), get_title_runner(), get_listing_runner()
     capture = JobLogHandler(runner.journal)  # log trong lúc xử lý một lượt → logs/<id>.jsonl
     logging.getLogger().addHandler(capture)
     runner.start()
     title_runner.start()
-    log.info("Server agent sẵn sàng tại %s: %s luồng phân loại, %s luồng viết title, nhật ký theo id ở %s",
-             get_settings().public_url or "(chưa đặt AGENT_URL)", runner.workers, title_runner.workers,
+    listing_runner.start()
+    log.info("Server agent sẵn sàng tại %s: %s luồng phân loại, %s luồng viết title, %s luồng tạo listing, nhật ký theo id ở %s",
+             get_settings().public_url or "(chưa đặt AGENT_URL)", runner.workers, title_runner.workers, listing_runner.workers,
              runner.journal.folder)
     yield
     runner.stop()
     title_runner.stop()
+    listing_runner.stop()
     logging.getLogger().removeHandler(capture)
 
 
@@ -120,7 +145,7 @@ def openapi_servers(settings):
 
 app = FastAPI(title="Design Color Agent", version=VERSION, lifespan=lifespan, **docs_urls(get_settings()),
               **openapi_servers(get_settings()),
-              description="Phân loại design theo từng màu áo: Hợp / Cân nhắc / Không hợp. Viết gợi ý title TikTok Shop US từ design. Chỉ gợi ý; không ghi database của hệ thống gọi.\n\n"
+              description="Phân loại design theo từng màu áo: Hợp / Cân nhắc / Không hợp. Viết gợi ý title TikTok Shop US từ design. Tạo bản nháp listing. Chỉ gợi ý; không ghi database của hệ thống gọi.\n\n"
                           "Mọi đường dẫn `/v1/*` cần khoá: bấm **Authorize**, dán `AGENT_API_KEY` (không gõ chữ Bearer).")
 
 # Header an toàn cho mọi response: không đoán kiểu nội dung, không lưu cache (kết quả phân loại), không nhúng khung,
@@ -141,6 +166,8 @@ SettingsDep = Annotated[Settings, Depends(get_settings)]
 Service = Annotated[classifier.ClassificationService, Depends(get_service)]
 Runner = Annotated[jobs.JobRunner, Depends(get_runner)]
 TitleRunner = Annotated[jobs.JobRunner, Depends(get_title_runner)]
+Listings = Annotated[listings.ListingService, Depends(get_listing_service)]
+ListingRunner = Annotated[jobs.JobRunner, Depends(get_listing_runner)]
 
 
 KEY_DESCRIPTION = "AGENT_API_KEY, gửi trong header `Authorization: Bearer <khoá>`."
@@ -163,7 +190,8 @@ Authorized = [Depends(require_key)]
 
 # Mọi lỗi trả cùng dạng ErrorBody: {"error": {"code", "message", "details"?}} (Microsoft REST API Guidelines).
 # Bên gọi phân loại bằng code.
-DOMAIN_ERRORS = {classifier.InputError: (400, "invalid_input"), classifier.DownloadError: (502, "download_failed"),
+DOMAIN_ERRORS = {classifier.InputError: (400, "invalid_input"), listings.StylePaused: (400, "style_paused"),
+                 classifier.DownloadError: (502, "download_failed"),
                  classifier.AiUnavailable: (503, "ai_unavailable"), jobs.IdempotencyConflict: (409, "idempotency_conflict")}
 HTTP_CODES = {401: "unauthorized", 404: "not_found", 405: "method_not_allowed"}
 # Câu mặc định (tiếng Anh) của Starlette khi không có đường dẫn hay sai phương thức.
@@ -318,6 +346,35 @@ def get_title_suggestion(suggestion_id: str, runner: TitleRunner):
     if job is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, "Không có lượt gợi ý title này")
     return TitleSuggestion.from_job(job)
+
+
+@app.post("/v1/listing-drafts", response_model=ListingDraft, status_code=status.HTTP_202_ACCEPTED, dependencies=Authorized,
+          responses={200: {"model": ListingDraft, "description": "Idempotency-Key đã có với cùng file, title và loại áo: trả lượt cũ"},
+                     **_errors(400, 401, 409, 422, 502, 503)})
+def create_listing_draft(request: ListingDraftRequest, service: Service, listing_service: Listings, runner: ListingRunner,
+                         response: Response, idempotency_key: Annotated[str | None, Header(max_length=200)] = None):
+    """Nhận một lượt tạo bản nháp listing, xử lý nền: chọn mã áo, viết 3 title, chấm mọi màu của mã áo và lấy tối đa 10 màu
+    Hợp, kèm mô tả, giá, tồn kho, kiện hàng. Mã áo ngừng bán (vd. C1567) bị từ chối trước khi tải design: `style_paused`."""
+    product = listing_service.catalog.pick(request.product_type, request.title)
+    service.validate_ai()
+    design = service.fetch(request.design_url)
+    queued = {"design_sha256": design.stem, "style_code": product.style_code, "title": request.title}
+    job, created = runner.store.create(queued, idempotency_key)
+    runner.record(job["job_id"], "received" if created else "repeated", request=queued, idempotency_key=idempotency_key)
+    if created:
+        runner.wake()
+    else:
+        response.status_code = status.HTTP_200_OK
+    return ListingDraft.from_job(job)
+
+
+@app.get("/v1/listing-drafts/{draft_id}", response_model=ListingDraft, dependencies=Authorized, responses=_errors(401, 404, 422))
+def get_listing_draft(draft_id: str, runner: ListingRunner):
+    """`draft_id` là trường `id` của lượt tạo bản nháp."""
+    job = runner.store.get(draft_id)
+    if job is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Không có bản nháp listing này")
+    return ListingDraft.from_job(job)
 
 
 def _loopback(host):

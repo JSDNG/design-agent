@@ -83,6 +83,7 @@ Mọi đường dẫn `/v1/*` cần header `Authorization: Bearer <AGENT_API_KEY
 | `GET /v1/styles` | Mã kiểu áo → tên màu agent kiểm được (theo bảng chuẩn) |
 | `POST /v1/color-shortlists` | Chọn sơ bộ màu khi tạo mockup: đo một mặt design trên màu bán chạy của kiểu áo, bỏ màu code đo là chìm rõ, giữ tối đa `limit` (mặc định 10) theo thứ tự bán chạy. Trả **200** ngay, không xếp hàng, không gọi AI. Xem mục 4.5 |
 | `POST /v1/title-suggestions`, `GET /v1/title-suggestions/{suggestion_id}` | Gợi ý 3 title TikTok Shop US từ design, xử lý nền, hàng đợi riêng (`title-queue.sqlite`). Chưa kiểm chất lượng, chưa mở cho seller. Xem [api-curl.md](api-curl.md) mục 9 |
+| `POST /v1/listing-drafts`, `GET /v1/listing-drafts/{draft_id}` | Tạo bản nháp listing: 3 title, mô tả, tối đa 10 màu Hợp, giá, kiện hàng. Hàng đợi riêng (`listing-queue.sqlite`). Xem [api-tao-listing.md](api-tao-listing.md) |
 | `GET /health` | `version` của server, `rule_version`, `prompt_version` (bản cho ảnh mockup), `prompt_versions` (loại ảnh → bản), `ai_model`, `ai_provider`, `metrics_version` đang chạy |
 | `POST /v1/instant-classifications` | **Chỉ để người thử:** tải file PNG lên (multipart), đợi kết quả ngay trong response. Hệ thống gọi dùng `/v1/design-classifications` |
 
@@ -167,6 +168,7 @@ Lượt phân loại xong (`GET /v1/design-classifications/{classification_id}`)
 | `OPENAI_MODEL` | Model GPT (cả openai và codex), bỏ trống là `gpt-6.2-sol`. Lời dặn p6, p7 kiểm với model này: đổi model thì chấm lại bộ test trước khi tin kết quả |
 | `AGENT_WORKERS` | Số lượt phân loại xử lý cùng lúc (mặc định 2) |
 | `AGENT_TITLE_WORKERS` | Số lượt gợi ý title xử lý cùng lúc (mặc định 1), tính riêng với `AGENT_WORKERS` |
+| `AGENT_LISTING_WORKERS` | Số lượt tạo bản nháp listing xử lý cùng lúc (mặc định 1), tính riêng |
 | `AGENT_DATA_DIR` | Thư mục duy nhất server ghi: `queue.sqlite` (hàng đợi), `designs/` (file design theo sha256), `runs/` (nhật ký, ảnh ghép), `logs/` (nhật ký theo id lượt phân loại). Mặc định `data/` của repo; image Docker đặt `/app/data`. Không tự xoá: đĩa đầy thì xoá file cũ trong `designs/` và `runs/images/` |
 | `AGENT_PORT` | Chỉ cho Docker: cổng trên máy chủ, mở ở 127.0.0.1 (mặc định 8002) |
 | `AGENT_DOCS` | `true` thì bật trang thử `/docs` (nút **Authorize**, dán khoá) và `/openapi.json`. Mặc định tắt; máy chủ thật để tắt |

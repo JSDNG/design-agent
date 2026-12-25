@@ -63,7 +63,7 @@ def previews(design, result, mockups, out_dir=OUT_DIR):
     for color in result["colors"]:
         name = color["name"]
         if name in mockups:
-            pair_id = f"{result['design_id']}-{name.replace(' ', '_')}"
+            pair_id = f"{result['design_id']}-{result['product_style']}-{name.replace(' ', '_')}"
             images[name] = mockup.compose(Path(design).resolve(), mockups[name], out_dir / "images" / f"{pair_id}.png")
     return images
 

@@ -65,8 +65,11 @@ class PreviewTest(unittest.TestCase):
             images = workflow.previews(design, result, {"BLACK": mockup.Mockup(shirt, (50, 40, 100, 120))},
                                        Path(folder) / "out")
             self.assertEqual(set(images), {"BLACK"})
-            self.assertEqual(images["BLACK"].name, f"{result['design_id']}-BLACK.png")
+            self.assertEqual(images["BLACK"].name, f"{result['design_id']}-Hoodie-BLACK.png")
             self.assertEqual(Image.open(images["BLACK"]).size, (200, 200))
+            other = workflow.previews(design, {**result, "product_style": "TShirt"}, {"BLACK": mockup.Mockup(shirt, (50, 40, 100, 120))},
+                                      Path(folder) / "out")
+            self.assertNotEqual(images["BLACK"], other["BLACK"], "hai kiểu áo cùng màu không được ghi đè ảnh của nhau")
 
 
 def pending(result):

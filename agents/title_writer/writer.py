@@ -160,6 +160,8 @@ def validate(answer):
     titles = answer.get("titles") if isinstance(answer, dict) else None
     if not isinstance(titles, list) or not titles:
         raise ValueError("thiếu danh sách titles")
+    if len(titles) != OPTIONS:
+        raise ValueError("phải có đúng {} title".format(OPTIONS))
     for entry in titles:
         if not isinstance(entry, dict) or not str(entry.get("title", "")).strip():
             raise ValueError("có mục title rỗng hoặc sai kiểu")

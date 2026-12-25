@@ -1,0 +1,600 @@
+{
+  "note": "Sinh phần description, sizes, package bằng tools/listing_products.py. active=false là chặn: API trả 400 style_paused. Mở lại mã áo: đọc docs/integration/api-tao-listing.md mục 6.",
+  "currency": "USD",
+  "package": {
+    "weight_g": 272,
+    "length_cm": 30,
+    "width_cm": 23,
+    "height_cm": 3
+  },
+  "styles": {
+    "G5000": {
+      "name": "Gildan® Heavy Cotton T-Shirt",
+      "product_type": "tshirt",
+      "category": "T-Shirt",
+      "comfort_colors": false,
+      "active": true,
+      "paused_reason": null,
+      "description": [
+        "A classic everyday tee with a comfortable fit and durable cotton fabric. Every item is made to order and printed with care, especially for you.",
+        "",
+        "✦ PRODUCT DETAILS",
+        "",
+        "- Fabric weight: 5.3 oz./yd² (US), 8.8 oz./L yd (CA)",
+        "- 100% cotton; Antique colors and Sport Grey are 90% cotton / 10% polyester, and Ash Grey is 99% cotton / 1% polyester",
+        "- Classic unisex fit",
+        "- Ribbed collar",
+        "- Taped neck and shoulders for comfort and durability",
+        "- Made with OEKO-TEX® certified low-impact dyes",
+        "- Made by a member of the U.S. Cotton Trust Protocol",
+        "",
+        "✦ PRINT QUALITY",
+        "",
+        "Our artwork is digitally printed directly onto the fabric for crisp details and a smooth finish. The design is printed, not embroidered. Proper care helps preserve the print through regular wear and washing.",
+        "",
+        "✦ SIZING & FIT",
+        "",
+        "This garment features a classic unisex fit. Choose your usual size for the intended fit, or size up for a looser, oversized look.",
+        "",
+        "Lay your favorite garment flat and measure its width (armpit to armpit) and length (top to bottom). Compare these measurements with the size chart in the listing images before ordering.",
+        "",
+        "✦ HOW TO ORDER",
+        "",
+        "Select your preferred size and color, then add the item to your cart and complete checkout.",
+        "",
+        "✦ CARE INSTRUCTIONS",
+        "",
+        "- Machine wash cold, inside out, on a gentle cycle.",
+        "- Hang dry in the shade for best results, or tumble dry on low.",
+        "- Do not iron directly over the design.",
+        "",
+        "✦ PRODUCTION & SHIPPING",
+        "",
+        "- Estimated production: 4–12 hours.",
+        "- Estimated standard shipping: 3–6 business days after production.",
+        "",
+        "Delivery estimates may vary during holidays or carrier delays.",
+        "",
+        "✦ RETURNS & EXCHANGES",
+        "",
+        "As each item is made to order, returns or exchanges due to incorrect size selection are not accepted, except where required by applicable law or marketplace policies. If your item arrives damaged, defective, or incorrect, please contact us so we can help.",
+        "",
+        "✦ THANK YOU",
+        "",
+        "Thank you for supporting our store! If you have any questions, please feel free to reach out. We are happy to help."
+      ],
+      "sizes": [
+        {
+          "size": "S",
+          "price": "19.99",
+          "stock": 999
+        },
+        {
+          "size": "M",
+          "price": "19.99",
+          "stock": 999
+        },
+        {
+          "size": "L",
+          "price": "19.99",
+          "stock": 999
+        },
+        {
+          "size": "XL",
+          "price": "19.99",
+          "stock": 999
+        },
+        {
+          "size": "2XL",
+          "price": "21.99",
+          "stock": 999
+        },
+        {
+          "size": "3XL",
+          "price": "23.99",
+          "stock": 999
+        },
+        {
+          "size": "4XL",
+          "price": "24.99",
+          "stock": 999
+        },
+        {
+          "size": "5XL",
+          "price": "24.99",
+          "stock": 999
+        }
+      ]
+    },
+    "G18000": {
+      "name": "Gildan® Heavy Blend Sweatshirt",
+      "product_type": "sweatshirt",
+      "category": "Sweatshirt",
+      "comfort_colors": false,
+      "active": true,
+      "paused_reason": null,
+      "description": [
+        "Stay cozy in a classic crewneck sweatshirt ideal for everyday wear and layering. Every item is made to order and printed with care, especially for you.",
+        "",
+        "✦ PRODUCT DETAILS",
+        "",
+        "- Fabric weight: 8 oz./yd² (US), 13.3 oz./L yd (CA)",
+        "- 50% cotton, 50% polyester (Heather Sport colors: 60% polyester, 40% cotton)",
+        "- Classic unisex fit",
+        "- Ribbed collar, cuffs and waistband with spandex for stretch and recovery",
+        "- Tear-away label",
+        "",
+        "✦ PRINT QUALITY",
+        "",
+        "Our artwork is digitally printed directly onto the fabric for crisp details and a smooth finish. The design is printed, not embroidered. Proper care helps preserve the print through regular wear and washing.",
+        "",
+        "✦ SIZING & FIT",
+        "",
+        "This garment features a classic unisex fit. Choose your usual size for the intended fit, or size up for a looser, oversized look.",
+        "",
+        "Lay your favorite garment flat and measure its width (armpit to armpit) and length (top to bottom). Compare these measurements with the size chart in the listing images before ordering.",
+        "",
+        "✦ HOW TO ORDER",
+        "",
+        "Select your preferred size and color, then add the item to your cart and complete checkout.",
+        "",
+        "✦ CARE INSTRUCTIONS",
+        "",
+        "- Machine wash cold, inside out, on a gentle cycle.",
+        "- Hang dry in the shade for best results, or tumble dry on low.",
+        "- Do not iron directly over the design.",
+        "",
+        "✦ PRODUCTION & SHIPPING",
+        "",
+        "- Estimated production: 4–12 hours.",
+        "- Estimated standard shipping: 3–6 business days after production.",
+        "",
+        "Delivery estimates may vary during holidays or carrier delays.",
+        "",
+        "✦ RETURNS & EXCHANGES",
+        "",
+        "As each item is made to order, returns or exchanges due to incorrect size selection are not accepted, except where required by applicable law or marketplace policies. If your item arrives damaged, defective, or incorrect, please contact us so we can help.",
+        "",
+        "✦ THANK YOU",
+        "",
+        "Thank you for supporting our store! If you have any questions, please feel free to reach out. We are happy to help."
+      ],
+      "sizes": [
+        {
+          "size": "S",
+          "price": "27.99",
+          "stock": 999
+        },
+        {
+          "size": "M",
+          "price": "27.99",
+          "stock": 999
+        },
+        {
+          "size": "L",
+          "price": "27.99",
+          "stock": 999
+        },
+        {
+          "size": "XL",
+          "price": "27.99",
+          "stock": 999
+        },
+        {
+          "size": "2XL",
+          "price": "29.99",
+          "stock": 999
+        },
+        {
+          "size": "3XL",
+          "price": "31.99",
+          "stock": 999
+        },
+        {
+          "size": "4XL",
+          "price": "32.99",
+          "stock": 999
+        },
+        {
+          "size": "5XL",
+          "price": "33.99",
+          "stock": 999
+        }
+      ]
+    },
+    "G18500": {
+      "name": "Gildan® Heavy Blend Hoodie",
+      "product_type": "hoodie",
+      "category": "Hoodie",
+      "comfort_colors": false,
+      "active": true,
+      "paused_reason": null,
+      "description": [
+        "Enjoy everyday warmth in a comfortable pullover hoodie with a handy front pocket. Every item is made to order and printed with care, especially for you.",
+        "",
+        "✦ PRODUCT DETAILS",
+        "",
+        "- Fabric weight: 8 oz./yd² (US), 13.5 oz./L yd (CA)",
+        "- 50% cotton, 50% polyester (Heather Sport colors: 60% polyester, 40% cotton)",
+        "- Classic unisex fit",
+        "- Double-lined hood with matching drawcord",
+        "- Front pouch pocket",
+        "- Ribbed cuffs and waistband with spandex for stretch and recovery",
+        "- Tear-away label",
+        "",
+        "✦ PRINT QUALITY",
+        "",
+        "Our artwork is digitally printed directly onto the fabric for crisp details and a smooth finish. The design is printed, not embroidered. Proper care helps preserve the print through regular wear and washing.",
+        "",
+        "✦ SIZING & FIT",
+        "",
+        "This garment features a classic unisex fit. Choose your usual size for the intended fit, or size up for a looser, oversized look.",
+        "",
+        "Lay your favorite garment flat and measure its width (armpit to armpit) and length (top to bottom). Compare these measurements with the size chart in the listing images before ordering.",
+        "",
+        "✦ HOW TO ORDER",
+        "",
+        "Select your preferred size and color, then add the item to your cart and complete checkout.",
+        "",
+        "✦ CARE INSTRUCTIONS",
+        "",
+        "- Machine wash cold, inside out, on a gentle cycle.",
+        "- Hang dry in the shade for best results, or tumble dry on low.",
+        "- Do not iron directly over the design.",
+        "",
+        "✦ PRODUCTION & SHIPPING",
+        "",
+        "- Estimated production: 4–12 hours.",
+        "- Estimated standard shipping: 3–6 business days after production.",
+        "",
+        "Delivery estimates may vary during holidays or carrier delays.",
+        "",
+        "✦ RETURNS & EXCHANGES",
+        "",
+        "As each item is made to order, returns or exchanges due to incorrect size selection are not accepted, except where required by applicable law or marketplace policies. If your item arrives damaged, defective, or incorrect, please contact us so we can help.",
+        "",
+        "✦ THANK YOU",
+        "",
+        "Thank you for supporting our store! If you have any questions, please feel free to reach out. We are happy to help."
+      ],
+      "sizes": [
+        {
+          "size": "S",
+          "price": "29.99",
+          "stock": 999
+        },
+        {
+          "size": "M",
+          "price": "29.99",
+          "stock": 999
+        },
+        {
+          "size": "L",
+          "price": "29.99",
+          "stock": 999
+        },
+        {
+          "size": "XL",
+          "price": "29.99",
+          "stock": 999
+        },
+        {
+          "size": "2XL",
+          "price": "31.99",
+          "stock": 999
+        },
+        {
+          "size": "3XL",
+          "price": "33.99",
+          "stock": 999
+        },
+        {
+          "size": "4XL",
+          "price": "34.99",
+          "stock": 999
+        },
+        {
+          "size": "5XL",
+          "price": "34.99",
+          "stock": 999
+        }
+      ]
+    },
+    "C1717": {
+      "name": "Comfort Colors® Garment-Dyed T-Shirt",
+      "product_type": "tshirt",
+      "category": "T-Shirt",
+      "comfort_colors": true,
+      "active": true,
+      "paused_reason": null,
+      "description": [
+        "Enjoy a soft, lived-in feel and vintage-inspired style with this relaxed heavyweight cotton tee. Every item is made to order and printed with care, especially for you.",
+        "",
+        "✦ PRODUCT DETAILS",
+        "",
+        "- Fabric weight: 6.1 oz./yd² (US), 10 oz./L yd (CA)",
+        "- 100% ring-spun cotton with cotton threads",
+        "- Garment-dyed for a soft, lived-in feel and minimal shrinkage at home",
+        "- Relaxed unisex fit",
+        "- Topstitched, classic-width ribbed collar",
+        "- Shoulder-to-shoulder twill tape",
+        "- Signature twill label",
+        "- Made with OEKO-TEX® certified low-impact dyes",
+        "- Made by a member of the U.S. Cotton Trust Protocol",
+        "- Clean pigment dye colors are salt-free",
+        "",
+        "✦ PRINT QUALITY",
+        "",
+        "Our artwork is digitally printed directly onto the fabric for crisp details and a smooth finish. The design is printed, not embroidered. Proper care helps preserve the print through regular wear and washing.",
+        "",
+        "✦ SIZING & FIT",
+        "",
+        "This garment features a relaxed unisex fit. Choose your usual size for the intended fit, or size up for a looser, oversized look.",
+        "",
+        "Lay your favorite garment flat and measure its width (armpit to armpit) and length (top to bottom). Compare these measurements with the size chart in the listing images before ordering.",
+        "",
+        "✦ HOW TO ORDER",
+        "",
+        "Select your preferred size and color, then add the item to your cart and complete checkout.",
+        "",
+        "✦ CARE INSTRUCTIONS",
+        "",
+        "- Machine wash cold, inside out, on a gentle cycle.",
+        "- Hang dry in the shade for best results, or tumble dry on low.",
+        "- Do not iron directly over the design.",
+        "",
+        "✦ PRODUCTION & SHIPPING",
+        "",
+        "- Estimated production: 4–12 hours.",
+        "- Estimated standard shipping: 3–6 business days after production.",
+        "",
+        "Delivery estimates may vary during holidays or carrier delays.",
+        "",
+        "✦ RETURNS & EXCHANGES",
+        "",
+        "As each item is made to order, returns or exchanges due to incorrect size selection are not accepted, except where required by applicable law or marketplace policies. If your item arrives damaged, defective, or incorrect, please contact us so we can help.",
+        "",
+        "✦ THANK YOU",
+        "",
+        "Thank you for supporting our store! If you have any questions, please feel free to reach out. We are happy to help."
+      ],
+      "sizes": [
+        {
+          "size": "S",
+          "price": "24.99",
+          "stock": 999
+        },
+        {
+          "size": "M",
+          "price": "24.99",
+          "stock": 999
+        },
+        {
+          "size": "L",
+          "price": "24.99",
+          "stock": 999
+        },
+        {
+          "size": "XL",
+          "price": "24.99",
+          "stock": 999
+        },
+        {
+          "size": "2XL",
+          "price": "26.99",
+          "stock": 999
+        },
+        {
+          "size": "3XL",
+          "price": "28.99",
+          "stock": 999
+        },
+        {
+          "size": "4XL",
+          "price": "29.99",
+          "stock": 999
+        },
+        {
+          "size": "5XL",
+          "price": "29.99",
+          "stock": 999
+        }
+      ]
+    },
+    "C1566": {
+      "name": "Comfort Colors® Garment-Dyed Sweatshirt",
+      "product_type": "sweatshirt",
+      "category": "Sweatshirt",
+      "comfort_colors": true,
+      "active": false,
+      "paused_reason": "chưa duyệt thông số trong mô tả",
+      "description": [
+        "A cozy heavyweight crewneck with a soft, washed finish and an easygoing vintage look. Every item is made to order and printed with care, especially for you.",
+        "",
+        "✦ PRODUCT DETAILS",
+        "",
+        "- Fabric weight: 9.5 oz./yd² (US)",
+        "- 80% ring-spun cotton, 20% polyester",
+        "- Garment-dyed fabric",
+        "- Relaxed unisex fit",
+        "- Ribbed collar, cuffs and waistband",
+        "- Twill neck tape",
+        "",
+        "✦ PRINT QUALITY",
+        "",
+        "Our artwork is digitally printed directly onto the fabric for crisp details and a smooth finish. The design is printed, not embroidered. Proper care helps preserve the print through regular wear and washing.",
+        "",
+        "✦ SIZING & FIT",
+        "",
+        "This garment features a relaxed unisex fit. Choose your usual size for the intended fit, or size up for a looser, oversized look.",
+        "",
+        "Lay your favorite garment flat and measure its width (armpit to armpit) and length (top to bottom). Compare these measurements with the size chart in the listing images before ordering.",
+        "",
+        "✦ HOW TO ORDER",
+        "",
+        "Select your preferred size and color, then add the item to your cart and complete checkout.",
+        "",
+        "✦ CARE INSTRUCTIONS",
+        "",
+        "- Machine wash cold, inside out, on a gentle cycle.",
+        "- Hang dry in the shade for best results, or tumble dry on low.",
+        "- Do not iron directly over the design.",
+        "",
+        "✦ PRODUCTION & SHIPPING",
+        "",
+        "- Estimated production: 4–12 hours.",
+        "- Estimated standard shipping: 3–6 business days after production.",
+        "",
+        "Delivery estimates may vary during holidays or carrier delays.",
+        "",
+        "✦ RETURNS & EXCHANGES",
+        "",
+        "As each item is made to order, returns or exchanges due to incorrect size selection are not accepted, except where required by applicable law or marketplace policies. If your item arrives damaged, defective, or incorrect, please contact us so we can help.",
+        "",
+        "✦ THANK YOU",
+        "",
+        "Thank you for supporting our store! If you have any questions, please feel free to reach out. We are happy to help."
+      ],
+      "sizes": [
+        {
+          "size": "S",
+          "price": "30.99",
+          "stock": 999
+        },
+        {
+          "size": "M",
+          "price": "30.99",
+          "stock": 999
+        },
+        {
+          "size": "L",
+          "price": "30.99",
+          "stock": 999
+        },
+        {
+          "size": "XL",
+          "price": "30.99",
+          "stock": 999
+        },
+        {
+          "size": "2XL",
+          "price": "32.99",
+          "stock": 999
+        },
+        {
+          "size": "3XL",
+          "price": "34.99",
+          "stock": 999
+        },
+        {
+          "size": "4XL",
+          "price": "35.99",
+          "stock": 999
+        },
+        {
+          "size": "5XL",
+          "price": "36.99",
+          "stock": 999
+        }
+      ]
+    },
+    "C1567": {
+      "name": "Comfort Colors® Garment-Dyed Hoodie",
+      "product_type": "hoodie",
+      "category": "Hoodie",
+      "comfort_colors": true,
+      "active": false,
+      "paused_reason": "đang tạm ngừng bán",
+      "description": [
+        "Wrap up in heavyweight fleece with a soft, garment-dyed finish and relaxed silhouette, perfect for casual layering. Every item is made to order and printed with care, especially for you.",
+        "",
+        "✦ PRODUCT DETAILS",
+        "",
+        "- Fabric weight: 9.5 oz./yd² (US)",
+        "- 80% ring-spun cotton, 20% polyester",
+        "- Garment-dyed fabric",
+        "- Relaxed unisex fit",
+        "- Jersey-lined hood with drawcord",
+        "- Front pouch pocket",
+        "- Ribbed cuffs and hem",
+        "",
+        "✦ PRINT QUALITY",
+        "",
+        "Our artwork is digitally printed directly onto the fabric for crisp details and a smooth finish. The design is printed, not embroidered. Proper care helps preserve the print through regular wear and washing.",
+        "",
+        "✦ SIZING & FIT",
+        "",
+        "This garment features a relaxed unisex fit. Choose your usual size for the intended fit, or size up for a looser, oversized look.",
+        "",
+        "Lay your favorite garment flat and measure its width (armpit to armpit) and length (top to bottom). Compare these measurements with the size chart in the listing images before ordering.",
+        "",
+        "✦ HOW TO ORDER",
+        "",
+        "Select your preferred size and color, then add the item to your cart and complete checkout.",
+        "",
+        "✦ CARE INSTRUCTIONS",
+        "",
+        "- Machine wash cold, inside out, on a gentle cycle.",
+        "- Hang dry in the shade for best results, or tumble dry on low.",
+        "- Do not iron directly over the design.",
+        "",
+        "✦ PRODUCTION & SHIPPING",
+        "",
+        "- Estimated production: 4–12 hours.",
+        "- Estimated standard shipping: 3–6 business days after production.",
+        "",
+        "Delivery estimates may vary during holidays or carrier delays.",
+        "",
+        "✦ RETURNS & EXCHANGES",
+        "",
+        "As each item is made to order, returns or exchanges due to incorrect size selection are not accepted, except where required by applicable law or marketplace policies. If your item arrives damaged, defective, or incorrect, please contact us so we can help.",
+        "",
+        "✦ THANK YOU",
+        "",
+        "Thank you for supporting our store! If you have any questions, please feel free to reach out. We are happy to help."
+      ],
+      "sizes": [
+        {
+          "size": "S",
+          "price": "32.99",
+          "stock": 999
+        },
+        {
+          "size": "M",
+          "price": "32.99",
+          "stock": 999
+        },
+        {
+          "size": "L",
+          "price": "32.99",
+          "stock": 999
+        },
+        {
+          "size": "XL",
+          "price": "32.99",
+          "stock": 999
+        },
+        {
+          "size": "2XL",
+          "price": "34.99",
+          "stock": 999
+        },
+        {
+          "size": "3XL",
+          "price": "36.99",
+          "stock": 999
+        },
+        {
+          "size": "4XL",
+          "price": "37.99",
+          "stock": 999
+        },
+        {
+          "size": "5XL",
+          "price": "37.99",
+          "stock": 999
+        }
+      ]
+    }
+  }
+}
