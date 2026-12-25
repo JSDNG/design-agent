@@ -18,7 +18,7 @@ from app.core.titles import TitleService
 log = logging.getLogger("agent.listings")
 
 PRODUCTS = Path(__file__).resolve().parents[2] / "configs/listing-products.json"
-MAX_LISTING_COLORS = 10
+MAX_LISTING_COLORS = 9  # listing TikTok có tối đa 9 ảnh chính, mỗi màu bán cần một ảnh
 COMFORT_COLORS = "Comfort Colors"
 COMFORT_COLORS_PATTERN = re.compile(r"\bcomfort[\s-]*colou?rs?\b\s*®?", re.IGNORECASE)
 

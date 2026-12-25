@@ -353,7 +353,7 @@ def get_title_suggestion(suggestion_id: str, runner: TitleRunner):
                      **_errors(400, 401, 409, 422, 502, 503)})
 def create_listing_draft(request: ListingDraftRequest, service: Service, listing_service: Listings, runner: ListingRunner,
                          response: Response, idempotency_key: Annotated[str | None, Header(max_length=200)] = None):
-    """Nhận một lượt tạo bản nháp listing, xử lý nền: chọn mã áo, viết 3 title, chấm mọi màu của mã áo và lấy tối đa 10 màu
+    """Nhận một lượt tạo bản nháp listing, xử lý nền: chọn mã áo, viết 3 title, chấm mọi màu của mã áo và lấy tối đa 9 màu
     Hợp, kèm mô tả, giá, tồn kho, kiện hàng. Mã áo ngừng bán (vd. C1567) bị từ chối trước khi tải design: `style_paused`."""
     product = listing_service.catalog.pick(request.product_type, request.title)
     service.validate_ai()

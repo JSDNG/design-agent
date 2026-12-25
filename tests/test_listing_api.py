@@ -94,9 +94,9 @@ class ListingApiTest(unittest.TestCase):
         self.assertIn("everyday tee", result["description"])
         self.assertIn("\n\n✦ PRODUCT DETAILS\n\n- Fabric", result["description"])
 
-    def test_colors_are_top_ten_hop_with_hex(self):
+    def test_colors_are_top_nine_hop_with_hex(self):
         chosen = self.finish()["result"]["colors"]
-        self.assertEqual(len(chosen), 10)
+        self.assertEqual(len(chosen), 9)
         self.assertEqual(set(chosen[0]), {"color", "hex", "score", "decision_source"})
         scores = [color["score"] for color in chosen]
         self.assertEqual(scores, sorted(scores, reverse=True))

@@ -2,7 +2,7 @@
 
 Trạng thái: **đã có code** từ agent 0.5.0 (25/12/2026), chưa triển khai lên máy chủ. Các điểm cần xác nhận nằm ở mục 9.
 
-Gửi title gốc, link design và loại áo. Agent trả đủ một bản nháp listing: title mới, mô tả, danh mục, tối đa 10 màu, giá và tồn kho
+Gửi title gốc, link design và loại áo. Agent trả đủ một bản nháp listing: title mới, mô tả, danh mục, tối đa 9 màu, giá và tồn kho
 theo size, ảnh bảng size, kích thước kiện hàng. Agent không tự đăng bán.
 
 > **⛔ NHỚ CHẶN: Comfort Colors® Garment-Dyed Hoodie (C1567) đang ngừng bán.**
@@ -53,9 +53,9 @@ người dùng kiểm lại.
 2. **Viết title:** gọi agent title ở chế độ viết lại, với `original_title` là title gốc. Áo Comfort Colors thì gửi thêm
    `blank_brand: "Comfort Colors"`, để title được phép ghi tên hãng. Trả cả 3 title, tốt nhất trước.
 3. **Chấm màu:** chấm design trên **mọi màu** của mã áo, bằng agent phân loại màu hiện có. Code đo trước, ca khó mới gửi AI.
-4. **Chọn 10 màu:**
-   - Chỉ lấy màu **Hợp** (`hop`, 7–10 điểm). Bỏ màu Cân nhắc, Không hợp và màu chưa chấm được, dù chưa đủ 10.
-   - Xếp theo điểm từ cao xuống thấp, lấy tối đa 10.
+4. **Chọn 9 màu:**
+   - Chỉ lấy màu **Hợp** (`hop`, 7–10 điểm). Bỏ màu Cân nhắc, Không hợp và màu chưa chấm được, dù chưa đủ 9.
+   - Xếp theo điểm từ cao xuống thấp, lấy tối đa 9 (listing TikTok có tối đa 9 ảnh chính, mỗi màu một ảnh).
    - Bằng điểm thì ưu tiên màu bán chạy (`configs/colors/popular.json`), rồi tới thứ tự trong bảng màu. Việc này hay gặp vì nhiều màu cùng được 10 điểm.
 5. **Ghép phần cố định theo mã áo:** mô tả, danh mục, giá, tồn kho, vận chuyển.
 
@@ -112,7 +112,7 @@ Ví dụ rút gọn, số liệu màu và title chỉ để minh hoạ:
 }
 ```
 
-- `colors` có thể **ít hơn 10**: C1566 chỉ có 9 màu, hoặc design không Hợp trên nhiều màu.
+- `colors` có thể **ít hơn 9** khi design không Hợp trên nhiều màu.
 - `colors` rỗng nghĩa là không màu nào Hợp. Lượt vẫn `completed`, người dùng cần đổi design.
 - Mọi màu trong `colors` đều là Hợp, nên không trả nhãn và lý do. `decision_source`: `code` hoặc `ai_review`, để biết ai chấm.
 - Màu không được chọn **không trả ra**. Điểm và lý do của mọi màu vẫn ghi trong nhật ký trên máy agent (`runs.jsonl`).
@@ -181,7 +181,7 @@ AI lỗi ở **vài màu** thì bỏ các màu đó. Không chọn được màu
 | File | Việc |
 |---|---|
 | `configs/listing-products.json` | Mã áo, danh mục, mô tả, giá, tồn kho, kiện hàng, cờ `active`, link ảnh bảng size `size_chart_url` |
-| `app/core/listings.py` | Chọn mã áo, chọn 10 màu, ghép kết quả |
+| `app/core/listings.py` | Chọn mã áo, chọn 9 màu, ghép kết quả |
 | `app/schemas/listings.py` | Định dạng request và kết quả |
 | `app/api/main.py` | Hai API, hàng đợi riêng |
 | `app/core/config.py`, `.env.example` | `AGENT_LISTING_WORKERS` (mặc định 1) |

@@ -89,8 +89,8 @@ class PickColorsTest(unittest.TestCase):
                     scored("F", 9, source="gpt_vision"), scored("G", 10.0), scored("H", None, None, None, "error")]
         self.assertEqual([c["name"] for c in listings.pick_colors(measured, ["G", "C"])], ["G", "C", "A", "F", "B"])
 
-    def test_at_most_ten(self):
-        self.assertEqual(len(listings.pick_colors([scored(str(n), 9.0) for n in range(12)], [])), 10)
+    def test_at_most_nine(self):
+        self.assertEqual(len(listings.pick_colors([scored(str(n), 9.0) for n in range(12)], [])), 9)
 
 
 if __name__ == "__main__":

@@ -56,7 +56,7 @@ class ListingDraftResult(BaseModel):
     title_options: list[SuggestedTitle] = Field(description="3 title AI viết, tốt nhất trước, kèm mọi lỗi và gợi ý")
     title_note: str | None = None
     description: str = Field(description="Mô tả, chữ thường, xuống dòng bằng \\n")
-    colors: list[ListingColor] = Field(description="Tối đa 10 màu Hợp, điểm cao trước; rỗng khi không màu nào Hợp")
+    colors: list[ListingColor] = Field(description="Tối đa 9 màu Hợp, điểm cao trước; rỗng khi không màu nào Hợp")
     sizes: list[ListingSize]
     size_chart_url: str | None = Field(None, description="Link public ảnh bảng size của mã áo (PNG); null khi chưa có ảnh")
     currency: str
